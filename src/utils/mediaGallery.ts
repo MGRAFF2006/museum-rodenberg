@@ -18,16 +18,28 @@ export function mediaViewerSearch(selection?: MediaSelection): string {
   return selection ? `?${new URLSearchParams({ tab: tabs[selection.type], url: selection.url })}` : '';
 }
 
+const decoded = (url: string) => {
+  try { return decodeURIComponent(url); } catch { return url; }
+};
+
+/**
+ * The address under which the gallery holds the selected item, if it does.
+ * A picture clicked in a text reports its address percent-encoded, the gallery keeps it as written.
+ */
+export function galleryUrl(media: Media, selection: MediaSelection | undefined): string | undefined {
+  if (!selection) return undefined;
+  const urls = selection.type === 'image' ? media.images : media[tabs[selection.type]]?.map(item => item.url);
+  return urls?.find(url => url === selection.url) ?? urls?.find(url => decoded(url) === decoded(selection.url));
+}
+
 export function withSelectedMedia(media: Media, selection?: MediaSelection): RequiredMedia {
   const gallery = { images: media.images ?? [], videos: media.videos ?? [], audio: media.audio ?? [] };
-  if (!selection?.url) return gallery;
+  if (!selection?.url || galleryUrl(gallery, selection)) return gallery;
   if (selection.type === 'image') {
-    if (!gallery.images.includes(selection.url)) gallery.images = [...gallery.images, selection.url];
+    gallery.images = [...gallery.images, selection.url];
   } else {
     const tab = tabs[selection.type];
-    if (!gallery[tab].some(item => item.url === selection.url)) {
-      gallery[tab] = [...gallery[tab], { url: selection.url, title: selection.url, description: '' }];
-    }
+    gallery[tab] = [...gallery[tab], { url: selection.url, title: selection.url, description: '' }];
   }
   return gallery;
 }
@@ -36,7 +48,6 @@ export function availableMediaTab(preferred: string | null | undefined, media: R
   if ((preferred === 'images' || preferred === 'videos' || preferred === 'audio') && media[preferred].length) return preferred;
   return media.images.length ? 'images' : media.videos.length ? 'videos' : media.audio.length ? 'audio' : 'images';
 }
-
 
 export function getMediaGallery(media: Media | undefined, ...markdown: (string | undefined)[]): RequiredMedia {
   const images = new Set(media?.images || []);

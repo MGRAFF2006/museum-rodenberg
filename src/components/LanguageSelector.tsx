@@ -29,6 +29,8 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
       if (event.key !== 'Escape' || !isOpen) return;
       setIsOpen(false);
       triggerRef.current?.focus();
+    }} onBlur={event => {
+      if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setIsOpen(false);
     }}>
       <button
         ref={triggerRef}

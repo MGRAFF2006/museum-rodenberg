@@ -184,3 +184,28 @@ it('shows all article images in the desktop detailed gallery before selecting an
   fireEvent.click(screen.getAllByRole('button', { name: 'media' })[0]);
   expect(screen.getByRole('button', { name: 'image 2' }).querySelector('img')).toHaveAttribute('src', '/second.jpg');
 });
+
+it('opens the tapped picture of a text when its name has an umlaut or a space', async () => {
+  record.description = '![First](/erste.png)\n\n![Second](/über.png)\n\n![Third](</drei [a] 100%.png>)';
+  delete record.media;
+  for (const [name, src] of [['Second', '/über.png'], ['Third', '/drei [a] 100%.png']]) {
+    const view = render(page('/artifact/object'));
+    fireEvent.click(await screen.findByAltText(name));
+    expect(await screen.findByRole('heading', { name: 'media', level: 1 })).toBeInTheDocument();
+    expect(document.querySelector('img')).toHaveAttribute('src', src);
+    expect(screen.getAllByRole('button', { name: /^image \d/ })).toHaveLength(3);
+    view.unmount();
+  }
+});
+
+it('returns the focus to the picture that opened the viewer', () => {
+  render(<DetailedContentModal language="de" isOpen onClose={() => {}} title="Details" content="![First](/first.jpg) ![Second](/über.jpg)" />);
+  const picture = screen.getByRole('button', { name: 'Second' });
+  picture.focus();
+  fireEvent.click(picture);
+  expect(screen.getAllByRole('dialog')).toHaveLength(2);
+  expect(screen.getAllByRole('button', { name: /^image \d/ })).toHaveLength(2);
+  fireEvent.keyDown(document, { key: 'Escape' });
+  expect(screen.getAllByRole('dialog')).toHaveLength(1);
+  expect(picture).toHaveFocus();
+});

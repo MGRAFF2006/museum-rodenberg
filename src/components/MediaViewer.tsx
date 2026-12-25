@@ -4,7 +4,7 @@ import { useLanguage } from '../hooks/useLanguage';
 import { useImageLabel } from '../hooks/useImageLabel';
 import { useDialog } from '../hooks/useDialog';
 import { AudioPlayer } from './AudioPlayer';
-import { availableMediaTab, mediaSelection, withSelectedMedia, type MediaSelection, type MediaTab } from '../utils/mediaGallery';
+import { availableMediaTab, galleryUrl, mediaSelection, withSelectedMedia, type MediaSelection, type MediaTab } from '../utils/mediaGallery';
 
 interface MediaItem {
   url: string;
@@ -32,10 +32,11 @@ export const MediaViewer: React.FC<MediaViewerProps> = ({
   const { t } = useLanguage();
   const imageLabel = useImageLabel();
   const { images, videos, audio } = withSelectedMedia({ images: galleryImages, videos: galleryVideos, audio: galleryAudio }, initialItem);
+  const initialUrl = galleryUrl({ images, videos, audio }, initialItem);
   const initialTab: MediaTab = initialItem?.type === 'video' ? 'videos' : initialItem?.type === 'audio' ? 'audio' : 'images';
   const [preferredTab, setActiveTab] = useState<MediaTab>(initialTab);
   const activeTab = availableMediaTab(preferredTab, { images, videos, audio });
-  const [selectedUrl, setSelectedUrl] = useState(initialItem?.url);
+  const [selectedUrl, setSelectedUrl] = useState(initialUrl);
   const selectedImage = Math.max(0, images.indexOf(selectedUrl ?? ''));
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef<Map<string, HTMLDivElement>>(new Map());
@@ -43,12 +44,12 @@ export const MediaViewer: React.FC<MediaViewerProps> = ({
   useEffect(() => {
     if (isOpen) {
       setActiveTab(initialTab);
-      setSelectedUrl(initialItem?.url);
+      setSelectedUrl(initialUrl);
     }
-  }, [isOpen, initialTab, initialItem?.url]);
+  }, [isOpen, initialTab, initialUrl]);
 
   useEffect(() => {
-    const selection = mediaSelection(activeTab, initialItem?.url);
+    const selection = mediaSelection(activeTab, initialUrl);
     if (isOpen && selection) {
       let highlightTimeout: ReturnType<typeof setTimeout>;
       // Small delay to allow tab switching and rendering before scrolling
@@ -67,7 +68,7 @@ export const MediaViewer: React.FC<MediaViewerProps> = ({
         clearTimeout(highlightTimeout);
       };
     }
-  }, [isOpen, initialItem?.url, activeTab]);
+  }, [isOpen, initialUrl, activeTab]);
 
   const dialogRef = useDialog<HTMLDivElement>(isOpen, onClose);
   if (!isOpen) return null;
