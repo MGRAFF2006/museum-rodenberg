@@ -186,9 +186,9 @@ it('shows all article images in the desktop detailed gallery before selecting an
 });
 
 it('opens the tapped picture of a text when its name has an umlaut or a space', async () => {
-  record.description = '![First](/erste.png)\n\n![Second](/über.png)\n\n![Third](</drei [a] 100%.png>)';
+  record.description = '![First](/a%2Füber.png)\n\n![Second](/a/über.png)\n\n![Third](</drei [a] 100%.png>)';
   delete record.media;
-  for (const [name, src] of [['Second', '/über.png'], ['Third', '/drei [a] 100%.png']]) {
+  for (const [name, src] of [['Second', '/a/über.png'], ['Third', '/drei [a] 100%.png']]) {
     const view = render(page('/artifact/object'));
     fireEvent.click(await screen.findByAltText(name));
     expect(await screen.findByRole('heading', { name: 'media', level: 1 })).toBeInTheDocument();

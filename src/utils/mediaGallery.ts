@@ -18,8 +18,9 @@ export function mediaViewerSearch(selection?: MediaSelection): string {
   return selection ? `?${new URLSearchParams({ tab: tabs[selection.type], url: selection.url })}` : '';
 }
 
+// An encoded slash or question mark belongs to a file name and stays as it is.
 const decoded = (url: string) => {
-  try { return decodeURIComponent(url); } catch { return url; }
+  try { return decodeURI(url); } catch { return url; }
 };
 
 /**
