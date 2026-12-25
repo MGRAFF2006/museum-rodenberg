@@ -71,7 +71,7 @@ describe('Convex content authorization', () => {
     const insert = vi.fn(async () => 'fixture-id');
     const patch = vi.fn(async () => undefined);
     const del = vi.fn(async () => undefined);
-    const row = { _id: 'existing-id', slug: 'fixture', artifactSlugs: [], value: 'fixture' };
+    const row = { _id: 'existing-id', slug: 'fixture', artifactSlugs: [], value: 'fixture', assetId: 'fixture', url: '/uploads/fixture.jpg' };
     const chain = { withIndex: () => chain, first: async () => row, collect: async () => [] };
     const ctx = { db: { query: () => chain, insert, patch, delete: del } };
     for (const write of writes) {
@@ -97,7 +97,7 @@ describe('Convex content authorization', () => {
 
 for (const mode of ['express', 'vite'] as const) {
   it(`${mode}: authenticates, expires and revokes sessions; allowlists writes and hides server errors`, async () => {
-    const mutation = vi.spyOn(ConvexHttpClient.prototype, 'mutation').mockResolvedValue('saved');
+    const mutation = vi.spyOn(ConvexHttpClient.prototype, 'mutation').mockResolvedValue(null);
     const request = await serve(mode);
     const body = { operation: 'assets:save', args: { assetId: 'fixture', serverSecret: 'browser-forgery' } };
     expect((await request('/login', { password: 'wrong' })).status).toBe(401);
@@ -143,7 +143,7 @@ it('runs the real Vite API plugin with protected content writes', async () => {
   vi.stubEnv('ADMIN_PASSWORD', 'fixture-password');
   vi.stubEnv('CONVEX_BACKEND_URL', 'http://127.0.0.1:3210');
   vi.stubEnv('CONVEX_WRITE_SECRET', credential);
-  const mutation = vi.spyOn(ConvexHttpClient.prototype, 'mutation').mockResolvedValue('saved');
+  const mutation = vi.spyOn(ConvexHttpClient.prototype, 'mutation').mockResolvedValue(null);
   const vite = await createViteServer({
     configFile: false, plugins: [devServerApiPlugin()],
     server: { host: '127.0.0.1', port: 0 },

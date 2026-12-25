@@ -24,10 +24,18 @@ export function isAuthenticated(): boolean {
   return !!getToken();
 }
 
+let currentLogin = 0;
+
+/** Ignore the answer to a login that is still under way. */
+export function cancelLogin(): void {
+  currentLogin++;
+}
+
 /**
  * Attempt to log in with the given password. Returns true on success.
  */
 export async function login(password: string): Promise<boolean> {
+  const thisLogin = ++currentLogin;
   try {
     const response = await fetch('/api/login', {
       method: 'POST',
@@ -38,7 +46,7 @@ export async function login(password: string): Promise<boolean> {
     if (!response.ok) return false;
 
     const data = await response.json();
-    if (data.token) {
+    if (data.token && thisLogin === currentLogin) {
       setToken(data.token);
       return true;
     }
@@ -52,6 +60,7 @@ export async function login(password: string): Promise<boolean> {
  * Log out the current session (server + client).
  */
 export async function logout(): Promise<void> {
+  cancelLogin();
   const token = getToken();
   if (token) {
     try {
@@ -69,26 +78,39 @@ export async function logout(): Promise<void> {
   clearToken();
 }
 
+let askForLogin: (() => Promise<boolean>) | undefined;
+let pendingLogin: Promise<boolean> | undefined;
+
+/** Register how to ask for a new login when a session expires during work. */
+export function setLoginPrompt(prompt: (() => Promise<boolean>) | undefined): void {
+  askForLogin = prompt;
+}
+
 /**
  * Wrapper around `fetch` that attaches the auth token automatically.
- * If the server responds with 401, the token is cleared.
+ * If the server responds with 401, the token is cleared and the request
+ * continues after a new login. Without one the caller gets the 401.
  */
 export async function authFetch(
   input: RequestInfo | URL,
   init?: RequestInit,
 ): Promise<Response> {
-  const token = getToken();
-  const headers = new Headers(init?.headers);
+  const send = () => {
+    const token = getToken();
+    const headers = new Headers(init?.headers);
+    if (token) headers.set('Authorization', `Bearer ${token}`);
+    return fetch(input, { ...init, headers });
+  };
 
-  if (token) {
-    headers.set('Authorization', `Bearer ${token}`);
+  const usedToken = getToken();
+  const response = await send();
+  if (response.status !== 401) return response;
+
+  // Another request may have renewed the session in the meantime.
+  if (getToken() === usedToken) clearToken();
+  if (!getToken()) {
+    pendingLogin ??= askForLogin?.().finally(() => { pendingLogin = undefined; });
+    if (!await pendingLogin) return response;
   }
-
-  const response = await fetch(input, { ...init, headers });
-
-  if (response.status === 401) {
-    clearToken();
-  }
-
-  return response;
+  return send();
 }

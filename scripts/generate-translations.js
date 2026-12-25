@@ -13,297 +13,195 @@ dotenv.config({ path: path.join(__dirname, '../.env') });
 const API_KEY = process.env.LIBRETRANSLATE_API_KEY;
 const API_URL = process.env.LIBRETRANSLATE_API_URL || 'http://localhost:5000/translate';
 
-function getHash(text) {
-  // Using v2 prefix to identify LibreTranslate translations
-  // Uses SHA-256 to match the Web Crypto implementation in translationUtils.ts
-  return crypto.createHash('sha256').update('v2:' + (text || '')).digest('hex');
-}
-
-const TARGET_LANGUAGES = {
-  en: 'English',
-  fr: 'French',
-  es: 'Spanish',
-  it: 'Italian',
-  nl: 'Dutch',
-  pl: 'Polish',
-};
-
+const TARGET_LANGUAGES = ['en', 'fr', 'es', 'it', 'nl', 'pl'];
+const CONTENT_FIELDS = ['title', 'subtitle', 'description', 'significance', 'period'];
 const TRANSLATIONS_DIR = path.join(__dirname, '../public/translations');
 const CONTENT_DIR = path.join(__dirname, '../src/content');
 const CACHE_FILE = path.join(TRANSLATIONS_DIR, 'translation-memory.json');
-
-if (!fs.existsSync(TRANSLATIONS_DIR)) {
-  fs.mkdirSync(TRANSLATIONS_DIR, { recursive: true });
-}
-
-const translationCache = new Map();
-if (fs.existsSync(CACHE_FILE)) {
-  try {
-    const data = JSON.parse(fs.readFileSync(CACHE_FILE, 'utf-8'));
-    for (const [key, value] of Object.entries(data)) {
-      translationCache.set(key, value);
-    }
-  } catch (e) {}
-}
-
-function saveCache() {
-  const data = Object.fromEntries(translationCache);
-  fs.writeFileSync(CACHE_FILE, JSON.stringify(data, null, 2));
-}
-
-async function sleep(ms) {
-  return new Promise(resolve => setTimeout(resolve, ms));
-}
+const HASH_FILE = path.join(TRANSLATIONS_DIR, 'ui-hashes.json');
 
 const MAX_RETRIES = 5;
 const RETRY_BASE_DELAY_MS = 1000;
+const MAX_FAILURES_IN_A_ROW = 3;
+const BY_HAND = 'by-hand:';
 
-async function translateText(text, targetLanguage, attempt = 0) {
-  if (!text || typeof text !== 'string' || text.trim() === '') return { text, cached: false };
-  
-  const cacheKey = `${text}|${targetLanguage}`;
-  if (translationCache.has(cacheKey)) {
-    return { text: translationCache.get(cacheKey), cached: true };
-  }
+/** Same scheme as getHash in src/utils/translationUtils.ts. */
+const getHash = text => crypto.createHash('sha256').update('v2:' + text).digest('hex');
 
+// A damaged file must stop the run instead of being replaced by a fresh one.
+function readJson(file, missing = {}) {
+  if (!fs.existsSync(file)) return missing;
   try {
-    const tokenNamespace = crypto.randomUUID().replaceAll('-', '');
-    const protectedMarkdown = protectMarkdownDestinations(text, tokenNamespace);
-    const response = await fetch(API_URL, {
-      method: 'POST',
-      body: JSON.stringify({
-        q: protectedMarkdown.text,
-        source: 'de',
-        target: targetLanguage,
-        format: 'text',
-        api_key: API_KEY
-      }),
-      headers: { 'Content-Type': 'application/json' }
-    });
+    return JSON.parse(fs.readFileSync(file, 'utf-8'));
+  } catch (error) {
+    throw new Error(`${path.relative(process.cwd(), file)} is not valid JSON: ${error.message}`);
+  }
+}
+const writeJson = (file, data) => fs.writeFileSync(file, JSON.stringify(data, null, 2) + '\n');
+const sortKeys = data => Object.fromEntries(Object.entries(data).sort(([a], [b]) => (a < b ? -1 : 1)));
 
-    if (!response.ok) {
-      const errData = await response.json().catch(() => ({}));
-      throw new Error(`LibreTranslate Error: ${response.status} ${JSON.stringify(errData)}`);
-    }
+const translationCache = readJson(CACHE_FILE);
 
-    const data = await response.json();
-    const result = restoreMarkdownDestinations(data.translatedText, protectedMarkdown.destinations, tokenNamespace);
-    
-    translationCache.set(cacheKey, result);
-    saveCache(); 
-    return { text: result, cached: false };
-  } catch (err) {
-    if (attempt >= MAX_RETRIES) {
-      console.error(`\n  Translation failed after ${MAX_RETRIES} retries: ${err.message}`);
-      return { text, cached: false };
+async function requestTranslation(text, language) {
+  const tokenNamespace = crypto.randomUUID().replaceAll('-', '');
+  const protectedMarkdown = protectMarkdownDestinations(text, tokenNamespace);
+  const response = await fetch(API_URL, {
+    method: 'POST',
+    body: JSON.stringify({ q: protectedMarkdown.text, source: 'de', target: language, format: 'text', api_key: API_KEY }),
+    headers: { 'Content-Type': 'application/json' },
+  });
+  if (!response.ok) {
+    const error = new Error(`LibreTranslate answered ${response.status}`);
+    error.permanent = response.status < 500 && ![408, 429].includes(response.status);
+    throw error;
+  }
+  const { translatedText } = await response.json();
+  if (typeof translatedText !== 'string' || !translatedText.trim()) throw new Error('LibreTranslate sent no text');
+  return restoreMarkdownDestinations(translatedText, protectedMarkdown.destinations, tokenNamespace);
+}
+
+async function translateText(text, language) {
+  const cacheKey = `${text}|${language}`;
+  if (translationCache[cacheKey]) return translationCache[cacheKey];
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const result = await requestTranslation(text, language);
+      translationCache[cacheKey] = result;
+      writeJson(CACHE_FILE, translationCache);
+      return result;
+    } catch (error) {
+      if (error.permanent || attempt >= MAX_RETRIES) throw error;
+      await new Promise(resolve => setTimeout(resolve, RETRY_BASE_DELAY_MS * 2 ** attempt));
     }
-    const delay = RETRY_BASE_DELAY_MS * Math.pow(2, attempt);
-    process.stdout.write(`\r\x1b[K      Retry ${attempt + 1}/${MAX_RETRIES} in ${delay}ms...`);
-    await sleep(delay);
-    return translateText(text, targetLanguage, attempt + 1);
   }
 }
 
-function drawProgressBar(current, total, width = 40) {
-  const percentage = Math.round((current / total) * 100);
-  const filled = Math.round((width * current) / total);
-  const empty = width - filled;
-  const bar = '█'.repeat(filled) + '░'.repeat(empty);
-  process.stdout.write(`\r[${bar}] ${percentage}% (${current}/${total})`);
+async function translateMarkdown(text, language) {
+  const blocks = [];
+  for (const { type, content } of splitMarkdownSource(text)) {
+    blocks.push(type === 'embedding' || !content.trim() ? content : await translateText(content, language));
+  }
+  return blocks.join('');
+}
+
+let failures = 0;
+let failuresInARow = 0;
+
+/**
+ * Brings one translated text up to date and returns whether anything changed.
+ * `hashes` remembers, per language, the German text and the translation made from it:
+ * - a generated translation is replaced when its German text changes and removed with it,
+ * - after a failure the old entry stays, so that the next run tries again,
+ * - a translation that was written or corrected by hand is never changed or removed; a later
+ *   change of its German text is only reported.
+ */
+async function sync({ label, source, target, hashes, key, language, translate }) {
+  const known = hashes[key];
+  const german = source?.trim() ? getHash(source) : '';
+  const entry = () => `${german}.${getHash(target[key])}`;
+  const isUntouched = target[key] && known?.endsWith(`.${getHash(target[key])}`);
+  const byHand = target[key] && (!isUntouched || known.startsWith(BY_HAND));
+  if (!german) {
+    if (!known || byHand) return false;
+    delete target[key];
+    delete hashes[key];
+    return true;
+  }
+  if (byHand) {
+    if (known === BY_HAND + entry()) return false;
+    if (isUntouched) {
+      console.warn(`  ${label} [${language}] was written by hand and its German text has changed; please check it`);
+      return false;
+    }
+    hashes[key] = BY_HAND + entry();
+    return true;
+  }
+  if (target[key] && known === entry()) return false;
+  try {
+    target[key] = await translate(source, language);
+    failuresInARow = 0;
+    console.log(`  ${label} [${language}] translated`);
+  } catch (error) {
+    failures++;
+    console.error(`  ${label} [${language}] failed: ${error.message}`);
+    if (++failuresInARow >= MAX_FAILURES_IN_A_ROW) throw new Error('The translation service does not work; stopped.');
+    return false;
+  }
+  hashes[key] = entry();
+  return true;
 }
 
 async function translateUIStrings() {
-  const deFilePath = path.join(TRANSLATIONS_DIR, 'de.json');
-  if (!fs.existsSync(deFilePath)) {
-    console.error('❌ de.json not found in public/translations/');
-    return;
-  }
-  
-  const deTranslations = JSON.parse(fs.readFileSync(deFilePath, 'utf-8'));
-  const hashFilePath = path.join(TRANSLATIONS_DIR, 'ui-hashes.json');
-  let uiHashes = {};
-  if (fs.existsSync(hashFilePath)) {
-    try { uiHashes = JSON.parse(fs.readFileSync(hashFilePath, 'utf-8')); } catch (e) {}
-  }
+  const german = readJson(path.join(TRANSLATIONS_DIR, 'de.json'), null);
+  if (!german) throw new Error('public/translations/de.json is missing');
+  const stored = readJson(HASH_FILE);
+  // Files from before hashes were kept per language say nothing about a single language.
+  const hashes = Object.fromEntries(TARGET_LANGUAGES.map(language =>
+    [language, typeof stored[language] === 'object' ? stored[language] : {}]));
 
-  const languages = Object.keys(TARGET_LANGUAGES);
-  const uiKeys = Object.keys(deTranslations);
-  const totalUISteps = languages.length * uiKeys.length;
-  let currentStep = 0;
-
-  console.log('🌍 Syncing UI Strings...');
-
-  for (const langCode of languages) {
-    const filePath = path.join(TRANSLATIONS_DIR, `${langCode}.json`);
-    let langTranslations = {};
-    if (fs.existsSync(filePath)) {
-      try { langTranslations = JSON.parse(fs.readFileSync(filePath, 'utf-8')); } catch (e) {}
+  console.log('UI texts');
+  for (const language of TARGET_LANGUAGES) {
+    const file = path.join(TRANSLATIONS_DIR, `${language}.json`);
+    const target = readJson(file);
+    for (const key of new Set([...Object.keys(german), ...Object.keys(hashes[language])])) {
+      const changed = await sync({
+        label: key, source: german[key], target, hashes: hashes[language], key, language, translate: translateText,
+      });
+      if (!changed) continue;
+      writeJson(file, sortKeys(target));
+      writeJson(HASH_FILE, hashes);
     }
-    
-    let updated = false;
-
-    for (const key of uiKeys) {
-      currentStep++;
-      const value = deTranslations[key];
-      const currentHash = getHash(value);
-      const previousHash = uiHashes[key];
-      
-      let result;
-      let method = '';
-
-      if (langTranslations[key] && langTranslations[key] !== value && currentHash === previousHash) {
-        result = { text: langTranslations[key], cached: true };
-        method = '(disk-cache)';
-      } else {
-        process.stdout.write('\r\x1b[K');
-        console.log(`    [UI:${langCode}] "${key}"... translating`);
-        result = await translateText(value, langCode);
-        method = result.cached ? '(mem-cache)' : '(translated)';
-        if (result.text !== value) {
-          langTranslations[key] = result.text;
-          updated = true;
-        }
-      }
-
-      process.stdout.write('\r\x1b[K');
-      console.log(`    [UI:${langCode}] "${key}" -> ${result.text.substring(0, 30)}${result.text.length > 30 ? '...' : ''} ${method}`);
-      drawProgressBar(currentStep, totalUISteps);
-    }
-    
-    if (updated || !fs.existsSync(filePath)) {
-      // Sort keys alphabetically before saving
-      const sorted = Object.keys(langTranslations).sort().reduce((acc, key) => {
-        acc[key] = langTranslations[key];
-        return acc;
-      }, {});
-      fs.writeFileSync(filePath, JSON.stringify(sorted, null, 2));
-    }
-  }
-
-  const newHashes = {};
-  for (const [key, value] of Object.entries(deTranslations)) {
-    newHashes[key] = getHash(value);
-  }
-  fs.writeFileSync(hashFilePath, JSON.stringify(newHashes, null, 2));
-  console.log('\n✅ UI Strings complete.\n');
-}
-
-async function translateContent() {
-  const files = ['exhibitions.json', 'artifacts.json'];
-  
-  for (const filename of files) {
-    const filePath = path.join(CONTENT_DIR, filename);
-    if (!fs.existsSync(filePath)) continue;
-    
-    console.log(`📦 Processing ${filename}...`);
-    let content;
-    try {
-      content = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
-    } catch (e) { continue; }
-
-    const items = content.exhibitions || content.artifacts;
-    const itemEntries = Object.entries(items);
-    const languages = Object.keys(TARGET_LANGUAGES);
-    const fields = ['title', 'subtitle', 'description', 'significance', 'period'];
-    const totalOps = itemEntries.length * (fields.length + 1) * languages.length;
-    let currentOp = 0;
-
-    for (const [id, item] of itemEntries) {
-      if (!item.translations || !item.translations.de) {
-        currentOp += (fields.length + 1) * languages.length;
-        continue;
-      }
-      
-      const deSource = item.translations.de;
-      if (!item._hashes) item._hashes = {};
-
-      for (const field of fields) {
-        const deValue = deSource[field];
-        const currentHash = getHash(deValue);
-
-        for (const langCode of languages) {
-          currentOp++;
-          if (!item.translations[langCode]) item.translations[langCode] = {};
-          const target = item.translations[langCode];
-          
-          let result;
-          let method = '';
-
-          if (deValue && target[field] && target[field] !== deValue && item._hashes[field] === currentHash) {
-            result = { text: target[field], cached: true };
-            method = '(disk-cache)';
-          } else if (deValue) {
-            process.stdout.write('\r\x1b[K');
-            console.log(`    [${id}] [${langCode}] ${field}... translating`);
-            result = await translateText(deValue, langCode);
-            method = result.cached ? '(mem-cache)' : '(translated)';
-            if (result.text !== deValue) {
-              target[field] = result.text;
-              fs.writeFileSync(filePath, JSON.stringify(content, null, 2));
-            }
-          } else {
-            result = { text: '', cached: true };
-            method = '(empty)';
-          }
-          
-          process.stdout.write('\r\x1b[K');
-          console.log(`    [${id}] [${langCode}] ${field} -> ${result.text.substring(0, 30)}... ${method}`);
-          drawProgressBar(currentOp, totalOps);
-        }
-        if (deValue) item._hashes[field] = currentHash;
-      }
-
-      const deMD = item.detailedContent?.de;
-      const currentMDHash = getHash(deMD);
-
-      for (const langCode of languages) {
-        currentOp++;
-        if (!item.detailedContent) item.detailedContent = {};
-        const targetMD = item.detailedContent[langCode];
-        
-        if (deMD && targetMD && targetMD !== deMD && item._hashes.detailedContent === currentMDHash) {
-          process.stdout.write('\r\x1b[K');
-          console.log(`    [${id}] [${langCode}] detailedContent -> (disk-cache)`);
-        } else if (deMD) {
-          process.stdout.write('\r\x1b[K');
-          console.log(`    [${id}] [${langCode}] detailedContent... translating chunks`);
-          const chunks = splitMarkdownSource(deMD);
-          const translatedChunks = [];
-          let mdUpdated = false;
-          
-          for (const block of chunks) {
-            const chunk = block.content;
-            if (chunk.trim()) {
-              if (block.type === 'embedding') {
-                translatedChunks.push(chunk);
-                continue;
-              }
-              const result = await translateText(chunk, langCode);
-              translatedChunks.push(result.text);
-              if (result.text !== chunk) mdUpdated = true;
-            } else {
-              translatedChunks.push(chunk);
-            }
-          }
-          if (mdUpdated) {
-            item.detailedContent[langCode] = translatedChunks.join('');
-            fs.writeFileSync(filePath, JSON.stringify(content, null, 2));
-            console.log(`    [${id}] [${langCode}] detailedContent -> updated.`);
-          }
-        }
-        drawProgressBar(currentOp, totalOps);
-      }
-      if (deMD) item._hashes.detailedContent = currentMDHash;
-      fs.writeFileSync(filePath, JSON.stringify(content, null, 2));
-    }
-    console.log(`\n✅ ${filename} complete.\n`);
   }
 }
 
-async function run() {
+async function translateContent(filename, collection) {
+  const file = path.join(CONTENT_DIR, filename);
+  const content = readJson(file, null);
+  if (!content) return;
+
+  console.log(filename);
+  for (const [id, item] of Object.entries(content[collection])) {
+    const german = item.translations?.de;
+    if (!german) continue;
+    item._hashes ??= {};
+    item.detailedContent ??= {};
+    for (const language of TARGET_LANGUAGES) {
+      const hashes = item._hashes[language] ??= {};
+      const target = item.translations[language] ??= {};
+      let changed = false;
+      try {
+        for (const key of CONTENT_FIELDS) {
+          changed = await sync({
+            label: `${id} ${key}`, source: german[key], target, hashes, key, language, translate: translateText,
+          }) || changed;
+        }
+        // The long text lives in its own map, keyed by language.
+        const article = { detailedContent: item.detailedContent[language] };
+        changed = await sync({
+          label: `${id} detailedContent`, source: item.detailedContent.de, target: article, hashes,
+          key: 'detailedContent', language, translate: translateMarkdown,
+        }) || changed;
+        if (article.detailedContent) item.detailedContent[language] = article.detailedContent;
+        else delete item.detailedContent[language];
+      } finally {
+        if (!Object.keys(target).length) delete item.translations[language];
+        if (changed) writeJson(file, content);
+      }
+    }
+  }
+}
+
+try {
   await translateUIStrings();
-  await translateContent();
-  console.log('\n✅ All translations complete.');
+  await translateContent('exhibitions.json', 'exhibitions');
+  await translateContent('artifacts.json', 'artifacts');
+} catch (error) {
+  failures ||= 1;
+  console.error(error.message);
 }
-
-run().catch(console.error);
+if (failures) {
+  console.error('Translations are incomplete. Run the command again to continue.');
+  process.exitCode = 1;
+} else {
+  console.log('All translations are up to date.');
+}

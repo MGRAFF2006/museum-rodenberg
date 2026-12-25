@@ -4,9 +4,13 @@ import { useLanguage } from '../../hooks/useLanguage';
 
 interface AdminLoginProps {
   onLogin: (password: string) => Promise<boolean>;
+  onCancel?: () => void;
+  title?: string;
+  titleId?: string;
+  text?: string;
 }
 
-export const AdminLogin: React.FC<AdminLoginProps> = ({ onLogin }) => {
+export const AdminLogin: React.FC<AdminLoginProps> = ({ onLogin, onCancel, title, titleId, text }) => {
   const [password, setPassword] = useState('');
   const [error, setError] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -36,11 +40,11 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ onLogin }) => {
           <div className="inline-flex items-center justify-center p-3 bg-primary-100 rounded-full mb-4">
             <Lock className="h-8 w-8 text-primary-600" />
           </div>
-          <h2 className="text-3xl font-serif font-bold text-neutral-900">
-            {t('adminTitle')}
+          <h2 id={titleId} className="text-3xl font-serif font-bold text-neutral-900">
+            {title ?? t('adminTitle')}
           </h2>
           <p className="mt-2 text-sm text-neutral-600">
-            {t('museumTitle')}
+            {text ?? t('museumTitle')}
           </p>
         </div>
         
@@ -84,6 +88,11 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ onLogin }) => {
                 t('login')
               )}
             </button>
+            {onCancel && (
+              <button type="button" onClick={onCancel} className="mt-3 w-full py-2 text-sm text-neutral-600 hover:text-neutral-900 focus-ring-sm">
+                {t('cancel')}
+              </button>
+            )}
           </div>
         </form>
       </div>

@@ -113,7 +113,8 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({ content, onChange })
 
   useEffect(() => {
     if (editor && !editor.isFocused && content !== (editor.storage as unknown as MarkdownStorage).markdown?.getMarkdown()) {
-      editor.commands.setContent(content);
+      // Only edits by the curator count as changes.
+      editor.commands.setContent(content, { emitUpdate: false });
     }
   }, [content, editor]);
 

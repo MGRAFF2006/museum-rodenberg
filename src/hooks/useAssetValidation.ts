@@ -3,9 +3,11 @@ import { EntityRecord, MediaItem } from '../types';
 import { extractMediaFromMarkdown } from '../utils/markdownUtils';
 import { authFetch } from '../utils/auth';
 import { useAssets } from './useAssets';
+import { useLanguage } from './useLanguage';
 
 export const useAssetValidation = () => {
   const { resolveAsset, isLoading } = useAssets();
+  const { t } = useLanguage();
   const [isValidating, setIsValidating] = useState(false);
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
 
@@ -73,8 +75,8 @@ export const useAssetValidation = () => {
     }
     if (missing.length > 0) {
       setValidationErrors(isLoading
-        ? ['Asset library is still loading. Please try again.']
-        : missing.map(reference => `Unknown asset: ${reference}`));
+        ? [t('assetLibraryLoading')]
+        : missing.map(reference => `${t('unknownAsset')}: ${reference}`));
       setIsValidating(false);
       return false;
     }
@@ -95,24 +97,24 @@ export const useAssetValidation = () => {
       if (response.ok) {
         const { invalid } = await response.json();
         if (invalid && invalid.length > 0) {
-          setValidationErrors(invalid.map((p: string) => `Missing asset: ${p}`));
+          setValidationErrors(invalid.map((p: string) => `${t('missingAsset')}: ${p}`));
           setIsValidating(false);
           return false;
         }
       } else {
-        setValidationErrors(['Failed to connect to validation server']);
+        setValidationErrors([t(response.status === 401 ? 'loginRequired' : 'validationUnavailable')]);
         setIsValidating(false);
         return false;
       }
     } catch {
-      setValidationErrors(['Error during asset validation']);
+      setValidationErrors([t('validationUnavailable')]);
       setIsValidating(false);
       return false;
     }
 
     setIsValidating(false);
     return true;
-  }, [resolveAsset, isLoading]);
+  }, [resolveAsset, isLoading, t]);
 
   return {
     isValidating,

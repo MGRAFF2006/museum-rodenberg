@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Image as ImageIcon, X, Upload, Check, FileAudio, FileVideo, File as FileIcon } from 'lucide-react';
 import { useLanguage } from '../../hooks/useLanguage';
 import { useAssets } from '../../hooks/useAssets';
+import { useDialog } from '../../hooks/useDialog';
 import { Asset } from '../../types';
-import { authFetch } from '../../utils/auth';
 
 export type AssetType = 'image' | 'audio' | 'video' | 'all';
 
@@ -22,16 +22,22 @@ export const AssetPicker: React.FC<AssetPickerProps> = ({
   assetType = 'all',
   selectedValue
 }) => {
-  const { assets, isLoading, saveAsset } = useAssets();
+  const { assets, isLoading, uploadAssets } = useAssets();
   const { t } = useLanguage();
   const [uploadError, setUploadError] = useState('');
+  const dialogRef = useDialog<HTMLDivElement>(isOpen, onClose);
 
   const filteredAssets = assets.filter(asset => {
     if (assetType === 'all') return true;
     return asset.type === assetType;
   });
 
+  // An upload that finishes after its dialog was closed only stays in the library.
+  const opened = useRef({});
+  useEffect(() => () => { opened.current = {}; }, [isOpen]);
+
   const handleUpload = async () => {
+    const dialog = opened.current;
     const input = document.createElement('input');
     input.type = 'file';
     
@@ -41,45 +47,17 @@ export const AssetPicker: React.FC<AssetPickerProps> = ({
     else input.accept = '*/*';
 
     input.onchange = async () => {
-      if (input.files && input.files[0]) {
-        setUploadError('');
-        const formData = new FormData();
-        const endpoint = assetType === 'image' ? '/api/upload-image' : '/api/upload-media';
-        const fieldName = assetType === 'image' ? 'image' : 'file';
-        
-        formData.append(fieldName, input.files[0]);
-        
-        try {
-          const response = await authFetch(endpoint, {
-            method: 'POST',
-            body: formData,
-          });
-          if (!response.ok) {
-            throw new Error(response.status === 401 ? 'Please log in again' : 'Upload failed. Please try again.');
-          }
-          const data = await response.json();
-          const asset = data.assets?.[0] || (data.url && { id: data.url.split('/').pop().split('.')[0] });
-          if (!asset) throw new Error('Upload failed. Please try again.');
-          if (asset) {
-            // Save asset metadata to Convex
-            if (data.assets && Array.isArray(data.assets)) {
-              for (const a of data.assets) {
-                await saveAsset({
-                  id: a.id,
-                  name: a.name,
-                  alt: a.alt,
-                  url: a.url,
-                  type: a.type,
-                });
-              }
-            }
-            onSelect(asset.id);
-            onClose();
-          }
-        } catch (error) {
-          console.error('Upload failed:', error);
-          setUploadError(error instanceof Error ? error.message : 'Upload failed. Please try again.');
-        }
+      if (!input.files?.[0]) return;
+      setUploadError('');
+      try {
+        const [asset] = await uploadAssets([input.files[0]]);
+        if (opened.current !== dialog) return;
+        onSelect(asset.id);
+        onClose();
+      } catch (error) {
+        console.error('Upload failed:', error);
+        if (opened.current !== dialog) return;
+        setUploadError(t('uploadFailed'));
       }
     };
     input.click();
@@ -102,7 +80,7 @@ export const AssetPicker: React.FC<AssetPickerProps> = ({
 
   return (
     <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-      <div className="bg-white rounded-xl shadow-2xl w-full max-w-3xl max-h-[85vh] flex flex-col">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={t('selectAsset')} tabIndex={-1} className="outline-none bg-white rounded-xl shadow-2xl w-full max-w-3xl max-h-[85vh] flex flex-col">
         <div className="p-4 border-b flex justify-between items-center bg-neutral-50 rounded-t-xl">
           <h3 className="font-bold text-lg flex items-center">
             {assetType === 'image' && <ImageIcon className="h-5 w-5 mr-2 text-neutral-500" />}
@@ -119,7 +97,7 @@ export const AssetPicker: React.FC<AssetPickerProps> = ({
               <Upload className="h-4 w-4 mr-2" />
               {t('uploadNew')}
             </button>
-            <button onClick={onClose} className="p-1 hover:bg-neutral-200 rounded-full transition-colors">
+            <button onClick={onClose} aria-label={t('close')} className="p-1 hover:bg-neutral-200 rounded-full transition-colors">
               <X className="h-6 w-6" />
             </button>
           </div>

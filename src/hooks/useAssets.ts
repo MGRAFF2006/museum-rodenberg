@@ -32,38 +32,29 @@ export const useAssets = () => {
     // Convex subscriptions auto-update
   }, []);
 
-  const saveAsset = async (asset: Asset) => {
-    try {
-      await saveAssetMutation({
-        assetId: asset.id,
-        name: asset.name,
-        alt: asset.alt,
-        url: asset.url,
-        type: asset.type,
-      });
-      return true;
-    } catch (error) {
-      console.error('Failed to save asset:', error);
-    }
-    return false;
+  const saveAsset = (asset: Asset) => saveAssetMutation({
+    assetId: asset.id,
+    name: asset.name,
+    alt: asset.alt,
+    url: asset.url,
+    type: asset.type,
+  });
+
+  /** Upload files and register them in the library. Throws unless every file is usable. */
+  const uploadAssets = async (files: Iterable<File>): Promise<Asset[]> => {
+    const formData = new FormData();
+    for (const file of files) formData.append('file', file);
+    const response = await authFetch('/api/upload-media', { method: 'POST', body: formData });
+    if (!response.ok) throw new Error(`Upload failed: ${response.status}`);
+    const { assets } = await response.json() as { assets: Asset[] };
+    if (!assets?.length) throw new Error('Upload returned no files');
+    // A failed answer does not tell whether the entry was saved, so the files always stay.
+    for (const asset of assets) await saveAsset(asset);
+    return assets;
   };
 
-  const deleteAsset = async (asset: Asset) => {
-    try {
-      // Delete the file from disk via Express
-      const response = await authFetch(`/api/delete-image?path=${encodeURIComponent(asset.url)}`, {
-        method: 'DELETE',
-      });
-      if (response.ok) {
-        // Remove metadata from Convex
-        await removeAssetMutation({ assetId: asset.id });
-        return true;
-      }
-    } catch (error) {
-      console.error('Failed to delete asset:', error);
-    }
-    return false;
-  };
+  /** Deletes the entry and its file, unless something still shows it. */
+  const deleteAsset = (asset: Asset) => removeAssetMutation({ assetId: asset.id });
 
   const resolveAsset = (idOrUrl: string): Asset | undefined => {
     if (assetsMap[idOrUrl]) return assetsMap[idOrUrl];
@@ -77,6 +68,7 @@ export const useAssets = () => {
     isLoading,
     fetchAssets,
     saveAsset,
+    uploadAssets,
     deleteAsset,
     resolveAsset
   };

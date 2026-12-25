@@ -10,11 +10,26 @@ const CONTENT_WRITES = new Set([
 ]);
 const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
 
+/** The file goes after its library entry, because only the database can tell that nothing shows it. */
+async function removeAsset(rootDir, args, write) {
+  const asset = await write('assets:remove', args);
+  if (!asset) return;
+  const { assetId, name, alt, url, type } = asset;
+  try {
+    const { status, body } = deleteImage(rootDir, url);
+    if (status !== 200) throw new Error(body.error);
+  } catch (error) {
+    await write('assets:save', { assetId, name, alt, url, type, onlyIfMissing: true }); // Lets the curator try again.
+    throw error;
+  }
+}
+
 /** The same password, session checks, and protected routes in production and Vite. */
 export function createAdminApi(rootDir, env) {
   const router = express();
   const sessions = new Map();
   const loginAttempts = new Map();
+  let lastRemoval = Promise.resolve();
   const backendUrl = env.CONVEX_BACKEND_URL || env.CONVEX_SELF_HOSTED_URL;
   const client = backendUrl ? new ConvexHttpClient(backendUrl) : null;
   // Socket address is deliberate: untrusted X-Forwarded-For must not bypass limits.
@@ -78,14 +93,24 @@ export function createAdminApi(rootDir, env) {
     if (!client || !env.CONVEX_WRITE_SECRET) {
       return res.status(503).json({ error: 'Content writes are not configured' });
     }
+    const write = (name, values) => client.mutation(makeFunctionReference(name), {
+      ...values, serverSecret: env.CONVEX_WRITE_SECRET,
+    });
     try {
-      const result = await client.mutation(makeFunctionReference(operation), {
-        ...args, serverSecret: env.CONVEX_WRITE_SECRET,
-      });
+      if (operation === 'assets:remove') {
+        // One after another: a second request must not take an entry for gone that is about to come back.
+        lastRemoval = lastRemoval.catch(() => {}).then(() => removeAsset(rootDir, args, write));
+        await lastRemoval;
+        return res.json({ result: null });
+      }
+      const result = await write(operation, args);
       res.json({ result: result ?? null });
     } catch (error) {
       if (error?.data?.code === 'STALE_CONTENT') {
         return res.status(409).json({ error: 'Content changed. Reopen it before saving.', code: 'STALE_CONTENT' });
+      }
+      if (error?.data?.code === 'ASSET_IN_USE') {
+        return res.status(409).json({ error: 'Asset is still in use', code: 'ASSET_IN_USE', usedBy: error.data.usedBy });
       }
       // Convex errors can include function arguments. Never echo or log credentials.
       res.status(502).json({ error: 'Failed to write content' });
@@ -111,10 +136,6 @@ export function createAdminApi(rootDir, env) {
   });
   router.get('/list-uploads', (_req, res) => {
     const result = listUploads(rootDir);
-    res.status(result.status).json(result.body);
-  });
-  router.delete('/delete-image', (req, res) => {
-    const result = deleteImage(rootDir, req.query.path);
     res.status(result.status).json(result.body);
   });
   router.use((err, _req, res, _next) => {

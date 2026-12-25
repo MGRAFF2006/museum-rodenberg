@@ -74,6 +74,15 @@ describe('metadata controls follow the persisted schema', () => {
   });
 
   it.each([['exhibition', ExhibitionEditor], ['artifact', ArtifactEditor]] as const)(
+    'shows the German text beside the fields of a translated %s', (_type, Editor) => {
+      render(<Editor id="object" onBack={vi.fn()} />);
+      expect(screen.queryByRole('region', { name: 'description (de)' })).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'EN' }));
+      expect(screen.getByRole('textbox', { name: 'title (en)' })).toHaveAccessibleDescription('DE: de title');
+      expect(screen.getByRole('region', { name: 'description (de)' })).toHaveTextContent('Story');
+    });
+
+  it.each([['exhibition', ExhibitionEditor], ['artifact', ArtifactEditor]] as const)(
     'only requests translation of persisted %s translation fields', async (type, Editor) => {
       render(<Editor id="object" onBack={vi.fn()} />);
       fireEvent.click(screen.getByRole('button', { name: 'EN' }));
