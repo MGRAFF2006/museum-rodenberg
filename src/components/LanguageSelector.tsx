@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Globe, ChevronDown } from 'lucide-react';
 import { Language } from '../hooks/useLanguage';
 
@@ -22,10 +22,16 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
   onLanguageChange,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   return (
-    <div className="relative" onKeyDown={event => { if (event.key === 'Escape') setIsOpen(false); }}>
+    <div className="relative" onKeyDown={event => {
+      if (event.key !== 'Escape' || !isOpen) return;
+      setIsOpen(false);
+      triggerRef.current?.focus();
+    }}>
       <button
+        ref={triggerRef}
         onClick={() => setIsOpen(!isOpen)}
         aria-expanded={isOpen}
         aria-label={languages[currentLanguage].name}
@@ -57,6 +63,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
                   onClick={() => {
                     onLanguageChange(code as Language);
                     setIsOpen(false);
+                    triggerRef.current?.focus();
                   }}
                   className={`w-full flex items-center gap-3 px-4 py-2 text-left transition-colors focus-ring-sm ${
                     currentLanguage === code 

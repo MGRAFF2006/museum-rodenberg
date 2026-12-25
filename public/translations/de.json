@@ -153,7 +153,7 @@
   "selectAssetPlaceholder": "Medium auswählen...",
   "assetLabel": "Medium",
   "mediaLabel": "Medien",
-  "qrCameraUnavailable": "Die Kamera konnte nicht gestartet oder beendet werden. Bitte schließen Sie den Scanner und versuchen Sie es erneut.",
+  "qrCameraUnavailable": "Die Kamera ist nicht verfügbar. Erlauben Sie den Zugriff und öffnen Sie den Scanner erneut, oder wählen Sie ein Bild aus.",
   "audioPlaybackError": "Audio konnte nicht abgespielt werden. Bitte versuchen Sie es erneut.",
   "playAudio": "Audio abspielen",
   "pauseAudio": "Audio pausieren",
@@ -163,5 +163,7 @@
   "loading": "Inhalt wird geladen",
   "search": "Suche",
   "backToHome": "Zur Startseite",
-  "featured": "Empfohlen"
+  "featured": "Empfohlen",
+  "cameraLoading": "Kamera wird gestartet …",
+  "qrScanImage": "Bild mit QR-Code auswählen"
 }

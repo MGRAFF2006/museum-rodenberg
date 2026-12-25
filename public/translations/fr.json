@@ -5,7 +5,7 @@
   "addExhibition": "Ajouter une exposition",
   "adminTitle": "Espace Admin",
   "allExhibitions": "Toutes les expositions",
-  "artifacts": "Expositions",
+  "artifacts": "Objets",
   "audio": "Audio",
   "audioNotSupported": "Votre navigateur ne supporte pas la balise audio.",
   "back": "Retour",
@@ -98,7 +98,7 @@
   "altText": "Texte alternatif",
   "name": "Nom",
   "logout": "Déconnexion",
-  "qrCameraUnavailable": "Impossible de démarrer ou d’arrêter la caméra. Fermez le scanner et réessayez.",
+  "qrCameraUnavailable": "La caméra n’est pas disponible. Autorisez l’accès et rouvrez le scanner, ou choisissez une photo.",
   "audioPlaybackError": "Impossible de lire cet audio. Veuillez réessayer.",
   "playAudio": "Lire l’audio",
   "pauseAudio": "Mettre l’audio en pause",
@@ -118,5 +118,6 @@
   "sponsor": "Mécène",
   "ttsError": "La lecture vocale a échoué",
   "ttsNoVoices": "Aucune voix disponible sur cet appareil",
-  "video": "Vidéo"
+  "video": "Vidéo",
+  "qrScanImage": "Choisir une photo d’un code QR"
 }

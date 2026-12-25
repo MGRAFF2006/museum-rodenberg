@@ -98,7 +98,7 @@
   "altText": "Testo alternativo",
   "name": "Nome",
   "logout": "Esci",
-  "qrCameraUnavailable": "Impossibile avviare o arrestare la fotocamera. Chiudi lo scanner e riprova.",
+  "qrCameraUnavailable": "La fotocamera non è disponibile. Consenti l’accesso e riapri lo scanner, oppure scegli una foto.",
   "audioPlaybackError": "Impossibile riprodurre l’audio. Riprova.",
   "playAudio": "Riproduci audio",
   "pauseAudio": "Metti in pausa l’audio",
@@ -118,5 +118,6 @@
   "sponsor": "Sostenitore",
   "ttsError": "Lettura vocale non riuscita",
   "ttsNoVoices": "Nessuna voce disponibile su questo dispositivo",
-  "video": "Video"
+  "video": "Video",
+  "qrScanImage": "Scegli una foto di un codice QR"
 }

@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { BUILT_IN_TEXTS } from '../contexts/LanguageContext';
 
 const read = (language: string): Record<string, string> =>
   JSON.parse(fs.readFileSync(path.resolve(`public/translations/${language}.json`), 'utf8'));
@@ -30,4 +31,8 @@ it('has every text a curator can see in the fallback language', () => {
 
 it.each(['de', 'en', 'fr', 'es', 'it', 'nl', 'pl'])('%s texts contain no escape characters', language => {
   expect(Object.values(read(language)).filter(text => text.includes('\\'))).toEqual([]);
+});
+
+it('keeps the built-in error page texts equal to the German dictionary', () => {
+  expect(read('de')).toMatchObject(BUILT_IN_TEXTS);
 });

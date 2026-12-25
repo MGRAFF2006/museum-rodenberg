@@ -5,7 +5,7 @@
   "addExhibition": "Añadir exposición",
   "adminTitle": "Área de administración",
   "allExhibitions": "Todas las exposiciones",
-  "artifacts": "Exposiciones",
+  "artifacts": "Piezas",
   "audio": "Audio",
   "audioNotSupported": "Su navegador no soporta la etiqueta de audio.",
   "back": "Volver",
@@ -97,7 +97,7 @@
   "altText": "Texto alternativo",
   "name": "Nombre",
   "logout": "Cerrar sesión",
-  "qrCameraUnavailable": "No se pudo iniciar o detener la cámara. Cierre el escáner e inténtelo de nuevo.",
+  "qrCameraUnavailable": "La cámara no está disponible. Permita el acceso y vuelva a abrir el escáner, o elija una foto.",
   "audioPlaybackError": "No se pudo reproducir el audio. Inténtelo de nuevo.",
   "playAudio": "Reproducir audio",
   "pauseAudio": "Pausar audio",
@@ -118,5 +118,6 @@
   "normal": "Normal",
   "ttsError": "Error en la lectura en voz alta",
   "ttsNoVoices": "No hay voces disponibles en este dispositivo",
-  "video": "Vídeo"
+  "video": "Vídeo",
+  "qrScanImage": "Elegir una foto de un código QR"
 }

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { X, Home, BookOpen } from 'lucide-react';
 import type { Exhibition } from '../types';
 import { useLanguage } from '../hooks/useLanguage';
@@ -21,6 +21,13 @@ export const MobileMenu: React.FC<MobileMenuProps> = ({
 }) => {
   const { t } = useLanguage();
   const dialogRef = useDialog<HTMLDivElement>(isOpen, onClose);
+  // The wide layout hides the menu; close it so that it does not keep the focus.
+  useEffect(() => {
+    if (!isOpen) return;
+    const closeWhenWide = () => { if (window.innerWidth >= 768) onClose(); };
+    window.addEventListener('resize', closeWhenWide);
+    return () => window.removeEventListener('resize', closeWhenWide);
+  }, [isOpen, onClose]);
   if (!isOpen) return null;
 
   const handleExhibitionClick = (id: string) => {

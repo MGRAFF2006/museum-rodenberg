@@ -98,7 +98,7 @@
   "altText": "Tekst alternatywny",
   "name": "Nazwa",
   "logout": "Wyloguj",
-  "qrCameraUnavailable": "Nie można uruchomić lub zatrzymać kamery. Zamknij skaner i spróbuj ponownie.",
+  "qrCameraUnavailable": "Aparat jest niedostępny. Zezwól na dostęp i otwórz skaner ponownie albo wybierz zdjęcie.",
   "audioPlaybackError": "Nie udało się odtworzyć dźwięku. Spróbuj ponownie.",
   "playAudio": "Odtwórz dźwięk",
   "pauseAudio": "Wstrzymaj dźwięk",
@@ -118,5 +118,6 @@
   "sponsor": "Sponsor",
   "ttsError": "Odczyt na głos nie powiódł się",
   "ttsNoVoices": "Brak głosów na tym urządzeniu",
-  "video": "Wideo"
+  "video": "Wideo",
+  "qrScanImage": "Wybierz zdjęcie kodu QR"
 }

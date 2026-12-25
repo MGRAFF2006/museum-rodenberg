@@ -129,7 +129,7 @@
   "selectAssetPlaceholder": "Select an asset...",
   "assetLabel": "Asset",
   "mediaLabel": "Media",
-  "qrCameraUnavailable": "The camera could not start or stop. Close the scanner and try again.",
+  "qrCameraUnavailable": "The camera is not available. Allow access and reopen the scanner, or choose a picture.",
   "audioPlaybackError": "Audio could not be played. Please try again.",
   "playAudio": "Play audio",
   "pauseAudio": "Pause audio",
@@ -139,5 +139,6 @@
   "exhibitionNotFound": "Exhibition not found",
   "artifactNotFound": "Exhibit not found",
   "contentNotFound": "Content not found",
-  "mediaNotFound": "Media not found"
+  "mediaNotFound": "Media not found",
+  "qrScanImage": "Choose a picture of a QR code"
 }
