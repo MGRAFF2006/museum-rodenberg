@@ -1,10 +1,11 @@
-import React, { useCallback, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { useQuery } from 'convex/react';
 import { api } from '../../../convex/_generated/api';
 import { useLanguage } from '../../hooks/useLanguage';
 import { EntityRecord } from '../../types';
-import { useEditorForm, TranslatableField } from '../../hooks/useEditorForm';
+import { useEditorForm } from '../../hooks/useEditorForm';
 import { convexExhibitionToRaw, type ConvexExhibition } from '../../utils/convexConverters';
+import { exhibitionTexts } from '../../utils/contentRecord';
 import { AssetSelector } from './AssetSelector';
 import {
   EditorToolbar,
@@ -46,16 +47,6 @@ export const ExhibitionEditor: React.FC<ExhibitionEditorProps> = ({ id, onBack, 
     return convexExhibitionToRaw(fullExhibition) as EntityRecord;
   }, [fullExhibition]);
 
-  const getFieldsToTranslate = useCallback((formData: EntityRecord): TranslatableField[] => {
-    const de = formData.translations?.de || {};
-    return [
-      { key: 'title', text: de.title || '', type: 'translation', isMarkdown: false },
-      { key: 'subtitle', text: de.subtitle || '', type: 'translation', isMarkdown: false },
-      { key: 'description', text: de.description || '', type: 'translation', isMarkdown: true },
-      { key: 'detailed', text: formData.detailedContent?.de || '', type: 'detailed', isMarkdown: true },
-    ].filter(f => f.text) as TranslatableField[];
-  }, []);
-
   const editor = useEditorForm({
     contentType: 'exhibition',
     id,
@@ -64,7 +55,7 @@ export const ExhibitionEditor: React.FC<ExhibitionEditorProps> = ({ id, onBack, 
     initialTranslationFields: INITIAL_TRANSLATION_FIELDS,
     defaultEnabledAttributes: DEFAULT_ENABLED,
     contentMediaFields: ['description'],
-    getFieldsToTranslate,
+    getFieldsToTranslate: exhibitionTexts,
     entity: rawExhibition,
     deleteConfirmKey: 'deleteExhibitionConfirm',
   });

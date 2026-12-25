@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { LANGUAGES, useEditorForm, type EditorConfig } from '../useEditorForm';
+import { LANGUAGES } from '../../utils/contentRecord';
+import { useEditorForm, type EditorConfig } from '../useEditorForm';
 import { ArtifactEditor } from '../../components/Admin/ArtifactEditor';
 import { ExhibitionEditor } from '../../components/Admin/ExhibitionEditor';
 import { convexArtifactToRaw, convexExhibitionToRaw, type ConvexArtifact, type ConvexExhibition } from '../../utils/convexConverters';

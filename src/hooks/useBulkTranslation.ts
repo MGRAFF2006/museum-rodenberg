@@ -1,0 +1,83 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useConvex } from 'convex/react';
+import { api } from '../../convex/_generated/api';
+import type { EntityRecord } from '../types';
+import { artifactSaveArgs, artifactTexts, exhibitionSaveArgs, exhibitionTexts, LANGUAGES } from '../utils/contentRecord';
+import { convexArtifactToRaw, convexExhibitionToRaw } from '../utils/convexConverters';
+import { translateField } from '../utils/translationUtils';
+import { useProtectedMutation } from './useProtectedMutation';
+
+export interface BulkItem { type: 'exhibition' | 'artifact'; id: string; title: string }
+export interface BulkResult { saved: number; failed: string[]; unreachable: boolean }
+
+/** Translates whole records one after another, saving each before the next. */
+export function useBulkTranslation() {
+  const convex = useConvex();
+  const saveExhibition = useProtectedMutation(api.exhibitions.save);
+  const saveArtifact = useProtectedMutation(api.artifacts.save);
+  const [progress, setProgress] = useState<{ current: number; total: number; title: string } | null>(null);
+  const stopped = useRef(false);
+  useEffect(() => {
+    stopped.current = false;
+    return () => { stopped.current = true; };
+  }, []);
+
+  const translateAll = useCallback(async (items: BulkItem[]): Promise<BulkResult> => {
+    const result: BulkResult = { saved: 0, failed: [], unreachable: false };
+    stopped.current = false;
+    try {
+      for (const [index, item] of items.entries()) {
+        setProgress({ current: index + 1, total: items.length, title: item.title });
+        // Lists only carry the current language and no long texts, so load the full record.
+        const record = await loadRecord(item);
+        const fields = record ? (item.type === 'exhibition' ? exhibitionTexts : artifactTexts)(record) : [];
+        if (!record || !fields.some(field => field.key === 'title')) continue; // A translation needs a title.
+
+        const translated: EntityRecord = {
+          ...record, translations: { ...record.translations }, detailedContent: { ...record.detailedContent },
+        };
+        try {
+          for (const language of LANGUAGES.filter(language => language !== 'de')) {
+            for (const field of fields) {
+              if (stopped.current) return result;
+              const text = await translateField(field.text, language, field.isMarkdown);
+              if (field.type === 'detailed') translated.detailedContent![language] = text;
+              else translated.translations![language] = { ...translated.translations![language], [field.key]: text };
+            }
+          }
+        } catch (error) {
+          console.error('Bulk translation stopped:', error);
+          result.failed.push(item.title);
+          result.unreachable = true;
+          return result;
+        }
+        if (stopped.current) return result;
+
+        try {
+          const revision = { expectedRevision: record.revision ?? 0, expectedDocumentId: record.documentId };
+          if (item.type === 'exhibition') await saveExhibition({ ...exhibitionSaveArgs(translated, item.id), ...revision });
+          else await saveArtifact({ ...artifactSaveArgs(translated, item.id), ...revision });
+          result.saved++;
+        } catch (error) {
+          // For example someone else changed this record meanwhile; the others can still be saved.
+          console.error('Bulk translation not saved:', item.id, error);
+          result.failed.push(item.title);
+        }
+      }
+      return result;
+    } finally {
+      setProgress(null);
+    }
+
+    async function loadRecord({ type, id }: BulkItem): Promise<EntityRecord | null> {
+      if (type === 'exhibition') {
+        const exhibition = await convex.query(api.exhibitions.getBySlug, { slug: id });
+        return exhibition && convexExhibitionToRaw(exhibition);
+      }
+      const artifact = await convex.query(api.artifacts.getBySlug, { slug: id });
+      return artifact && convexArtifactToRaw(artifact);
+    }
+  }, [convex, saveExhibition, saveArtifact]);
+
+  return { progress, translateAll, stop: () => { stopped.current = true; } };
+}

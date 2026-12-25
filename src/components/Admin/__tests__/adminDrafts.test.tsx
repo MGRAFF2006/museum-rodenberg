@@ -6,7 +6,13 @@ import { authFetch, setToken } from '../../../utils/auth';
 
 vi.mock('../../../hooks/useLanguage', () => ({ useLanguage: () => ({ t: (key: string) => key }) }));
 vi.mock('../AdminDashboard', () => ({
-  AdminDashboard: ({ onEditArtifact }: { onEditArtifact: (id: string) => void }) => <button onClick={() => onEditArtifact('hammer')}>open</button>,
+  AdminDashboard: ({ onEditArtifact, onLogout, onBusyChange }: {
+    onEditArtifact: (id: string) => void; onLogout: () => void; onBusyChange: (busy: boolean) => void;
+  }) => <>
+    <button onClick={() => onEditArtifact('hammer')}>open</button>
+    <button onClick={() => onBusyChange(true)}>translate</button>
+    <button onClick={onLogout}>logout</button>
+  </>,
 }));
 vi.mock('../ExhibitionEditor', () => ({ ExhibitionEditor: () => null }));
 vi.mock('../ArtifactEditor', () => ({
@@ -55,6 +61,17 @@ it('keeps a draft when the curator declines to leave by button, link, history or
   confirm.mockReturnValue(true);
   await act(async () => { await router.navigate('/'); });
   expect(screen.getByText('home')).toBeInTheDocument();
+});
+
+it('asks before a logout or another page stops a running bulk translation', async () => {
+  const router = createMemoryRouter([{ path: '/admin', element: <Admin /> }, { path: '/', element: null }], { initialEntries: ['/admin'] });
+  render(<RouterProvider router={router} />);
+  fireEvent.click(await screen.findByText('translate'));
+  fireEvent.click(screen.getByText('logout'));
+  fireEvent.click(screen.getByText('open'));
+  await act(async () => { await router.navigate('/'); });
+  expect(confirm).toHaveBeenCalledTimes(3);
+  expect(screen.getByText('logout')).toBeInTheDocument();
 });
 
 it('renews an expired session on top of the draft and continues the request', async () => {

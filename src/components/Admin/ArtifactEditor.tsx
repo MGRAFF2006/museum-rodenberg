@@ -1,11 +1,12 @@
-import React, { useCallback, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { useQuery } from 'convex/react';
 import { api } from '../../../convex/_generated/api';
 import { useContentData } from '../../hooks/useContentData';
 import { useLanguage } from '../../hooks/useLanguage';
 import { EntityRecord } from '../../types';
-import { useEditorForm, TranslatableField } from '../../hooks/useEditorForm';
+import { useEditorForm } from '../../hooks/useEditorForm';
 import { convexArtifactToRaw, type ConvexArtifact } from '../../utils/convexConverters';
+import { artifactTexts } from '../../utils/contentRecord';
 import { AssetSelector } from './AssetSelector';
 import {
   EditorToolbar,
@@ -48,18 +49,6 @@ export const ArtifactEditor: React.FC<ArtifactEditorProps> = ({ id, onBack, onUn
     return convexArtifactToRaw(fullArtifact) as EntityRecord;
   }, [fullArtifact]);
 
-  const getFieldsToTranslate = useCallback((formData: EntityRecord): TranslatableField[] => {
-    const de = formData.translations?.de || {};
-    return [
-      { key: 'title', text: de.title || '', type: 'translation', isMarkdown: false },
-      { key: 'description', text: de.description || '', type: 'translation', isMarkdown: true },
-      { key: 'significance', text: de.significance || '', type: 'translation', isMarkdown: true },
-      { key: 'artist', text: de.artist || '', type: 'translation', isMarkdown: false },
-      { key: 'period', text: de.period || '', type: 'translation', isMarkdown: false },
-      { key: 'detailed', text: formData.detailedContent?.de || '', type: 'detailed', isMarkdown: true },
-    ].filter(f => f.text) as TranslatableField[];
-  }, []);
-
   const editor = useEditorForm({
     contentType: 'artifact',
     id,
@@ -68,7 +57,7 @@ export const ArtifactEditor: React.FC<ArtifactEditorProps> = ({ id, onBack, onUn
     initialTranslationFields: INITIAL_TRANSLATION_FIELDS,
     defaultEnabledAttributes: DEFAULT_ENABLED,
     contentMediaFields: ['description', 'significance'],
-    getFieldsToTranslate,
+    getFieldsToTranslate: artifactTexts,
     entity: rawArtifact,
     deleteConfirmKey: 'deleteArtifactConfirm',
   });

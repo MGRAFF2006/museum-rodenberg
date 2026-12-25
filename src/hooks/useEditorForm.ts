@@ -3,21 +3,13 @@ import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 
 import { api } from '../../convex/_generated/api';
 import { Language, MediaItem, EntityRecord } from '../types';
+import { artifactSaveArgs, exhibitionSaveArgs, LANGUAGES, type TranslatableField } from '../utils/contentRecord';
 import { extractMediaFromMarkdown } from '../utils/markdownUtils';
 import { useContentTranslation } from './useContentTranslation';
 import { useAssetValidation } from './useAssetValidation';
 import { useLanguage } from './useLanguage';
 import { useContentData } from './useContentData';
 
-export const LANGUAGES: Language[] = ['de', 'en', 'fr', 'es', 'it', 'nl', 'pl'];
-
-/** Fields that contain translatable markdown in descriptions */
-export type TranslatableField = {
-  key: string;
-  text: string;
-  type: 'translation' | 'detailed';
-  isMarkdown: boolean;
-};
 
 export interface EditorConfig {
   /** 'exhibition' or 'artifact' */
@@ -394,111 +386,13 @@ export function useEditorForm(config: EditorConfig) {
 
       try {
         const slug = id === 'new' ? (formData.id || '').toLowerCase() : id;
-        const LANGS: Language[] = ['de', 'en', 'fr', 'es', 'it', 'nl', 'pl'];
-
-        // Build media items array from formData.media
-        const mediaItems: Array<{
-          mediaType: 'image' | 'video' | 'audio';
-          url: string;
-          title?: string;
-          description?: string;
-          sortOrder: number;
-        }> = [];
-        let sortIdx = 0;
-        for (const img of formData.media?.images || []) {
-          if (!img.trim()) continue;
-          mediaItems.push({ mediaType: 'image', url: img, sortOrder: sortIdx++ });
-        }
-        for (const vid of formData.media?.videos || []) {
-          if (!vid.url.trim()) continue;
-          mediaItems.push({
-            mediaType: 'video',
-            url: vid.url,
-            title: vid.title || undefined,
-            description: vid.description || undefined,
-            sortOrder: sortIdx++,
-          });
-        }
-        for (const aud of formData.media?.audio || []) {
-          if (!aud.url.trim()) continue;
-          mediaItems.push({
-            mediaType: 'audio',
-            url: aud.url,
-            title: aud.title || undefined,
-            description: aud.description || undefined,
-            sortOrder: sortIdx++,
-          });
-        }
-
+        const revision = id === 'new'
+          ? { createOnly: true }
+          : { createOnly: false, expectedRevision: formData.revision ?? 0, expectedDocumentId: formData.documentId };
         if (contentType === 'exhibition') {
-          // Build exhibition translations array
-          const translations = LANGS
-            .filter(lang => formData.translations?.[lang]?.title)
-            .map(lang => {
-              const t = formData.translations![lang];
-              return {
-                language: lang,
-                title: t.title || '',
-                subtitle: Object.prototype.hasOwnProperty.call(t, 'subtitle') ? t.subtitle || '' : undefined,
-                description: t.description || '',
-                detailedContent: Object.prototype.hasOwnProperty.call(formData.detailedContent || {}, lang) ? formData.detailedContent?.[lang] || '' : undefined,
-              };
-            });
-
-          await saveExhibition({
-            createOnly: id === 'new',
-            removeLanguages,
-            slug,
-            expectedRevision: id === 'new' ? undefined : formData.revision ?? 0,
-            expectedDocumentId: id === 'new' ? undefined : formData.documentId,
-            qrCode: (formData.qrCode as string) || slug,
-            image: formData.image || '',
-            dateRange: (formData.dateRange as string) || '',
-            location: (formData.location as string) || '',
-            curator: (formData.curator as string) || '',
-            organizer: (formData.organizer as string) || '',
-            sponsor: (formData.sponsor as string) || '',
-            tags: formData.tags?.map(tag => tag.trim()).filter(Boolean),
-            enabledAttributes: formData.enabledAttributes || undefined,
-            isFeatured: (formData.isFeatured as boolean) || false,
-            artifactSlugs: (formData.artifacts as string[]) || [],
-            translations,
-            mediaItems,
-          });
+          await saveExhibition({ ...exhibitionSaveArgs(formData, slug), ...revision, removeLanguages });
         } else {
-          // Build artifact translations array
-          const translations = LANGS
-            .filter(lang => formData.translations?.[lang]?.title)
-            .map(lang => {
-              const t = formData.translations![lang];
-              return {
-                language: lang,
-                title: t.title || '',
-                period: Object.prototype.hasOwnProperty.call(t, 'period') ? t.period || '' : undefined,
-                artist: Object.prototype.hasOwnProperty.call(t, 'artist') ? t.artist || '' : undefined,
-                description: t.description || '',
-                significance: Object.prototype.hasOwnProperty.call(t, 'significance') ? t.significance || '' : undefined,
-                detailedContent: Object.prototype.hasOwnProperty.call(formData.detailedContent || {}, lang) ? formData.detailedContent?.[lang] || '' : undefined,
-              };
-            });
-
-          await saveArtifact({
-            createOnly: id === 'new',
-            removeLanguages,
-            slug,
-            expectedRevision: id === 'new' ? undefined : formData.revision ?? 0,
-            expectedDocumentId: id === 'new' ? undefined : formData.documentId,
-            qrCode: (formData.qrCode as string) || slug,
-            exhibitionSlug: (formData.exhibition as string) || '',
-            image: formData.image || '',
-            materials: formData.materials?.map(material => material.trim()).filter(Boolean),
-            dimensions: (formData.dimensions as string) || '',
-            provenance: (formData.provenance as string) || '',
-            tags: formData.tags?.map(tag => tag.trim()).filter(Boolean),
-            enabledAttributes: formData.enabledAttributes || undefined,
-            translations,
-            mediaItems,
-          });
+          await saveArtifact({ ...artifactSaveArgs(formData, slug), ...revision, removeLanguages });
         }
 
         // refreshData is a no-op with Convex (reactive), but call it for API compat

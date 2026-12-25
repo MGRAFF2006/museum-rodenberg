@@ -152,5 +152,12 @@
   "uploadFailed": "Upload failed. Please try again.",
   "assetSaveFailed": "The details could not be saved. Please try again.",
   "assetDeleteFailed": "The file could not be deleted. Please try again.",
-  "assetInUse": "This file is still used in:"
+  "assetInUse": "This file is still used in:",
+  "bulkTranslateConfirm": "Translate all exhibitions and exhibits again from German? Existing translations are overwritten, including those improved by hand.",
+  "bulkTranslateNothing": "There is no German content to translate.",
+  "bulkTranslateDone": "Translated and saved:",
+  "bulkTranslateFailed": "Not updated:",
+  "bulkTranslateStopped": "The translation was stopped because the translation service does not respond. Translations saved so far are kept.",
+  "stopTranslation": "Stop translation",
+  "noArtifactsInSelection": "There are no exhibits in this selection."
 }

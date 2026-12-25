@@ -117,7 +117,7 @@ export const MediaLibrary: React.FC = () => {
           <div key={asset.id} className="group flex flex-col bg-white rounded-lg overflow-hidden border border-neutral-200 hover:shadow-md transition-shadow">
             <div className="relative aspect-video bg-neutral-100 border-b border-neutral-100">
               {getFileIcon(asset)}
-              <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+              <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity flex items-center justify-center gap-2">
                 <button
                   onClick={() => copyToClipboard(asset.id)}
                   className="p-2 bg-white rounded-full text-neutral-900 hover:bg-primary-50 transition-colors"

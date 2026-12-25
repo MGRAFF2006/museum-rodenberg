@@ -3,7 +3,7 @@ import { ArrowLeft, Save, Languages, Loader2, Trash2, Plus, X as CloseIcon, Imag
 import { Language, MediaItem, EntityRecord } from '../../types';
 import { AssetSelector } from './AssetSelector';
 import { VisualEditor } from './VisualEditor';
-import { LANGUAGES } from '../../hooks/useEditorForm';
+import { LANGUAGES } from '../../utils/contentRecord';
 
 /* ── Toolbar ─────────────────────────────────────────────────── */
 

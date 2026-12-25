@@ -60,6 +60,7 @@ export const Admin: React.FC = () => {
   };
 
   const handleLogout = async () => {
+    if (!mayLeave()) return;
     await serverLogout();
     setIsAuthenticated(false);
   };
@@ -89,28 +90,23 @@ export const Admin: React.FC = () => {
     );
   }
 
+  const openEditor = (type: 'exhibition' | 'artifact', id: string) => {
+    if (!mayLeave()) return;
+    setEditingType(type);
+    setEditingId(id);
+  };
+
   return (
     <>
-    <AdminDashboard
-      onLogout={handleLogout}
-      onEditExhibition={(id: string) => {
-        setEditingType('exhibition');
-        setEditingId(id);
-      }}
-      onEditArtifact={(id: string) => {
-        setEditingType('artifact');
-        setEditingId(id);
-      }}
-      onAddExhibition={() => {
-        setEditingType('exhibition');
-        setEditingId('new');
-      }}
-      onAddArtifact={() => {
-        setEditingType('artifact');
-        setEditingId('new');
-      }}
-    />
-    {loginDialog}
+      <AdminDashboard
+        onLogout={handleLogout}
+        onEditExhibition={id => openEditor('exhibition', id)}
+        onEditArtifact={id => openEditor('artifact', id)}
+        onAddExhibition={() => openEditor('exhibition', 'new')}
+        onAddArtifact={() => openEditor('artifact', 'new')}
+        onBusyChange={setHasUnsavedChanges}
+      />
+      {loginDialog}
     </>
   );
 };
