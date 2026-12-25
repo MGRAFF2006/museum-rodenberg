@@ -136,5 +136,6 @@
   "playbackSpeed": "Snelheid",
   "playbackPosition": "Positie in de opname",
   "volume": "Volume",
-  "mute": "Geluid uit"
+  "mute": "Geluid uit",
+  "qrCodeAlreadyAssigned": "Deze QR-code is al gekoppeld aan een ander object of een andere tentoonstelling. Kies een andere QR-code."
 }

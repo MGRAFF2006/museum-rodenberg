@@ -113,6 +113,7 @@ export const ContentProvider: React.FC<{ children: ReactNode }> = ({ children })
 
   const findByQRCode = useCallback<ContentContextType['findByQRCode']>((qrCode) => {
     const unknown = { type: null, item: null };
+    if (!qrCode.trim()) return unknown;
     if (/^https?:\/\//i.test(qrCode.trim())) {
       let url: URL;
       try {

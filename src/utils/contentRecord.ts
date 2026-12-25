@@ -54,7 +54,8 @@ function translationsOf(record: EntityRecord, optionalFields: string[]) {
 
 const sharedArgs = (record: EntityRecord, slug: string) => ({
   slug,
-  qrCode: record.qrCode || slug,
+  // Only a new record gets its ID as a default; an emptied code stays unassigned.
+  qrCode: record.qrCode ?? slug,
   image: record.image || '',
   tags: record.tags?.map(tag => tag.trim()).filter(Boolean),
   enabledAttributes: record.enabledAttributes || undefined,

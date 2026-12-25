@@ -81,9 +81,7 @@ const ItemForm: React.FC<EditorConfig> = config => {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <TextField label={t('idSlug')} value={formData.id} onChange={value => handleChange('id', value)} disabled={!isNew} />
-          {type === 'artifact' && (
-            <TextField label={t('qrCodeKey')} value={formData.qrCode} onChange={value => handleChange('qrCode', value)} />
-          )}
+          <TextField label={t('qrCodeKey')} value={formData.qrCode} onChange={value => handleChange('qrCode', value)} />
           <div className="md:col-span-2">
             <AssetSelector label={t('thumbnailImage')} value={formData.image || ''} onChange={url => handleChange('image', url)} assetType="image" />
           </div>
