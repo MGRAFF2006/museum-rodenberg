@@ -1,10 +1,11 @@
 import { query, mutation, type QueryCtx } from "./_generated/server";
 import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
-import { requireServerSecret } from "./auth";
+import { isCurator, requireServerSecret } from "./auth";
 import { artifactTexts, listed, mediaOf, removeAll, requireCurrent, requireNewOrCurrent, saveMedia, saveTexts } from "./content";
 import { validateContentInput } from "./contentValidation";
 import { artifactFields, artifactTextFields, expectedVersion, saveOptions } from "./fields";
+import { withoutHidden } from "./visibility";
 
 const bySlug = (ctx: QueryCtx, slug: string) =>
   ctx.db.query("artifacts").withIndex("by_slug", (q) => q.eq("slug", slug)).first();
@@ -17,36 +18,58 @@ const exhibitionOf = (artifact: Doc<"artifacts">, exhibitions: Doc<"exhibitions"
   artifact.exhibitionSlug ??
   exhibitions.find((exhibition) => exhibition.artifactSlugs?.includes(artifact.slug))?.slug;
 
+/** For visitors, an object in an exhibition that is still a draft is in none. */
+const visibleExhibitionOf = (artifact: Doc<"artifacts">, exhibitions: Doc<"exhibitions">[]) => {
+  const slug = exhibitionOf(artifact, exhibitions);
+  return exhibitions.some((exhibition) => exhibition.slug === slug && exhibition.isDraft) ? undefined : slug;
+};
+
 // ── Queries ──────────────────────────────────────────────────────
 
 /** All artifacts in the requested language, with German as fallback and without long texts. */
 export const listForLanguage = query({
-  args: { language: v.string() },
+  args: { language: v.string(), session: v.optional(v.string()) },
   handler: async (ctx, args) => {
-    const [artifacts, exhibitions, texts] = await Promise.all([
+    const [curator, artifacts, exhibitions, texts] = await Promise.all([
+      isCurator(args.session),
       ctx.db.query("artifacts").collect(),
       ctx.db.query("exhibitions").collect(),
       artifactTexts(ctx, args.language),
     ]);
-    const placed = artifacts.map((artifact) => ({ ...artifact, exhibitionSlug: exhibitionOf(artifact, exhibitions) }));
-    return listed(ctx, "artifact", placed, texts, (text) => text.artifactId);
+    const placed = artifacts.filter((artifact) => curator || !artifact.isDraft).map((artifact) => ({
+      ...artifact,
+      exhibitionSlug: (curator ? exhibitionOf : visibleExhibitionOf)(artifact, exhibitions),
+    }));
+    return (await listed(ctx, "artifact", placed, texts, (text) => text.artifactId)).map(withoutHidden);
   },
 });
 
-/** One artifact with all languages, long texts and media. */
+async function complete(ctx: QueryCtx, slug: string, curator: boolean) {
+  const artifact = await bySlug(ctx, slug);
+  if (!artifact || (artifact.isDraft && !curator)) return null;
+  const exhibitions = await ctx.db.query("exhibitions").collect();
+  return {
+    ...artifact,
+    exhibitionSlug: (curator ? exhibitionOf : visibleExhibitionOf)(artifact, exhibitions),
+    revision: artifact.revision ?? 0,
+    translations: await textsOf(ctx, artifact._id),
+    media: await mediaOf(ctx, "artifact", artifact.slug),
+  };
+}
+
+/** One artifact with all languages, long texts and media, as visitors may see it. */
 export const getBySlug = query({
-  args: { slug: v.string() },
+  args: { slug: v.string(), session: v.optional(v.string()) },
   handler: async (ctx, args) => {
-    const artifact = await bySlug(ctx, args.slug);
-    if (!artifact) return null;
-    return {
-      ...artifact,
-      exhibitionSlug: exhibitionOf(artifact, await ctx.db.query("exhibitions").collect()),
-      revision: artifact.revision ?? 0,
-      translations: await textsOf(ctx, artifact._id),
-      media: await mediaOf(ctx, "artifact", artifact.slug),
-    };
+    const artifact = await complete(ctx, args.slug, await isCurator(args.session));
+    return artifact && withoutHidden(artifact);
   },
+});
+
+/** The same with hidden fields, for the editor. */
+export const getForEditing = query({
+  args: { slug: v.string(), session: v.string() },
+  handler: async (ctx, args) => (await isCurator(args.session)) ? complete(ctx, args.slug, true) : "LOGIN_REQUIRED" as const,
 });
 
 // ── Mutations ────────────────────────────────────────────────────

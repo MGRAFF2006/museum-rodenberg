@@ -12,12 +12,21 @@ export function getToken(): string | null {
   return sessionStorage.getItem(TOKEN_KEY);
 }
 
+const listeners = new Set<() => void>();
+
+export function subscribeToToken(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+}
+
 export function setToken(token: string): void {
   sessionStorage.setItem(TOKEN_KEY, token);
+  listeners.forEach(listener => listener());
 }
 
 export function clearToken(): void {
   sessionStorage.removeItem(TOKEN_KEY);
+  listeners.forEach(listener => listener());
 }
 
 export function isAuthenticated(): boolean {
@@ -86,6 +95,15 @@ export function setLoginPrompt(prompt: (() => Promise<boolean>) | undefined): vo
   askForLogin = prompt;
 }
 
+/** Replace a session the server no longer accepts. False when nobody logs in. */
+export async function renewSession(usedToken: string | null): Promise<boolean> {
+  // Another request may have renewed the session in the meantime.
+  if (getToken() !== usedToken && getToken()) return true;
+  clearToken();
+  pendingLogin ??= askForLogin?.().finally(() => { pendingLogin = undefined; });
+  return !!await pendingLogin;
+}
+
 /**
  * Wrapper around `fetch` that attaches the auth token automatically.
  * If the server responds with 401, the token is cleared and the request
@@ -106,11 +124,6 @@ export async function authFetch(
   const response = await send();
   if (response.status !== 401) return response;
 
-  // Another request may have renewed the session in the meantime.
-  if (getToken() === usedToken) clearToken();
-  if (!getToken()) {
-    pendingLogin ??= askForLogin?.().finally(() => { pendingLogin = undefined; });
-    if (!await pendingLogin) return response;
-  }
+  if (!await renewSession(usedToken)) return response;
   return send();
 }

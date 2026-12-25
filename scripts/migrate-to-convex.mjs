@@ -16,6 +16,7 @@
 
 import { ConvexHttpClient } from "convex/browser";
 import { api } from "../convex/_generated/api.js";
+import { createSessions } from "../server/session.js";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -67,6 +68,9 @@ const client = new ConvexHttpClient(CONVEX_URL);
 if (ADMIN_KEY) {
   client.setAdminAuth(ADMIN_KEY);
 }
+
+// Lets the script find existing drafts too.
+const session = createSessions({ CONVEX_WRITE_SECRET: serverSecret }).create();
 
 // Convex errors may contain mutation arguments, including the server credential.
 async function write(operation, args) {
@@ -161,7 +165,7 @@ for (const [slug, ex] of Object.entries(exhibitions.exhibitions)) {
     }
   }
 
-  const existing = await client.query(api.exhibitions.getBySlug, { slug });
+  const existing = await client.query(api.exhibitions.getBySlug, { slug, session });
   await write(api.exhibitions.save, {
     slug,
     expectedRevision: existing ? existing.revision ?? 0 : undefined,
@@ -240,7 +244,7 @@ for (const [slug, art] of Object.entries(artifacts.artifacts)) {
     }
   }
 
-  const existing = await client.query(api.artifacts.getBySlug, { slug });
+  const existing = await client.query(api.artifacts.getBySlug, { slug, session });
   await write(api.artifacts.save, {
     slug,
     expectedRevision: existing ? existing.revision ?? 0 : undefined,

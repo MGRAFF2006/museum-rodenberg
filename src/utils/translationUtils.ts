@@ -1,6 +1,7 @@
 import { Language, Translation } from '../types';
 import { resolveMarkdownAssetReferences, splitMarkdownSource } from './markdownParsing.js';
 import { authFetch } from './auth';
+import { OPTIONAL_FIELDS } from '../../convex/visibility';
 
 /** Shape of a translatable content record (exhibition or artifact). */
 interface ContentRecord {
@@ -23,11 +24,6 @@ export type ContentBlock = {
   content: string;
 };
 
-// Fields a curator can hide from visitors. Title and image are always shown.
-const OPTIONAL_FIELDS = [
-  'subtitle', 'description', 'significance', 'period', 'artist', 'materials', 'dimensions', 'provenance',
-  'dateRange', 'location', 'curator', 'organizer', 'sponsor', 'tags', 'media', 'detailedContent',
-];
 // Texts with a version per language. All other fields are stored once, in German.
 const TRANSLATED_FIELDS = ['title', 'subtitle', 'description', 'significance', 'period', 'artist', 'detailedContent'];
 const hasText = (value: unknown): value is string => typeof value === 'string' && value.trim() !== '';

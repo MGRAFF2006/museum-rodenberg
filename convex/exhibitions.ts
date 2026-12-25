@@ -1,10 +1,11 @@
 import { query, mutation, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
-import { requireServerSecret } from "./auth";
+import { isCurator, requireServerSecret } from "./auth";
 import { exhibitionTexts, listed, mediaOf, removeAll, requireCurrent, requireNewOrCurrent, saveMedia, saveTexts } from "./content";
 import { validateContentInput } from "./contentValidation";
 import { exhibitionFields, exhibitionTextFields, expectedVersion, saveOptions } from "./fields";
+import { withoutHidden } from "./visibility";
 
 const bySlug = (ctx: QueryCtx, slug: string) =>
   ctx.db.query("exhibitions").withIndex("by_slug", (q) => q.eq("slug", slug)).first();
@@ -19,29 +20,42 @@ const featuredSetting = (ctx: QueryCtx) =>
 
 /** All exhibitions in the requested language, with German as fallback and without long texts. */
 export const listForLanguage = query({
-  args: { language: v.string() },
+  args: { language: v.string(), session: v.optional(v.string()) },
   handler: async (ctx, args) => {
-    const [exhibitions, texts] = await Promise.all([
+    const [curator, exhibitions, texts] = await Promise.all([
+      isCurator(args.session),
       ctx.db.query("exhibitions").collect(),
       exhibitionTexts(ctx, args.language),
     ]);
-    return listed(ctx, "exhibition", exhibitions, texts, (text) => text.exhibitionId);
+    const shown = exhibitions.filter((exhibition) => curator || !exhibition.isDraft);
+    return (await listed(ctx, "exhibition", shown, texts, (text) => text.exhibitionId)).map(withoutHidden);
   },
 });
 
-/** One exhibition with all languages, long texts and media. */
+async function complete(ctx: QueryCtx, slug: string) {
+  const exhibition = await bySlug(ctx, slug);
+  return exhibition && {
+    ...exhibition,
+    revision: exhibition.revision ?? 0,
+    translations: await textsOf(ctx, exhibition._id),
+    media: await mediaOf(ctx, "exhibition", exhibition.slug),
+  };
+}
+
+/** One exhibition with all languages, long texts and media, as visitors may see it. */
 export const getBySlug = query({
-  args: { slug: v.string() },
+  args: { slug: v.string(), session: v.optional(v.string()) },
   handler: async (ctx, args) => {
-    const exhibition = await bySlug(ctx, args.slug);
-    if (!exhibition) return null;
-    return {
-      ...exhibition,
-      revision: exhibition.revision ?? 0,
-      translations: await textsOf(ctx, exhibition._id),
-      media: await mediaOf(ctx, "exhibition", exhibition.slug),
-    };
+    const exhibition = await complete(ctx, args.slug);
+    if (!exhibition || (exhibition.isDraft && !(await isCurator(args.session)))) return null;
+    return withoutHidden(exhibition);
   },
+});
+
+/** The same with hidden fields, for the editor. */
+export const getForEditing = query({
+  args: { slug: v.string(), session: v.string() },
+  handler: async (ctx, args) => (await isCurator(args.session)) ? complete(ctx, args.slug) : "LOGIN_REQUIRED" as const,
 });
 
 /** Slug of the exhibition on the start page. */

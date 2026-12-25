@@ -136,5 +136,7 @@
   "playbackSpeed": "Prędkość",
   "playbackPosition": "Pozycja w nagraniu",
   "volume": "Głośność",
-  "mute": "Wycisz"
+  "mute": "Wycisz",
+  "draft": "Szkic",
+  "draftNotice": "Szkic: tę stronę widzą tylko zalogowane osoby."
 }

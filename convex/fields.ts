@@ -8,6 +8,7 @@ const contentFields = {
   image: v.string(), // asset ID or address
   tags: v.optional(v.array(v.string())),
   enabledAttributes: v.optional(v.array(v.string())),
+  isDraft: v.optional(v.boolean()), // only curators see it
 };
 
 export const exhibitionFields = {
