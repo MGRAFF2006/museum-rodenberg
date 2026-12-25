@@ -4,7 +4,7 @@ import type { EntityRecord, Language, MediaItem } from '../types';
 import { artifactSaveArgs, artifactTexts, exhibitionSaveArgs, exhibitionTexts, LANGUAGES } from '../utils/contentRecord';
 import { mediaRows, rowsToMedia, splitMedia, type MediaKind } from '../utils/editorMedia';
 import { askToConfirm, clearNotice, notify } from '../utils/feedback';
-import { SHOWN_AT_FIRST, type ItemType } from '../utils/itemFields';
+import { allFields, SHOWN_AT_FIRST, type ItemType } from '../utils/itemFields';
 import { translationHashKey } from '../utils/translationUtils';
 import { useAssetValidation } from './useAssetValidation';
 import { useContentTranslation } from './useContentTranslation';
@@ -32,7 +32,7 @@ export function useEditorForm({ type, stored, onBack, onUnsavedChange }: EditorC
 
   const [loaded] = useState<EntityRecord>(() => ({
     ...stored,
-    enabledAttributes: stored?.enabledAttributes || SHOWN_AT_FIRST[type],
+    enabledAttributes: stored ? stored.enabledAttributes || allFields(type) : SHOWN_AT_FIRST[type],
   }));
   const isNew = !stored;
   // The media in the draft is only what the curator added. What stands in a text is read from the text.

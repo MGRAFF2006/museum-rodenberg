@@ -14,7 +14,7 @@ const EVERYWHERE: ItemField[] = [
 
 export const ITEM_FIELDS: Record<ItemType, ItemField[]> = {
   exhibition: [
-    { id: 'subtitle', label: 'museumHeaderSubtitle', kind: 'translated' },
+    { id: 'subtitle', label: 'subtitle', kind: 'translated' },
     { id: 'dateRange', label: 'period', kind: 'text' },
     { id: 'location', label: 'location', kind: 'text' },
     { id: 'curator', label: 'curator', kind: 'text' },
@@ -33,8 +33,11 @@ export const ITEM_FIELDS: Record<ItemType, ItemField[]> = {
   ],
 };
 
+/** What visitors see of an item for which nothing was chosen. */
+export const allFields = (type: ItemType) => ['title', 'description', ...ITEM_FIELDS[type].map(({ id }) => id)];
+
 /** What a new item shows until the curator chooses. */
 export const SHOWN_AT_FIRST: Record<ItemType, string[]> = {
-  exhibition: ['title', 'description', ...ITEM_FIELDS.exhibition.map(({ id }) => id)],
+  exhibition: allFields('exhibition'),
   artifact: ['title', 'description', 'period', 'dimensions', 'materials', 'provenance', 'significance'],
 };

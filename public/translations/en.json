@@ -183,5 +183,6 @@
   "playbackPosition": "Position in the recording",
   "volume": "Volume",
   "mute": "Mute",
-  "discard": "Discard"
+  "discard": "Discard",
+  "subtitle": "Subtitle"
 }

@@ -64,6 +64,10 @@ describe.each(['artifact', 'exhibition'] as const)('%s form', type => {
     ]);
   });
 
+  it('keeps everything visible when nothing was chosen before', async () => {
+    expect((await save(edit(type, { ...stored, enabledAttributes: undefined }))).enabledAttributes).toEqual(expect.arrayContaining(['media', 'tags', 'detailedContent']));
+  });
+
   it('sends cleared texts and removes languages without a title', async () => {
     const form = edit(type, stored);
     act(() => {

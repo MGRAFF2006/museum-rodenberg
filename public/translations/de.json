@@ -206,5 +206,6 @@
   "playbackPosition": "Position in der Aufnahme",
   "volume": "Lautstärke",
   "mute": "Ton aus",
-  "discard": "Verwerfen"
+  "discard": "Verwerfen",
+  "subtitle": "Untertitel"
 }
