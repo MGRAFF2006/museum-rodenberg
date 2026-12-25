@@ -13,6 +13,8 @@ interface ContentRecord {
   };
   detailedContent?: Record<string, string>;
   isTranslationMissing?: boolean;
+  fallbackFields?: string[];
+  german?: Record<string, string>;
   [key: string]: unknown;
 }
 
@@ -21,9 +23,20 @@ export type ContentBlock = {
   content: string;
 };
 
+// Fields a curator can hide from visitors. Title and image are always shown.
+const OPTIONAL_FIELDS = [
+  'subtitle', 'description', 'significance', 'period', 'artist', 'materials', 'dimensions', 'provenance',
+  'dateRange', 'location', 'curator', 'organizer', 'sponsor', 'tags', 'media', 'detailedContent',
+];
+// Texts with a version per language. All other fields are stored once, in German.
+const TRANSLATED_FIELDS = ['title', 'subtitle', 'description', 'significance', 'period', 'artist', 'detailedContent'];
+const hasText = (value: unknown): value is string => typeof value === 'string' && value.trim() !== '';
+
 /**
- * Merges translations into a content object based on the current language.
- * This is used for artifacts and exhibitions data which have their own translation sub-objects.
+ * Builds the content a visitor sees: fields the curator switched off are removed, and
+ * every field without a translation falls back to German on its own.
+ * `fallbackFields` names the texts that are shown in the fallback language.
+ * `german` holds the original of the texts that are shown translated.
  */
 export const getTranslatedContent = (
   content: ContentRecord | null | undefined,
@@ -33,22 +46,43 @@ export const getTranslatedContent = (
 ): ContentRecord => {
   if (!content) return content || {};
   
-  const translations = content.translations as Record<string, Translation> | undefined;
-  if (!translations) {
-    return resolveAllAssets({ ...content, isTranslationMissing: false }, resolveAsset);
+  const merged: ContentRecord = { ...content };
+  const translation = content.translations?.[language] ?? {};
+  const fallback = content.translations?.[fallbackLanguage] ?? {};
+  for (const field of new Set([...Object.keys(fallback), ...Object.keys(translation)])) {
+    merged[field] = [translation[field], fallback[field]].find(hasText) ?? '';
+  }
+  if (content.detailedContent) {
+    merged.detailedContent = Object.fromEntries(Object.entries(content.detailedContent).filter(([, text]) => hasText(text)));
   }
 
-  const hasTranslation = !!translations[language];
-  const translation = translations[language] || translations[fallbackLanguage] || {};
-  
-  const merged = {
-    ...content,
-    ...translation,
-    isTranslationMissing: !hasTranslation && language !== fallbackLanguage,
-  };
+  const enabled = content.enabledAttributes as string[] | undefined;
+  for (const field of OPTIONAL_FIELDS) {
+    if (enabled && !enabled.includes(field) && field in merged) {
+      // Callers rely on the description being a string.
+      merged[field] = field === 'description' ? '' : undefined;
+    }
+  }
+
+  const isFallback = (field: string) => field === 'detailedContent'
+    ? !!merged.detailedContent?.[fallbackLanguage] && !merged.detailedContent[language]
+    : !!merged[field] && hasText(fallback[field]) && !hasText(translation[field]);
+  merged.fallbackFields = language === fallbackLanguage ? [] : TRANSLATED_FIELDS.filter(isFallback);
+  // Names and plain years are the same in every language, so they need no notice.
+  merged.isTranslationMissing = merged.fallbackFields.some(field =>
+    field !== 'artist' && (field !== 'period' || /\p{L}/u.test(String(merged[field]))));
+
+  // The original of `detailedContent` is already part of it.
+  merged.german = language === fallbackLanguage ? {} : Object.fromEntries(['description', 'significance']
+    .filter(field => hasText(merged[field]) && !isFallback(field) && hasText(fallback[field]))
+    .map(field => [field, resolveAsset ? resolveMarkdownAssets(fallback[field] as string, resolveAsset) : fallback[field] as string]));
 
   return resolveAllAssets(merged, resolveAsset);
 };
+
+/** The language a field from `getTranslatedContent` is actually written in, for `lang` and speech. */
+export const fieldLanguage = (content: { fallbackFields?: string[] }, field: string, language: Language): Language =>
+  !TRANSLATED_FIELDS.includes(field) || content.fallbackFields?.includes(field) ? 'de' : language;
 
 function resolveAllAssets(content: ContentRecord, resolveAsset?: (id: string) => { url: string; alt: string } | undefined): ContentRecord {
   if (!resolveAsset) return content;
@@ -140,6 +174,9 @@ export async function getHash(text: string): Promise<string> {
   return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
+/** Each language is up to date on its own: translating one says nothing about the others. */
+export const translationHashKey = (lang: Language, fieldKey: string) => `${lang}.${fieldKey}`;
+
 async function sleep(ms: number) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
@@ -162,11 +199,13 @@ export async function translateField(
   text: string, 
   targetLang: string, 
   isMarkdown: boolean = false,
-  onProgress?: () => void
+  onProgress?: () => void,
+  /** Once aborted, no further request is sent. */
+  signal?: AbortSignal,
 ): Promise<string> {
   if (!text) return '';
   if (!isMarkdown) {
-    const result = await translateText(text, targetLang);
+    const result = await translateText(text, targetLang, 0, signal);
     onProgress?.();
     return result;
   }
@@ -176,7 +215,7 @@ export async function translateField(
   
   for (const block of blocks) {
     if (block.type === 'text' && block.content.trim()) {
-      const translated = await translateText(block.content, targetLang);
+      const translated = await translateText(block.content, targetLang, 0, signal);
       onProgress?.();
       translatedBlocks.push({ ...block, content: translated });
     } else {
@@ -187,9 +226,10 @@ export async function translateField(
   return joinBlocks(translatedBlocks);
 }
 
-export async function translateText(text: string, targetLang: string, attempt = 0): Promise<string> {
+export async function translateText(text: string, targetLang: string, attempt = 0, signal?: AbortSignal): Promise<string> {
   if (!text || !text.trim()) return text;
 
+  signal?.throwIfAborted();
   const cacheKey = `${text}|${targetLang}`;
   if (sessionCache.has(cacheKey)) {
     return sessionCache.get(cacheKey)!;
@@ -222,6 +262,7 @@ export async function translateText(text: string, targetLang: string, attempt = 
     return result;
   } catch (error) {
     if (error instanceof TranslationHttpError && !error.retryable) throw error;
+    signal?.throwIfAborted();
     if (attempt >= MAX_RETRIES) {
       console.error(`Translation failed after ${MAX_RETRIES} retries:`, error);
       throw error;
@@ -229,6 +270,6 @@ export async function translateText(text: string, targetLang: string, attempt = 
     const delay = RETRY_BASE_DELAY_MS * Math.pow(2, attempt);
     console.warn(`Translation attempt ${attempt + 1} failed, retrying in ${delay}ms...`, error);
     await sleep(delay);
-    return translateText(text, targetLang, attempt + 1);
+    return translateText(text, targetLang, attempt + 1, signal);
   }
 }

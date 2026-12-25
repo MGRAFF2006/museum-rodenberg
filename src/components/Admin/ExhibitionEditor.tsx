@@ -1,10 +1,11 @@
-import React, { useCallback, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { useQuery } from 'convex/react';
 import { api } from '../../../convex/_generated/api';
 import { useLanguage } from '../../hooks/useLanguage';
 import { EntityRecord } from '../../types';
-import { useEditorForm, TranslatableField } from '../../hooks/useEditorForm';
+import { useEditorForm } from '../../hooks/useEditorForm';
 import { convexExhibitionToRaw, type ConvexExhibition } from '../../utils/convexConverters';
+import { exhibitionTexts } from '../../utils/contentRecord';
 import { AssetSelector } from './AssetSelector';
 import {
   EditorToolbar,
@@ -21,6 +22,7 @@ import {
 interface ExhibitionEditorProps {
   id: string;
   onBack: (saved?: boolean) => void;
+  onUnsavedChange?: (unsaved: boolean) => void;
 }
 
 const INITIAL_TRANSLATION_FIELDS = {
@@ -29,7 +31,7 @@ const INITIAL_TRANSLATION_FIELDS = {
 
 const DEFAULT_ENABLED = ['title', 'description', 'subtitle', 'dateRange', 'location', 'curator', 'organizer', 'sponsor', 'tags', 'media', 'detailedContent'];
 
-export const ExhibitionEditor: React.FC<ExhibitionEditorProps> = ({ id, onBack }) => {
+export const ExhibitionEditor: React.FC<ExhibitionEditorProps> = ({ id, onBack, onUnsavedChange }) => {
   const { t } = useLanguage();
 
   // Fetch full exhibition data (all languages) directly via getBySlug.
@@ -45,31 +47,22 @@ export const ExhibitionEditor: React.FC<ExhibitionEditorProps> = ({ id, onBack }
     return convexExhibitionToRaw(fullExhibition) as EntityRecord;
   }, [fullExhibition]);
 
-  const getFieldsToTranslate = useCallback((formData: EntityRecord): TranslatableField[] => {
-    const de = formData.translations?.de || {};
-    return [
-      { key: 'title', text: de.title || '', type: 'translation', isMarkdown: false },
-      { key: 'subtitle', text: de.subtitle || '', type: 'translation', isMarkdown: false },
-      { key: 'description', text: de.description || '', type: 'translation', isMarkdown: true },
-      { key: 'detailed', text: formData.detailedContent?.de || '', type: 'detailed', isMarkdown: true },
-    ].filter(f => f.text) as TranslatableField[];
-  }, []);
-
   const editor = useEditorForm({
     contentType: 'exhibition',
     id,
     onBack,
+    onUnsavedChange,
     initialTranslationFields: INITIAL_TRANSLATION_FIELDS,
     defaultEnabledAttributes: DEFAULT_ENABLED,
     contentMediaFields: ['description'],
-    getFieldsToTranslate,
+    getFieldsToTranslate: exhibitionTexts,
     entity: rawExhibition,
     deleteConfirmKey: 'deleteExhibitionConfirm',
   });
 
   const {
     formData, isReady, isNotFound, activeLang, setActiveLang, contentMedia,
-    isTranslating, translationProgress,
+    isTranslating, isSaving, translationProgress,
     isValidating, validationErrors, setValidationErrors,
     handleChange, handleMediaChange, addMediaItem, removeMediaItem,
     handleTranslationChange, handleDetailedContentChange,
@@ -91,7 +84,7 @@ export const ExhibitionEditor: React.FC<ExhibitionEditorProps> = ({ id, onBack }
   return (
     <div className="max-w-4xl mx-auto px-4 py-8">
       <EditorToolbar
-        id={id} activeLang={activeLang} isTranslating={isTranslating}
+        id={id} activeLang={activeLang} isTranslating={isTranslating} isSaving={isSaving}
         onBack={() => onBack()} onDelete={handleDelete}
         onTranslate={handleTranslate} onTranslateAll={handleTranslateAll}
         onSave={handleSave} isReady={isReady} t={t}
@@ -103,9 +96,10 @@ export const ExhibitionEditor: React.FC<ExhibitionEditorProps> = ({ id, onBack }
       <TranslationProgress isTranslating={isTranslating} progress={translationProgress} t={t} />
       <ValidationBanners isValidating={isValidating} validationErrors={validationErrors} setValidationErrors={setValidationErrors} t={t} />
 
-      <div className="space-y-8 bg-white p-6 rounded-xl shadow-sm border border-neutral-200">
+      {/* Nothing typed while saving would be part of the saved version. */}
+      <div {...(isSaving && { inert: '' })} className="space-y-8 bg-white p-6 rounded-xl shadow-sm border border-neutral-200">
         <h2 className="text-2xl font-serif font-bold text-neutral-900 border-b pb-4">
-          {id === 'new' ? t('addExhibition') : t('edit') + ': ' + formData.title}
+          {id === 'new' ? t('addExhibition') : `${t('edit')}: ${formData.translations?.de?.title || id}`}
         </h2>
 
         <AttributeCheckboxes
@@ -159,7 +153,7 @@ export const ExhibitionEditor: React.FC<ExhibitionEditorProps> = ({ id, onBack }
         </div>
 
         <MediaSection
-          formData={formData} contentMedia={contentMedia} addLabel={t('addExhibition')}
+          formData={formData} contentMedia={contentMedia}
           onAdd={addMediaItem} onRemove={removeMediaItem} onChange={handleMediaChange} t={t}
         />
 
@@ -167,13 +161,13 @@ export const ExhibitionEditor: React.FC<ExhibitionEditorProps> = ({ id, onBack }
         <div className="mt-8">
           <LanguageTabs activeLang={activeLang} onTabChange={setActiveLang} />
           <div className="space-y-4">
-            <TranslatableTextField label={t('title')} lang={activeLang} value={formData.translations?.[activeLang]?.title || ''} onChange={(v) => handleTranslationChange(activeLang, 'title', v)} />
+            <TranslatableTextField label={t('title')} lang={activeLang} value={formData.translations?.[activeLang]?.title || ''} german={formData.translations?.de?.title} onChange={(v) => handleTranslationChange(activeLang, 'title', v)} />
             {formData.enabledAttributes?.includes('subtitle') && (
-              <TranslatableTextField label={t('museumHeaderSubtitle')} lang={activeLang} value={formData.translations?.[activeLang]?.subtitle || ''} onChange={(v) => handleTranslationChange(activeLang, 'subtitle', v)} />
+              <TranslatableTextField label={t('museumHeaderSubtitle')} lang={activeLang} value={formData.translations?.[activeLang]?.subtitle || ''} german={formData.translations?.de?.subtitle} onChange={(v) => handleTranslationChange(activeLang, 'subtitle', v)} />
             )}
-            <TranslatableMarkdownField id={id} label={t('description')} lang={activeLang} value={formData.translations?.[activeLang]?.description || ''} onChange={(v) => handleTranslationChange(activeLang, 'description', v)} editorKeySuffix="description" />
+            <TranslatableMarkdownField id={id} label={t('description')} lang={activeLang} value={formData.translations?.[activeLang]?.description || ''} german={formData.translations?.de?.description} onChange={(v) => handleTranslationChange(activeLang, 'description', v)} editorKeySuffix="description" />
             {formData.enabledAttributes?.includes('detailedContent') && (
-              <TranslatableMarkdownField id={id} label={t('details')} lang={activeLang} value={formData.detailedContent?.[activeLang] || ''} onChange={(v) => handleDetailedContentChange(activeLang, v)} editorKeySuffix="detailed" />
+              <TranslatableMarkdownField id={id} label={t('details')} lang={activeLang} value={formData.detailedContent?.[activeLang] || ''} german={formData.detailedContent?.de} onChange={(v) => handleDetailedContentChange(activeLang, v)} editorKeySuffix="detailed" />
             )}
           </div>
         </div>

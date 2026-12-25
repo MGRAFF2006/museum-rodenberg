@@ -3,21 +3,14 @@ import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 
 import { api } from '../../convex/_generated/api';
 import { Language, MediaItem, EntityRecord } from '../types';
+import { artifactSaveArgs, exhibitionSaveArgs, LANGUAGES, type TranslatableField } from '../utils/contentRecord';
 import { extractMediaFromMarkdown } from '../utils/markdownUtils';
 import { useContentTranslation } from './useContentTranslation';
+import { translationHashKey } from '../utils/translationUtils';
 import { useAssetValidation } from './useAssetValidation';
 import { useLanguage } from './useLanguage';
 import { useContentData } from './useContentData';
 
-export const LANGUAGES: Language[] = ['de', 'en', 'fr', 'es', 'it', 'nl', 'pl'];
-
-/** Fields that contain translatable markdown in descriptions */
-export type TranslatableField = {
-  key: string;
-  text: string;
-  type: 'translation' | 'detailed';
-  isMarkdown: boolean;
-};
 
 export interface EditorConfig {
   /** 'exhibition' or 'artifact' */
@@ -38,6 +31,27 @@ export interface EditorConfig {
   entity: EntityRecord | null | undefined;
   /** Confirm message key for delete */
   deleteConfirmKey: string;
+  /** Told whether leaving the editor now would lose work. */
+  onUnsavedChange?: (unsaved: boolean) => void;
+}
+
+/** Media embedded in the texts visitors can see. A hidden text must not fill the public gallery. */
+function mediaInTexts(record: EntityRecord, fields: string[]) {
+  const images = new Set<string>();
+  const audio = new Map<string, { url: string; title: string }>();
+  const videos = new Map<string, { url: string; title: string }>();
+  const isShown = (field: string) => record.enabledAttributes?.includes(field) ?? true;
+  const texts = [
+    ...Object.values(record.translations || {}).flatMap(texts => fields.filter(isShown).map(field => texts?.[field])),
+    ...(isShown('detailedContent') ? Object.values(record.detailedContent || {}) : []),
+  ];
+  for (const text of texts) {
+    const media = extractMediaFromMarkdown(text || '');
+    media.images.forEach(url => images.add(url));
+    media.audio.forEach(item => audio.set(item.url, item));
+    media.videos.forEach(item => videos.set(item.url, item));
+  }
+  return { images: [...images], audio: [...audio.values()], videos: [...videos.values()] };
 }
 
 export function useEditorForm(config: EditorConfig) {
@@ -51,6 +65,7 @@ export function useEditorForm(config: EditorConfig) {
     getFieldsToTranslate: getFieldsToTranslateFn,
     entity,
     deleteConfirmKey,
+    onUnsavedChange,
   } = config;
 
   const { refreshData } = useContentData();
@@ -79,6 +94,12 @@ export function useEditorForm(config: EditorConfig) {
   const [draftId, setDraftId] = useState(id);
   const [initializedId, setInitializedId] = useState<string | null>(id === 'new' ? id : null);
   const isReady = initializedId === id && (id === 'new' || entity?.id === id);
+  const [isDirty, setIsDirty] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  useEffect(() => {
+    onUnsavedChange?.(isDirty || isTranslating);
+    return () => onUnsavedChange?.(false);
+  }, [isDirty, isTranslating, onUnsavedChange]);
   const isNotFound = id !== 'new' && entity === null;
 
   const [manualMedia, setManualMedia] = useState<{
@@ -92,36 +113,9 @@ export function useEditorForm(config: EditorConfig) {
   });
 
   // Extract media from all translations and detailed content
-  const contentMedia = useMemo(() => {
-    const images = new Set<string>();
-    const audio = new Map<string, { url: string; title: string }>();
-    const videos = new Map<string, { url: string; title: string }>();
-
-    const extractFromText = (text: string) => {
-      const media = extractMediaFromMarkdown(text || '');
-      media.images.forEach(img => images.add(img));
-      media.audio.forEach(a => audio.set(a.url, a));
-      media.videos.forEach(v => videos.set(v.url, v));
-    };
-
-    // Extract from configured translation fields
-    Object.values(formData.translations || {}).forEach((trans) => {
-      contentMediaFields.forEach(field => {
-        extractFromText(trans?.[field] || '');
-      });
-    });
-
-    // Extract from all detailed content
-    Object.values(formData.detailedContent || {}).forEach((content: string) => {
-      extractFromText(content);
-    });
-
-    return {
-      images: Array.from(images),
-      audio: Array.from(audio.values()),
-      videos: Array.from(videos.values()),
-    };
-  }, [formData.translations, formData.detailedContent, contentMediaFields]);
+  const contentMedia = useMemo(() => mediaInTexts(formData, contentMediaFields),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only these parts of the form contain texts
+    [formData.translations, formData.detailedContent, formData.enabledAttributes, contentMediaFields]);
 
   // Sync content media + manual media to the form data
   useEffect(() => {
@@ -160,6 +154,7 @@ export function useEditorForm(config: EditorConfig) {
       loadedLanguages.current = [];
       setDraftId(id);
       setInitializedId(null);
+      setIsDirty(false);
       setFormData(emptyForm);
       setManualMedia({ images: [], videos: [], audio: [] });
     } else if (initializedId === id) {
@@ -182,35 +177,19 @@ export function useEditorForm(config: EditorConfig) {
         enabledAttributes: entity.enabledAttributes || defaultEnabledAttributes,
       });
 
-      // Initialize manual media by filtering out what's already in content
-      const currentContent = {
-        images: new Set<string>(),
-        videos: new Set<string>(),
-        audio: new Set<string>(),
-      };
-
-      const extract = (text: string) => {
-        const m = extractMediaFromMarkdown(text || '');
-        m.images.forEach(i => currentContent.images.add(i));
-        m.videos.forEach(v => currentContent.videos.add(v.url));
-        m.audio.forEach(a => currentContent.audio.add(a.url));
-      };
-
-      Object.values(entity.translations || {}).forEach((trans) => {
-        contentMediaFields.forEach(field => extract(trans?.[field] || ''));
-      });
-      Object.values(entity.detailedContent || {}).forEach((c: string) => extract(c));
-
+      // Everything that is not in a visible text is the curator's own entry and can be removed.
+      const inTexts = mediaInTexts({ ...entity, enabledAttributes: entity.enabledAttributes || defaultEnabledAttributes }, contentMediaFields);
       setManualMedia({
-        images: normalizedMedia.images.filter((img: string) => !currentContent.images.has(img)),
-        videos: normalizedMedia.videos.filter((v: MediaItem) => !currentContent.videos.has(v.url)),
-        audio: normalizedMedia.audio.filter((a: MediaItem) => !currentContent.audio.has(a.url)),
+        images: normalizedMedia.images.filter((img: string) => !inTexts.images.includes(img)),
+        videos: normalizedMedia.videos.filter((v: MediaItem) => !inTexts.videos.some(({ url }) => url === v.url)),
+        audio: normalizedMedia.audio.filter((a: MediaItem) => !inTexts.audio.some(({ url }) => url === a.url)),
       });
       setInitializedId(id);
     }
   }, [id, draftId, initializedId, entity, emptyForm, defaultEnabledAttributes, contentMediaFields]);
 
   const handleChange = useCallback((field: string, value: unknown) => {
+    setIsDirty(true);
     setFormData(prev => ({ ...prev, [field]: value }));
   }, []);
 
@@ -226,6 +205,7 @@ export function useEditorForm(config: EditorConfig) {
       : contentMedia[type].some((contentItem: { url: string }) => contentItem.url === url);
 
     if (isFromContent && field !== 'description') return;
+    setIsDirty(true);
 
     if (!isFromContent) {
       const newManual = { ...manualMedia };
@@ -256,6 +236,7 @@ export function useEditorForm(config: EditorConfig) {
   }, [formData.media, contentMedia, manualMedia]);
 
   const addMediaItem = useCallback((type: 'images' | 'videos' | 'audio') => {
+    setIsDirty(true);
     const newManual = { ...manualMedia };
     if (type === 'images') {
       newManual.images.push('');
@@ -272,6 +253,7 @@ export function useEditorForm(config: EditorConfig) {
     if (!currentMediaArray || !Number.isInteger(index) || index < 0 || index >= currentMediaArray.length) return;
 
     const item = currentMediaArray[index];
+    setIsDirty(true);
     const urlToRemove = type === 'images' ? (item as string) : (item as MediaItem).url;
     const newManual = { ...manualMedia };
 
@@ -284,6 +266,7 @@ export function useEditorForm(config: EditorConfig) {
   }, [formData.media, manualMedia]);
 
   const handleTranslationChange = useCallback((lang: string, field: string, value: string) => {
+    setIsDirty(true);
     setFormData(prev => ({
       ...prev,
       translations: {
@@ -297,6 +280,7 @@ export function useEditorForm(config: EditorConfig) {
   }, []);
 
   const handleDetailedContentChange = useCallback((lang: string, value: string) => {
+    setIsDirty(true);
     setFormData(prev => ({
       ...prev,
       detailedContent: {
@@ -307,10 +291,10 @@ export function useEditorForm(config: EditorConfig) {
   }, []);
 
   const handleTranslationUpdate = useCallback((lang: Language, fieldKey: string, type: 'translation' | 'detailed', value: string, hash: string) => {
+    setIsDirty(true);
     setFormData(prev => {
-      const newHashes = { ...(prev._hashes || {}) };
+      const newHashes = { ...prev._hashes, [translationHashKey(lang, fieldKey)]: hash };
       if (type === 'translation') {
-        newHashes[fieldKey] = hash;
         return {
           ...prev,
           _hashes: newHashes,
@@ -323,7 +307,6 @@ export function useEditorForm(config: EditorConfig) {
           },
         };
       } else {
-        newHashes.detailedContent = hash;
         return {
           ...prev,
           _hashes: newHashes,
@@ -389,145 +372,52 @@ export function useEditorForm(config: EditorConfig) {
   }, [getFieldsToTranslate, getUnifiedTranslations, formData._hashes, handleTranslationUpdate, t, translateFields]);
 
   const handleSave = useCallback(async () => {
-    if (!isReady || isTranslating) return;
+    if (!isReady || isTranslating || isSaving) return;
 
-    const removeLanguages = loadedLanguages.current.filter(lang => !formData.translations?.[lang]?.title);
-    const isValid = await validateAssets(formData);
-    if (!isValid) {
-      alert(t('validationErrors'));
-      return;
-    }
-
+    setIsSaving(true);
     try {
-      const slug = id === 'new' ? (formData.id || '').toLowerCase() : id;
-      const LANGS: Language[] = ['de', 'en', 'fr', 'es', 'it', 'nl', 'pl'];
-
-      // Build media items array from formData.media
-      const mediaItems: Array<{
-        mediaType: 'image' | 'video' | 'audio';
-        url: string;
-        title?: string;
-        description?: string;
-        sortOrder: number;
-      }> = [];
-      let sortIdx = 0;
-      for (const img of formData.media?.images || []) {
-        if (!img.trim()) continue;
-        mediaItems.push({ mediaType: 'image', url: img, sortOrder: sortIdx++ });
-      }
-      for (const vid of formData.media?.videos || []) {
-        if (!vid.url.trim()) continue;
-        mediaItems.push({
-          mediaType: 'video',
-          url: vid.url,
-          title: vid.title || undefined,
-          description: vid.description || undefined,
-          sortOrder: sortIdx++,
-        });
-      }
-      for (const aud of formData.media?.audio || []) {
-        if (!aud.url.trim()) continue;
-        mediaItems.push({
-          mediaType: 'audio',
-          url: aud.url,
-          title: aud.title || undefined,
-          description: aud.description || undefined,
-          sortOrder: sortIdx++,
-        });
-      }
-
-      if (contentType === 'exhibition') {
-        // Build exhibition translations array
-        const translations = LANGS
-          .filter(lang => formData.translations?.[lang]?.title)
-          .map(lang => {
-            const t = formData.translations![lang];
-            return {
-              language: lang,
-              title: t.title || '',
-              subtitle: Object.prototype.hasOwnProperty.call(t, 'subtitle') ? t.subtitle || '' : undefined,
-              description: t.description || '',
-              detailedContent: Object.prototype.hasOwnProperty.call(formData.detailedContent || {}, lang) ? formData.detailedContent?.[lang] || '' : undefined,
-            };
-          });
-
-        await saveExhibition({
-          createOnly: id === 'new',
-          removeLanguages,
-          slug,
-          expectedRevision: id === 'new' ? undefined : formData.revision ?? 0,
-          expectedDocumentId: id === 'new' ? undefined : formData.documentId,
-          qrCode: (formData.qrCode as string) || slug,
-          image: formData.image || '',
-          dateRange: (formData.dateRange as string) || '',
-          location: (formData.location as string) || '',
-          curator: (formData.curator as string) || '',
-          organizer: (formData.organizer as string) || '',
-          sponsor: (formData.sponsor as string) || '',
-          tags: formData.tags?.map(tag => tag.trim()).filter(Boolean),
-          enabledAttributes: formData.enabledAttributes || undefined,
-          isFeatured: (formData.isFeatured as boolean) || false,
-          artifactSlugs: (formData.artifacts as string[]) || [],
-          translations,
-          mediaItems,
-        });
-      } else {
-        // Build artifact translations array
-        const translations = LANGS
-          .filter(lang => formData.translations?.[lang]?.title)
-          .map(lang => {
-            const t = formData.translations![lang];
-            return {
-              language: lang,
-              title: t.title || '',
-              period: Object.prototype.hasOwnProperty.call(t, 'period') ? t.period || '' : undefined,
-              artist: Object.prototype.hasOwnProperty.call(t, 'artist') ? t.artist || '' : undefined,
-              description: t.description || '',
-              significance: Object.prototype.hasOwnProperty.call(t, 'significance') ? t.significance || '' : undefined,
-              detailedContent: Object.prototype.hasOwnProperty.call(formData.detailedContent || {}, lang) ? formData.detailedContent?.[lang] || '' : undefined,
-            };
-          });
-
-        await saveArtifact({
-          createOnly: id === 'new',
-          removeLanguages,
-          slug,
-          expectedRevision: id === 'new' ? undefined : formData.revision ?? 0,
-          expectedDocumentId: id === 'new' ? undefined : formData.documentId,
-          qrCode: (formData.qrCode as string) || slug,
-          exhibitionSlug: (formData.exhibition as string) || '',
-          image: formData.image || '',
-          materials: formData.materials?.map(material => material.trim()).filter(Boolean),
-          dimensions: (formData.dimensions as string) || '',
-          provenance: (formData.provenance as string) || '',
-          tags: formData.tags?.map(tag => tag.trim()).filter(Boolean),
-          enabledAttributes: formData.enabledAttributes || undefined,
-          translations,
-          mediaItems,
-        });
-      }
-
-      // refreshData is a no-op with Convex (reactive), but call it for API compat
-      refreshData();
-      onBack(true);
-    } catch (error) {
-      if (error instanceof ContentQRCodeError) {
-        setValidationErrors([t('qrCodeAlreadyAssigned')]);
-        alert(t('qrCodeAlreadyAssigned'));
+      const removeLanguages = loadedLanguages.current.filter(lang => !formData.translations?.[lang]?.title);
+      const isValid = await validateAssets(formData);
+      if (!isValid) {
+        alert(t('validationErrors'));
         return;
       }
-      if (error instanceof ContentConflictError) {
-        setValidationErrors([t('contentChangedReload')]);
-        alert(t('contentChangedReload'));
-        return;
+
+      try {
+        const slug = id === 'new' ? (formData.id || '').toLowerCase() : id;
+        const revision = id === 'new'
+          ? { createOnly: true }
+          : { createOnly: false, expectedRevision: formData.revision ?? 0, expectedDocumentId: formData.documentId };
+        if (contentType === 'exhibition') {
+          await saveExhibition({ ...exhibitionSaveArgs(formData, slug), ...revision, removeLanguages });
+        } else {
+          await saveArtifact({ ...artifactSaveArgs(formData, slug), ...revision, removeLanguages });
+        }
+
+        // refreshData is a no-op with Convex (reactive), but call it for API compat
+        refreshData();
+        onBack(true);
+      } catch (error) {
+        if (error instanceof ContentQRCodeError) {
+          setValidationErrors([t('qrCodeAlreadyAssigned')]);
+          alert(t('qrCodeAlreadyAssigned'));
+          return;
+        }
+        if (error instanceof ContentConflictError) {
+          setValidationErrors([t('contentChangedReload')]);
+          alert(t('contentChangedReload'));
+          return;
+        }
+        console.error('Error saving:', error);
+        alert(t('errorSaving'));
       }
-      console.error('Error saving:', error);
-      alert(t('errorSaving'));
+    } finally {
+      setIsSaving(false);
     }
-  }, [isReady, isTranslating, id, formData, contentType, validateAssets, saveExhibition, saveArtifact, refreshData, onBack, t, setValidationErrors]);
+  }, [isReady, isTranslating, isSaving, id, formData, contentType, validateAssets, saveExhibition, saveArtifact, refreshData, onBack, t, setValidationErrors]);
 
   const handleDelete = useCallback(async () => {
-    if (id === 'new') return;
+    if (id === 'new' || isTranslating || isSaving) return;
     if (!window.confirm(t(deleteConfirmKey))) return;
 
     try {
@@ -554,7 +444,7 @@ export function useEditorForm(config: EditorConfig) {
       console.error('Error deleting:', error);
       alert(t('errorDeleting'));
     }
-  }, [contentType, id, formData.revision, formData.documentId, deleteConfirmKey, removeExhibition, removeArtifact, refreshData, onBack, t, setValidationErrors]);
+  }, [contentType, id, isTranslating, isSaving, formData.revision, formData.documentId, deleteConfirmKey, removeExhibition, removeArtifact, refreshData, onBack, t, setValidationErrors]);
 
   return {
     // State
@@ -569,6 +459,7 @@ export function useEditorForm(config: EditorConfig) {
 
     // Translation state
     isTranslating,
+    isSaving,
     translationProgress,
 
     // Validation state

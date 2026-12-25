@@ -1,11 +1,14 @@
 import React from 'react';
 import { ExhibitionCard } from './ExhibitionCard';
+import { ThemeLink } from './ThemeLink';
 import { BookOpen, Star, Sparkles } from 'lucide-react';
 import { Exhibition } from '../types';
 import { useLanguage } from '../hooks/useLanguage';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 interface HomePageProps {
   exhibitions: Exhibition[];
+  themes: string[];
   featuredId: string;
   onExhibitionClick: (id: string) => void;
 }
@@ -13,10 +16,12 @@ interface HomePageProps {
 
 export const HomePage: React.FC<HomePageProps> = ({
   exhibitions,
+  themes,
   featuredId,
   onExhibitionClick,
 }) => {
   const { t } = useLanguage();
+  usePageTitle();
   const featuredExhibition = exhibitions.find(ex => ex.id === featuredId);
 
   return (
@@ -77,6 +82,15 @@ export const HomePage: React.FC<HomePageProps> = ({
             ))}
           </div>
         </section>
+
+        {themes.length > 0 && (
+          <section className="pb-8 md:pb-10">
+            <h2 className="text-heading-xl font-serif font-bold text-neutral-900 mb-6">{t('themes')}</h2>
+            <div className="flex flex-wrap gap-3">
+              {themes.map(theme => <ThemeLink key={theme} theme={theme} />)}
+            </div>
+          </section>
+        )}
       </div>
     </div>
   );

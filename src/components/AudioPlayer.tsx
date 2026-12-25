@@ -144,6 +144,8 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({ url, title }) => {
           />
           <input
             type="range"
+            aria-label={t('playbackPosition')}
+            aria-valuetext={`${formatTime(currentTime)} / ${formatTime(duration)}`}
             min="0"
             max={duration || 0}
             step="0.1"
@@ -164,7 +166,8 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({ url, title }) => {
           <button
             onClick={() => skip(-5)}
             className="p-2.5 text-neutral-500 hover:text-primary-600 hover:bg-primary-50 rounded-full transition-all active:scale-90"
-            title="Rewind 5s"
+            aria-label={t('skipBack')}
+            title={t('skipBack')}
           >
             <RotateCcw className="h-5 w-5" />
           </button>
@@ -180,7 +183,8 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({ url, title }) => {
           <button
             onClick={() => skip(5)}
             className="p-2.5 text-neutral-500 hover:text-primary-600 hover:bg-primary-50 rounded-full transition-all active:scale-90"
-            title="Forward 5s"
+            aria-label={t('skipForward')}
+            title={t('skipForward')}
           >
             <RotateCw className="h-5 w-5" />
           </button>
@@ -191,6 +195,8 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({ url, title }) => {
           <div className="relative">
             <button
               onClick={() => setShowSpeedMenu(!showSpeedMenu)}
+              aria-label={`${t('playbackSpeed')}: ${playbackSpeed}x`}
+              aria-expanded={showSpeedMenu}
               className="px-3 py-1.5 text-xs font-bold border border-neutral-200 rounded-lg bg-neutral-50 hover:bg-neutral-100 transition-all flex items-center gap-2 shadow-sm"
             >
               <span className="text-primary-700">{playbackSpeed}x</span>
@@ -200,7 +206,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({ url, title }) => {
             {showSpeedMenu && (
               <div className="absolute bottom-full right-0 mb-3 bg-white border border-neutral-200 rounded-xl shadow-2xl z-20 overflow-hidden min-w-[100px] animate-in fade-in slide-in-from-bottom-2 duration-200">
                 <div className="p-2 bg-neutral-50 border-b border-neutral-100 text-[10px] uppercase tracking-wider font-bold text-neutral-400">
-                  Speed
+                  {t('playbackSpeed')}
                 </div>
                 {speeds.map(speed => (
                   <button
@@ -218,12 +224,15 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({ url, title }) => {
           <div className="hidden md:flex items-center gap-3 bg-neutral-50 p-1.5 rounded-lg border border-neutral-100">
             <button
               onClick={toggleMute}
+            aria-label={t('mute')}
+            aria-pressed={isMuted}
               className="p-1.5 text-neutral-500 hover:text-primary-600 transition-colors"
             >
               {isMuted || volume === 0 ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
             </button>
             <input
               type="range"
+              aria-label={t('volume')}
               min="0"
               max="1"
               step="0.05"
@@ -234,6 +243,8 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({ url, title }) => {
           </div>
           <button
             onClick={toggleMute}
+            aria-label={t('mute')}
+            aria-pressed={isMuted}
             className="md:hidden p-2 text-neutral-500 hover:text-primary-600 transition-colors bg-neutral-50 rounded-lg border border-neutral-100"
           >
             {isMuted || volume === 0 ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}

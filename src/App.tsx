@@ -3,10 +3,11 @@ import { Routes, Route, useNavigate, useSearchParams, useParams, NavigateFunctio
 import { Header } from './components/Header';
 import { HomePage } from './components/HomePage';
 import { MobileMenu } from './components/MobileMenu';
+import { NotFound } from './components/NotFound';
 import { useQuery } from 'convex/react';
 import { api } from '../convex/_generated/api';
 import { convexArtifactToRaw, convexExhibitionToRaw } from './utils/convexConverters';
-import { getTranslatedContent } from './utils/translationUtils';
+import { fieldLanguage, getTranslatedContent } from './utils/translationUtils';
 
 // Lazy-loaded detail pages (pulls in markdown-vendor chunk only when needed)
 const ExhibitionDetail = lazy(() => import('./components/ExhibitionDetail').then(m => ({ default: m.ExhibitionDetail })));
@@ -15,21 +16,26 @@ import { useLanguage } from './hooks/useLanguage';
 import { useContentData } from './hooks/useContentData';
 import { useSearch } from './hooks/useSearch';
 import type { Artifact, Exhibition } from './types';
+import { hasTheme, sharedThemes } from './components/ThemeLink';
 import { getMediaGallery, mediaViewerSearch } from './utils/mediaGallery';
 
 // Lazy-loaded routes (not needed on initial page load)
 const SearchResults = lazy(() => import('./components/SearchResults').then(m => ({ default: m.SearchResults })));
+const ShortlistPage = lazy(() => import('./components/ShortlistPage').then(m => ({ default: m.ShortlistPage })));
 const QRScanner = lazy(() => import('./components/QRScanner').then(m => ({ default: m.QRScanner })));
 const DetailedContentPage = lazy(() => import('./components/DetailedContentPage').then(m => ({ default: m.DetailedContentPage })));
 const MediaViewerPage = lazy(() => import('./components/MediaViewerPage').then(m => ({ default: m.MediaViewerPage })));
 const AccessibilityPanel = lazy(() => import('./components/AccessibilityPanel').then(m => ({ default: m.AccessibilityPanel })));
 const Admin = lazy(() => import('./components/Admin/Admin').then(m => ({ default: m.Admin })));
 
-const LazyFallback = () => (
-  <div role="status" aria-label="Loading content" className="min-h-[50vh] flex items-center justify-center">
-    <div className="inline-block h-8 w-8 border-4 border-primary-200 border-t-primary-700 rounded-full animate-spin" />
-  </div>
-);
+const LazyFallback = () => {
+  const { t } = useLanguage();
+  return (
+    <div role="status" aria-label={t('loading')} className="min-h-[50vh] flex items-center justify-center">
+      <div className="inline-block h-8 w-8 border-4 border-primary-200 border-t-primary-700 rounded-full animate-spin" />
+    </div>
+  );
+};
 
 function App() {
   const [searchParams] = useSearchParams();
@@ -47,9 +53,14 @@ function App() {
     getArtifactsByExhibition,
     findByQRCode,
     featuredExhibitionId,
+    isLoading,
   } = useContentData();
 
-  const searchResults = useSearch(searchQuery, exhibitions, artifacts);
+  const textResults = useSearch(searchQuery, exhibitions, artifacts);
+  const theme = searchParams.get('theme');
+  const searchResults = theme
+    ? { exhibitions: exhibitions.filter(hasTheme(theme)), artifacts: artifacts.filter(hasTheme(theme)) }
+    : textResults;
 
   // QR Code handling
   const handleQRScan = (qrCode: string) => {
@@ -82,6 +93,7 @@ function App() {
         onHomeClick={() => navigate('/')}
         onQRScanToggle={() => setIsQRScannerOpen(!isQRScannerOpen)}
         onMenuToggle={() => setIsMobileMenuOpen(true)}
+        onShortlistClick={() => navigate('/shortlist')}
       />
       
       <MobileMenu
@@ -115,6 +127,7 @@ function App() {
           element={
             <HomePage
               exhibitions={exhibitions}
+              themes={sharedThemes([...exhibitions, ...artifacts])}
               featuredId={featuredExhibitionId}
               onExhibitionClick={(id) => navigate(`/exhibition/${id}`)}
             />
@@ -143,16 +156,17 @@ function App() {
         
         <Route
           path="/search"
-          element={
+          element={isLoading ? <LazyFallback /> : (
             <SearchResults
-              query={searchQuery}
+              query={theme ?? searchQuery}
+              isTheme={!!theme}
               exhibitions={searchResults.exhibitions}
               artifacts={searchResults.artifacts}
               onExhibitionClick={(id) => navigate(`/exhibition/${id}`)}
               onArtifactClick={(id) => navigate(`/artifact/${id}`)}
               onBack={() => navigate('/')}
             />
-          }
+          )}
         />
         
         <Route
@@ -195,25 +209,13 @@ function App() {
           }
         />
         
+        <Route path="/shortlist" element={isLoading ? <LazyFallback /> : <ShortlistPage />} />
+
         <Route path="/admin" element={<Admin />} />
         
         <Route
           path="*"
-          element={
-            <div className="min-h-screen bg-neutral-50 flex items-center justify-center p-4">
-              <div className="max-w-md w-full bg-white rounded-xl shadow-lg p-8 text-center">
-                <h1 className="text-6xl font-bold text-primary-800 mb-4">404</h1>
-                <p className="text-xl text-neutral-700 mb-2">{t('contentNotFound')}</p>
-                <p className="text-neutral-500 mb-6">{t('noResultsText')}</p>
-                <button
-                  onClick={() => navigate('/')}
-                  className="px-6 py-3 bg-primary-800 text-white rounded-lg hover:bg-primary-700 transition-colors"
-                >
-                  {t('backToExhibitions')}
-                </button>
-              </div>
-            </div>
-          }
+          element={<NotFound messageKey="contentNotFound" />}
         />
       </Routes>
       </Suspense>
@@ -249,9 +251,9 @@ interface ExhibitionRouteProps {
 function ExhibitionRoute({ getArtifactsByExhibition, navigate }: ExhibitionRouteProps) {
   const { id } = useParams();
   const exhibition = usePublicItem('exhibition', id);
-  if (!id) return <div>Exhibition not found</div>;
+  if (!id) return <NotFound messageKey="exhibitionNotFound" />;
   if (exhibition === undefined) return <LazyFallback />;
-  if (!exhibition) return <div>Exhibition not found</div>;
+  if (!exhibition) return <NotFound messageKey="exhibitionNotFound" />;
   
   const exhibitionArtifacts = getArtifactsByExhibition(id);
   
@@ -274,10 +276,11 @@ interface ArtifactRouteProps {
 
 function ArtifactRoute({ getExhibitionById, navigate }: ArtifactRouteProps) {
   const { id } = useParams();
+  const { currentLanguage } = useLanguage();
   const artifact = usePublicItem('artifact', id);
-  if (!id) return <div>Artifact not found</div>;
+  if (!id) return <NotFound messageKey="artifactNotFound" />;
   if (artifact === undefined) return <LazyFallback />;
-  if (!artifact) return <div>Artifact not found</div>;
+  if (!artifact) return <NotFound messageKey="artifactNotFound" />;
   
   const exhibition = artifact.exhibition ? getExhibitionById(artifact.exhibition) : null;
   
@@ -286,6 +289,7 @@ function ArtifactRoute({ getExhibitionById, navigate }: ArtifactRouteProps) {
       artifact={artifact}
       onBack={() => artifact.exhibition ? navigate(`/exhibition/${artifact.exhibition}`) : navigate('/')}
       exhibitionTitle={exhibition?.title}
+      exhibitionTitleLanguage={exhibition ? fieldLanguage(exhibition, 'title', currentLanguage) : undefined}
       onDetailedContentClick={() => navigate(`/artifact/${id}/details`)}
       onMediaViewerClick={(_images, _videos, _audio, selection) => navigate(`/artifact/${id}/media${mediaViewerSearch(selection)}`)}
     />
@@ -301,17 +305,20 @@ function DetailedContentRoute({ type, navigate }: DetailedContentRouteProps) {
   const { id } = useParams();
   const { currentLanguage } = useLanguage();
   const item = usePublicItem(type, id);
-  if (!id) return <div>Content not found</div>;
+  if (!id) return <NotFound messageKey="contentNotFound" />;
   if (item === undefined) return <LazyFallback />;
   const content = item?.detailedContent?.[currentLanguage] || item?.detailedContent?.de;
-  if (!item || !content || (item.enabledAttributes && !item.enabledAttributes.includes('detailedContent'))) {
-    return <div>Content not found</div>;
+  if (!item || !content) {
+    return <NotFound messageKey="contentNotFound" />;
   }
   
   return (
     <DetailedContentPage
       title={item.title}
       content={content}
+      language={fieldLanguage(item, 'detailedContent', currentLanguage)}
+      german={item.detailedContent?.de}
+      titleLanguage={fieldLanguage(item, 'title', currentLanguage)}
       onBack={() => navigate(`/${type}/${id}`)}
       onMediaClick={(mediaType, url) => {
         navigate(`/${type}/${id}/media${mediaViewerSearch({ type: mediaType, url })}`);
@@ -342,16 +349,17 @@ function MediaViewerRoute({ type, navigate }: MediaViewerRouteProps) {
     : artifact && convexArtifactToRaw(artifact);
   const item = raw ? getTranslatedContent(raw, currentLanguage, 'de', resolveAsset) as Exhibition | Artifact : raw;
   
-  if (!id) return <div>Media not found</div>;
+  if (!id) return <NotFound messageKey="mediaNotFound" />;
   if (item === undefined) return <LazyFallback />;
-  if (!item) return <div>Media not found</div>;
-  const isEnabled = (attribute: string) => !item.enabledAttributes || item.enabledAttributes.includes(attribute);
+  if (!item) return <NotFound messageKey="mediaNotFound" />;
   const gallery = getMediaGallery(
-    isEnabled('media') ? item.media : undefined,
-    isEnabled('description') ? item.description : undefined,
-    isEnabled('significance') ? item.significance as string | undefined : undefined,
-    isEnabled('detailedContent') ? item.detailedContent?.[currentLanguage] || item.detailedContent?.de : undefined
+    item.media,
+    item.description,
+    item.significance as string | undefined,
+    item.detailedContent?.[currentLanguage] || item.detailedContent?.de
   );
+  // A saved link may name media that the curator has hidden or removed since.
+  if (!gallery.images.length && !gallery.videos.length && !gallery.audio.length) return <NotFound messageKey="mediaNotFound" />;
   
   return (
     <MediaViewerPage

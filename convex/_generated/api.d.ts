@@ -10,6 +10,8 @@
 
 import type * as artifacts from "../artifacts.js";
 import type * as assets from "../assets.js";
+import type * as auth from "../auth.js";
+import type * as contentValidation from "../contentValidation.js";
 import type * as exhibitions from "../exhibitions.js";
 import type * as lookup from "../lookup.js";
 import type * as migrate from "../migrate.js";
@@ -23,6 +25,8 @@ import type {
 declare const fullApi: ApiFromModules<{
   artifacts: typeof artifacts;
   assets: typeof assets;
+  auth: typeof auth;
+  contentValidation: typeof contentValidation;
   exhibitions: typeof exhibitions;
   lookup: typeof lookup;
   migrate: typeof migrate;

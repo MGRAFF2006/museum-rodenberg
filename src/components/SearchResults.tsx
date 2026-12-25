@@ -3,11 +3,14 @@ import { Search, ArrowLeft } from 'lucide-react';
 import { ExhibitionCard } from './ExhibitionCard';
 import { ArtifactCard } from './ArtifactCard';
 import { useLanguage } from '../hooks/useLanguage';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 import { Exhibition, Artifact } from '../types';
 
 interface SearchResultsProps {
   query: string;
+  /** The query is a theme that was followed, not a typed text. */
+  isTheme?: boolean;
   exhibitions: Exhibition[];
   artifacts: Artifact[];
   onExhibitionClick: (id: string) => void;
@@ -17,6 +20,7 @@ interface SearchResultsProps {
 
 export const SearchResults: React.FC<SearchResultsProps> = ({
   query,
+  isTheme = false,
   exhibitions,
   artifacts,
   onExhibitionClick,
@@ -25,6 +29,7 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
 }) => {
   const totalResults = exhibitions.length + artifacts.length;
   const { t } = useLanguage();
+  usePageTitle(`${t(isTheme ? 'themes' : 'search')}: ${query}`);
 
   return (
     <div className="bg-neutral-50 min-h-screen">
@@ -43,10 +48,12 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
             </button>
             
             <div className="flex items-center text-primary-700 order-1 md:order-2">
-              <Search className="h-5 w-5 mr-2" />
-              <span className="text-body font-semibold">
-                {totalResults} {totalResults !== 1 ? t('searchResultsPlural') : t('searchResults')} "{query}"
-              </span>
+              <Search className="h-5 w-5 mr-2 shrink-0" />
+              <h1 className="min-w-0 [overflow-wrap:anywhere] text-body font-sans font-semibold tracking-normal text-primary-700">
+                {isTheme
+                  ? <>{t('themes')}: <span lang="de">{query}</span> ({totalResults})</>
+                  : <>{totalResults} {totalResults !== 1 ? t('searchResultsPlural') : t('searchResults')} "{query}"</>}
+              </h1>
             </div>
           </div>
         </div>

@@ -64,6 +64,9 @@ export interface Exhibition {
   enabledAttributes?: string[];
   translations?: Translations;
   isTranslationMissing?: boolean;
+  fallbackFields?: string[];
+  /** German original of the texts that are shown translated. */
+  german?: Record<string, string>;
   _hashes?: Record<string, string>;
   [key: string]: unknown;
 }
@@ -90,6 +93,9 @@ export interface Artifact {
   detailedContent?: DetailedContent;
   translations?: Translations;
   isTranslationMissing?: boolean;
+  fallbackFields?: string[];
+  /** German original of the texts that are shown translated. */
+  german?: Record<string, string>;
   _hashes?: Record<string, string>;
   [key: string]: unknown;
 }
@@ -146,62 +152,3 @@ export interface EntityRecord {
 }
 
 export type Language = 'de' | 'en' | 'fr' | 'es' | 'it' | 'nl' | 'pl';
-
-export type ViewType = 'home' | 'exhibition' | 'artifact' | 'search' | 'detailed-content' | 'media-viewer';
-
-export interface ViewState {
-  type: ViewType;
-  id?: string;
-  contentType?: 'exhibition' | 'artifact';
-  mediaType?: 'images' | 'videos' | 'audio';
-}
-
-export interface ArtifactCardProps {
-  artifact: Artifact;
-  onClick: () => void;
-}
-
-export interface ExhibitionCardProps {
-  exhibition: Exhibition;
-  onClick: () => void;
-}
-
-export interface ArtifactDetailProps {
-  artifact: Artifact;
-  onBack: () => void;
-  onDetailedContentClick: () => void;
-  onMediaViewerClick?: (images: string[], videos: MediaItem[], audio: MediaItem[]) => void;
-}
-
-export interface ExhibitionDetailProps {
-  exhibition: Exhibition;
-  artifacts: Artifact[];
-  onBack: () => void;
-  onArtifactClick: (artifactId: string) => void;
-  onDetailedContentClick: () => void;
-  onMediaViewerClick?: (images: string[], videos: MediaItem[], audio: MediaItem[]) => void;
-}
-
-export interface DetailedContentPageProps {
-  content: string;
-  title: string;
-  onBack: () => void;
-  onMediaViewerClick?: (mediaId: string, mediaType: 'images' | 'videos' | 'audio') => void;
-}
-
-export interface MediaViewerPageProps {
-  images: string[];
-  videos: MediaItem[];
-  audio: MediaItem[];
-  initialType?: 'images' | 'videos' | 'audio';
-  onBack: () => void;
-}
-
-export interface SearchResultsProps {
-  query: string;
-  exhibitions: Exhibition[];
-  artifacts: Artifact[];
-  onExhibitionClick: (exhibitionId: string) => void;
-  onArtifactClick: (artifactId: string) => void;
-  onBack: () => void;
-}

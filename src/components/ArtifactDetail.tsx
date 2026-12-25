@@ -1,20 +1,27 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Calendar, Ruler, MapPin, Palette, Info, Tag as TagIcon, Play, BookOpen, User } from 'lucide-react';
+import { ArrowLeft, Calendar, Ruler, MapPin, Palette, Info, Play, BookOpen, User } from 'lucide-react';
 import { MediaViewer } from './MediaViewer';
 import { DetailedContentModal } from './DetailedContentModal';
+import { ShareButton } from './ShareButton';
+import { ShortlistButton } from './ShortlistButton';
 import { TextToSpeechButton } from './TextToSpeechButton';
+import { ThemeLink } from './ThemeLink';
 import { useIsMobile } from '../hooks/useIsMobile';
 import { useLanguage } from '../hooks/useLanguage';
-import { Artifact, MediaItem, RequiredMedia } from '../types';
-import { MarkdownRenderer } from './MarkdownRenderer';
+import { useImageLabel } from '../hooks/useImageLabel';
+import { usePageTitle } from '../hooks/usePageTitle';
+import { Artifact, Language, MediaItem, RequiredMedia } from '../types';
+import { BilingualText } from './BilingualText';
 import { TranslationWarning } from './TranslationWarning';
 import { stripMarkdown } from '../utils/markdownUtils';
+import { fieldLanguage } from '../utils/translationUtils';
 import { getMediaGallery, type MediaSelection } from '../utils/mediaGallery';
 
 interface ArtifactDetailProps {
   artifact: Artifact;
   onBack: () => void;
   exhibitionTitle?: string;
+  exhibitionTitleLanguage?: Language;
   onDetailedContentClick?: (type: 'artifact' | 'exhibition', id: string) => void;
   onMediaViewerClick?: (images: string[], videos: MediaItem[], audio: MediaItem[], selection?: MediaSelection) => void;
 }
@@ -23,31 +30,31 @@ export const ArtifactDetail: React.FC<ArtifactDetailProps> = ({
   artifact,
   onBack,
   exhibitionTitle,
+  exhibitionTitleLanguage,
   onDetailedContentClick,
   onMediaViewerClick,
 }) => {
   const { currentLanguage, t } = useLanguage();
+  const imageLabel = useImageLabel();
+  usePageTitle(artifact.title);
   const [isMediaViewerOpen, setIsMediaViewerOpen] = useState(false);
   const [mediaViewerInitialItem, setMediaViewerInitialItem] = useState<{type: 'image' | 'video' | 'audio', url: string} | undefined>();
   const [isDetailedContentOpen, setIsDetailedContentOpen] = useState(false);
   const isMobile = useIsMobile();
 
-  const isEnabled = (attr: string) => {
-    if (!artifact.enabledAttributes) return true; // Default to true if not set
-    return artifact.enabledAttributes.includes(attr);
-  };
+  const languageOf = (field: string) => fieldLanguage(artifact, field, currentLanguage);
 
   const gallery = getMediaGallery(
-    isEnabled('media') ? artifact.media : undefined,
-    isEnabled('description') ? artifact.description : undefined,
-    isEnabled('significance') ? artifact.significance : undefined,
-    isEnabled('detailedContent') ? artifact.detailedContent?.[currentLanguage] || artifact.detailedContent?.de : undefined
+    artifact.media,
+    artifact.description,
+    artifact.significance,
+    artifact.detailedContent?.[currentLanguage] || artifact.detailedContent?.de
   );
   const hasMedia = gallery.images.length > 0 || gallery.videos.length > 0 || gallery.audio.length > 0;
 
-  const hasDescription = isEnabled('description') && artifact.description;
+  const hasDescription = !!artifact.description;
   const detailedContent = artifact.detailedContent?.[currentLanguage] || artifact.detailedContent?.de;
-  const hasDetailedContent = isEnabled('detailedContent') && detailedContent;
+  const hasDetailedContent = !!detailedContent;
 
   const handleMediaClick = (type: 'image' | 'video' | 'audio', url: string) => {
     if (isMobile && onMediaViewerClick) {
@@ -67,7 +74,7 @@ export const ArtifactDetail: React.FC<ArtifactDetailProps> = ({
     <div className="bg-neutral-50 min-h-screen">
       {/* Navigation Bar */}
       <div className="bg-white border-b border-neutral-200 sticky top-0 z-10">
-        <div className="container-max max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="container-max max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-between gap-x-4">
           <button
             onClick={onBack}
             className="flex items-center py-4 text-primary-600 hover:text-primary-700 transition-colors focus-ring-sm"
@@ -75,9 +82,15 @@ export const ArtifactDetail: React.FC<ArtifactDetailProps> = ({
           >
             <ArrowLeft className="h-5 w-5 mr-2" />
             <span className="text-body font-medium">
-              {exhibitionTitle ? `${t('backTo')} ${exhibitionTitle}` : t('backToExhibitions')}
+              {exhibitionTitle
+                ? <>{t('backTo')} <span lang={exhibitionTitleLanguage}>{exhibitionTitle}</span></>
+                : t('backToExhibitions')}
             </span>
           </button>
+          <div className="flex items-center gap-4">
+            <ShortlistButton id={artifact.id} />
+            <ShareButton path={`/artifact/${artifact.id}`} title={artifact.title} />
+          </div>
         </div>
       </div>
 
@@ -86,28 +99,29 @@ export const ArtifactDetail: React.FC<ArtifactDetailProps> = ({
         <img
           src={artifact.image}
           alt={artifact.title}
+          lang={languageOf('title')}
           className="w-full h-full object-cover absolute inset-0"
         />
         <div className="absolute inset-0 bg-black bg-opacity-50 flex items-end">
           <div className="container-max max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-6 md:pb-8 pt-16 md:pt-24 w-full">
             <div className="flex flex-col md:flex-row items-start md:items-end justify-between gap-4">
               <div className="flex-1">
-                <h1 className="text-heading-xl md:text-display font-serif font-bold text-white mb-2 md:mb-3">
+                <h1 lang={languageOf('title')} className="text-heading-xl md:text-display font-serif font-bold text-white mb-2 md:mb-3">
                   {artifact.title}
                 </h1>
-                {isEnabled('period') && artifact.period && (
+                {artifact.period && (
                   <div className="flex items-center gap-2">
                     <Calendar className="h-5 w-5 text-accent-300" />
-                    <p className="text-heading-sm font-semibold text-accent-300">
+                    <p lang={languageOf('period')} className="text-heading-sm font-semibold text-accent-300">
                       {artifact.period}
                     </p>
                   </div>
                 )}
               </div>
-              {isEnabled('description') && artifact.description && (
+              {artifact.description && (
                 <TextToSpeechButton
                   text={stripMarkdown(artifact.description)}
-                  language={currentLanguage}
+                  language={languageOf('description')}
                   size="lg"
                   className="bg-white/20 backdrop-blur text-white hover:bg-white/30"
                 />
@@ -138,12 +152,12 @@ export const ArtifactDetail: React.FC<ArtifactDetailProps> = ({
                       </h2>
                       <TextToSpeechButton
                         text={stripMarkdown(artifact.description)}
-                        language={currentLanguage}
+                        language={languageOf('description')}
                         size="md"
                       />
                     </div>
                     <div className="mb-4">
-                      <MarkdownRenderer content={artifact.description} onMediaClick={handleMediaClick} />
+                      <BilingualText content={artifact.description} language={languageOf('description')} german={artifact.german?.description} onMediaClick={handleMediaClick} />
                     </div>
                   </>
                 )}
@@ -166,7 +180,7 @@ export const ArtifactDetail: React.FC<ArtifactDetailProps> = ({
             )}
 
             {/* Significance Card */}
-            {isEnabled('significance') && artifact.significance && (
+            {artifact.significance && (
               <section className="card-lg p-5 md:p-6">
                 <div className="flex items-start justify-between gap-4 mb-4 pb-4 border-b border-neutral-200">
                   <div className="flex items-start gap-3">
@@ -177,12 +191,12 @@ export const ArtifactDetail: React.FC<ArtifactDetailProps> = ({
                   </div>
                   <TextToSpeechButton
                     text={stripMarkdown(artifact.significance)}
-                    language={currentLanguage}
+                    language={languageOf('significance')}
                     size="md"
                   />
                 </div>
                 <div className="mt-4">
-                  <MarkdownRenderer content={artifact.significance} onMediaClick={handleMediaClick} />
+                  <BilingualText content={artifact.significance} language={languageOf('significance')} german={artifact.german?.significance} onMediaClick={handleMediaClick} />
                 </div>
               </section>
             )}
@@ -215,25 +229,29 @@ export const ArtifactDetail: React.FC<ArtifactDetailProps> = ({
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                   {/* Images */}
                   {gallery.images && gallery.images.slice(0, 8).map((image, index) => (
-                    <div
+                    <button
+                      type="button"
                       key={`img-${index}`}
-                      className="aspect-square rounded-md overflow-hidden bg-neutral-100 group cursor-pointer border border-neutral-200"
+                      className="aspect-square rounded-md overflow-hidden focus-ring-sm bg-neutral-100 group cursor-pointer border border-neutral-200"
+                      aria-label={imageLabel(image, index)}
                       onClick={() => handleMediaClick('image', image)}
                     >
                       <img
                         src={image}
-                        alt={`Media ${index + 1}`}
+                        alt=""
                         loading="lazy"
                         className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
                       />
-                    </div>
+                    </button>
                   ))}
                   
                   {/* Videos Preview */}
                   {gallery.videos && gallery.videos.slice(0, 4).map((video, index) => (
-                    <div
+                    <button
+                      type="button"
                       key={`vid-${index}`}
-                      className="aspect-square rounded-md overflow-hidden bg-neutral-900 group cursor-pointer flex flex-col items-center justify-center relative border border-neutral-200"
+                      className="aspect-square rounded-md overflow-hidden focus-ring-sm bg-neutral-900 group cursor-pointer flex flex-col items-center justify-center relative border border-neutral-200"
+                      aria-label={video.title || t('video')}
                       onClick={() => handleMediaClick('video', video.url)}
                     >
                       <div className="absolute inset-0 opacity-40 group-hover:opacity-60 transition-opacity">
@@ -241,23 +259,25 @@ export const ArtifactDetail: React.FC<ArtifactDetailProps> = ({
                       </div>
                       <Play className="h-10 w-10 text-white z-10" />
                       <span className="text-[10px] text-white absolute bottom-1 left-1 right-1 truncate text-center z-10 bg-black/50 px-1 rounded">
-                        {video.title || 'Video'}
+                        {video.title || t('video')}
                       </span>
-                    </div>
+                    </button>
                   ))}
 
                   {/* Audio Preview */}
                   {gallery.audio && gallery.audio.slice(0, 4).map((audio, index) => (
-                    <div
+                    <button
+                      type="button"
                       key={`aud-${index}`}
-                      className="aspect-square rounded-md overflow-hidden bg-primary-50 group cursor-pointer flex flex-col items-center justify-center border border-primary-100"
+                      className="aspect-square rounded-md overflow-hidden focus-ring-sm bg-primary-50 group cursor-pointer flex flex-col items-center justify-center border border-primary-100 relative"
+                      aria-label={audio.title || t('audio')}
                       onClick={() => handleMediaClick('audio', audio.url)}
                     >
                       <BookOpen className="h-10 w-10 text-primary-400" />
                       <span className="text-[10px] text-primary-700 absolute bottom-1 left-1 right-1 truncate text-center px-1">
-                        {audio.title || 'Audio'}
+                        {audio.title || t('audio')}
                       </span>
-                    </div>
+                    </button>
                   ))}
                 </div>
               </section>
@@ -266,11 +286,11 @@ export const ArtifactDetail: React.FC<ArtifactDetailProps> = ({
 
           {/* Sidebar */}
           {(
-            (isEnabled('artist') && (artifact.artist || artifact.translations?.[currentLanguage]?.artist)) ||
-            (isEnabled('materials') && artifact.materials?.length) || 
-            (isEnabled('dimensions') && artifact.dimensions) || 
-            (isEnabled('provenance') && artifact.provenance) || 
-            (isEnabled('tags') && artifact.tags?.length)
+            artifact.artist ||
+            artifact.materials?.length ||
+            artifact.dimensions ||
+            artifact.provenance ||
+            artifact.tags?.length
           ) ? (
             <div className="lg:col-span-1">
               {/* Details Card */}
@@ -281,22 +301,22 @@ export const ArtifactDetail: React.FC<ArtifactDetailProps> = ({
                 
                 <div className="space-y-4 break-words">
                   {/* Artist */}
-                  {isEnabled('artist') && (artifact.artist || artifact.translations?.[currentLanguage]?.artist) && (
+                  {artifact.artist && (
                     <div>
                       <div className="metadata mb-3">
                         <User className="metadata-icon" />
                         <p className="text-caption font-semibold text-neutral-900">
-                          Artist/Creator
+                          {t('artistCreator')}
                         </p>
                       </div>
-                      <p className="text-body-sm text-neutral-600 ml-6 break-words">
-                        {(artifact.translations?.[currentLanguage]?.artist as string) || (artifact.artist as string)}
+                      <p lang={languageOf('artist')} className="text-body-sm text-neutral-600 ml-6 break-words">
+                        {artifact.artist}
                       </p>
                     </div>
                   )}
 
                   {/* Materials */}
-                  {isEnabled('materials') && artifact.materials && artifact.materials.length > 0 && (
+                  {artifact.materials && artifact.materials.length > 0 && (
                     <div>
                       <div className="metadata mb-3">
                         <Palette className="metadata-icon" />
@@ -304,14 +324,14 @@ export const ArtifactDetail: React.FC<ArtifactDetailProps> = ({
                           {t('materials')}
                         </p>
                       </div>
-                      <p className="text-body-sm text-neutral-600 ml-6 break-words">
+                      <p lang={languageOf('materials')} className="text-body-sm text-neutral-600 ml-6 break-words">
                         {artifact.materials.join(', ')}
                       </p>
                     </div>
                   )}
                   
                   {/* Dimensions */}
-                  {isEnabled('dimensions') && artifact.dimensions && (
+                  {artifact.dimensions && (
                     <div>
                       <div className="metadata mb-3">
                         <Ruler className="metadata-icon" />
@@ -319,14 +339,14 @@ export const ArtifactDetail: React.FC<ArtifactDetailProps> = ({
                           {t('dimensions')}
                         </p>
                       </div>
-                      <p className="text-body-sm text-neutral-600 ml-6 break-words">
+                      <p lang={languageOf('dimensions')} className="text-body-sm text-neutral-600 ml-6 break-words">
                         {artifact.dimensions}
                       </p>
                     </div>
                   )}
                   
                   {/* Provenance */}
-                  {isEnabled('provenance') && artifact.provenance && (
+                  {artifact.provenance && (
                     <div>
                       <div className="metadata mb-3">
                         <MapPin className="metadata-icon" />
@@ -334,26 +354,21 @@ export const ArtifactDetail: React.FC<ArtifactDetailProps> = ({
                           {t('provenance')}
                         </p>
                       </div>
-                      <p className="text-body-sm text-neutral-600 ml-6 break-words">
+                      <p lang={languageOf('provenance')} className="text-body-sm text-neutral-600 ml-6 break-words">
                         {artifact.provenance}
                       </p>
                     </div>
                   )}
 
                   {/* Tags */}
-                  {isEnabled('tags') && artifact.tags && artifact.tags.length > 0 && (
+                  {artifact.tags && artifact.tags.length > 0 && (
                     <div className="pt-6 border-t border-neutral-200">
                       <h4 className="text-caption font-semibold text-neutral-900 mb-3">
                         {t('themes')}
                       </h4>
 
                       <div className="flex flex-wrap gap-2">
-                        {artifact.tags.map((tag) => (
-                          <span key={tag} className="tag tag-accent">
-                            <TagIcon className="h-3 w-3 mr-1" />
-                            {tag}
-                          </span>
-                        ))}
+                        {artifact.tags.map(tag => <ThemeLink key={tag} theme={tag} />)}
                       </div>
                     </div>
                   )}
@@ -384,6 +399,9 @@ export const ArtifactDetail: React.FC<ArtifactDetailProps> = ({
           onClose={() => setIsDetailedContentOpen(false)}
           title={artifact.title}
           content={detailedContent || ''}
+          language={languageOf('detailedContent')}
+          german={artifact.detailedContent?.de}
+          titleLanguage={languageOf('title')}
           media={artifact.media as RequiredMedia}
         />
       )}

@@ -20,7 +20,7 @@
     --color-primary-50: #f0f4f8;
     
     --color-accent-900: #4a330c;
-    --color-accent-700: #9e6b18;
+    --color-accent-700: #8f6900;
     --color-accent-500: #dfa234;
     --color-accent-300: #f5c675;
     --color-accent-100: #fce8d1;
@@ -504,6 +504,13 @@
   color: rgb(255 255 255) !important;
 }
 
+/* White on the bright blue that replaces the dark one is hard to read. */
+[data-contrast-mode="high"] .bg-primary-600.text-white,
+[data-contrast-mode="high"] .bg-primary-700.text-white,
+[data-contrast-mode="high"] .bg-primary-800.text-white {
+  color: rgb(0 0 0) !important;
+}
+
 /* Border colors */
 [data-contrast-mode="high"] .border-neutral-100,
 [data-contrast-mode="high"] .border-neutral-200,
@@ -711,8 +718,11 @@
 /* Links */
 [data-contrast-mode="high"] a {
   color: var(--hc-primary) !important;
-  text-decoration: underline;
   text-underline-offset: 2px;
+}
+
+[data-contrast-mode="high"] a:not(.no-underline) {
+  text-decoration: underline;
 }
 
 [data-contrast-mode="high"] a:hover {
@@ -735,6 +745,16 @@
 [data-contrast-mode="high"] svg {
   stroke: currentColor !important;
   filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.1));
+}
+
+/* Anything meant for paper stays black on white; an outline would fill the gaps of a QR code. */
+[data-contrast-mode="high"] .paper,
+[data-contrast-mode="high"] .paper * {
+  background: #fff !important;
+  color: #000 !important;
+  border-color: #000 !important;
+  stroke: none !important;
+  filter: none !important;
 }
 
 /* Admin specific fixes */
@@ -797,6 +817,7 @@
     @apply focus:outline-none;
   }
   
+  a:focus-visible,
   button:focus-visible,
   input:focus-visible,
   select:focus-visible,

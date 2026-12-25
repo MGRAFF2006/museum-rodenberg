@@ -132,22 +132,42 @@ export const ContentProvider: React.FC<{ children: ReactNode }> = ({ children })
   const getArtifactsByExhibition = useCallback((exhibitionId: string): Artifact[] => {
     const exhibition = exhibitions.find(ex => ex.id === exhibitionId);
     const listedIds = exhibition?.artifacts || [];
+    // Curators choose the order; objects missing from the list follow it.
+    const position = (art: Artifact) => {
+      const index = listedIds.indexOf(art.id);
+      return index === -1 ? listedIds.length : index;
+    };
 
-    return artifacts.filter(art =>
-      listedIds.includes(art.id) || art.exhibition === exhibitionId
-    );
+    return artifacts
+      .filter(art => listedIds.includes(art.id) || art.exhibition === exhibitionId)
+      .sort((a, b) => position(a) - position(b));
   }, [exhibitions, artifacts]);
 
-  const findByQRCode = useCallback((qrCode: string) => {
-    if (!qrCode.trim()) return { type: null, item: null };
-    const artifact = artifacts.find(a => a.qrCode === qrCode);
-    const exhibition = exhibitions.find(e => e.qrCode === qrCode);
+  const findByQRCode = useCallback<ContentContextType['findByQRCode']>((qrCode) => {
+    const unknown = { type: null, item: null };
+    if (!qrCode.trim()) return unknown;
+    if (/^https?:\/\//i.test(qrCode.trim())) {
+      let url: URL;
+      try {
+        url = new URL(qrCode);
+      } catch {
+        return unknown;
+      }
+      if (url.origin !== window.location.origin || url.username || url.password) return unknown;
 
-    return {
-      type: (artifact ? 'artifact' : exhibition ? 'exhibition' : null) as 'artifact' | 'exhibition' | null,
-      item: artifact || exhibition || null,
-    };
-  }, [artifacts, exhibitions]);
+      // Resolve only a collection record. The router never receives the scanned URL.
+      const [, type, id] = /^\/(artifact|exhibition)\/([A-Za-z0-9_-]+)\/?$/.exec(url.pathname) ?? [];
+      const artifact = type === 'artifact' && getArtifactById(id);
+      if (artifact) return { type: 'artifact', item: artifact };
+      const exhibition = type === 'exhibition' && getExhibitionById(id);
+      return exhibition ? { type: 'exhibition', item: exhibition } : unknown;
+    }
+
+    const artifact = artifacts.find(a => a.qrCode === qrCode);
+    if (artifact) return { type: 'artifact', item: artifact };
+    const exhibition = exhibitions.find(e => e.qrCode === qrCode);
+    return exhibition ? { type: 'exhibition', item: exhibition } : unknown;
+  }, [artifacts, exhibitions, getArtifactById, getExhibitionById]);
 
   // getRaw* returns language-filtered data (current lang + de).
   // Admin editors that need all languages use useQuery(api.*.getBySlug) directly.

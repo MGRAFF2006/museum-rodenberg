@@ -3,6 +3,7 @@ import { Calendar, Ruler, MapPin, Tag as TagIcon } from 'lucide-react';
 import { Artifact } from '../types';
 import { useLanguage } from '../hooks/useLanguage';
 import { stripMarkdown } from '../utils/markdownUtils';
+import { fieldLanguage } from '../utils/translationUtils';
 
 interface ArtifactCardProps {
   artifact: Artifact;
@@ -11,7 +12,8 @@ interface ArtifactCardProps {
 }
 
 export const ArtifactCard: React.FC<ArtifactCardProps> = ({ artifact, onClick, featured = false }) => {
-  const { t } = useLanguage();
+  const { currentLanguage, t } = useLanguage();
+  const languageOf = (field: string) => fieldLanguage(artifact, field, currentLanguage);
   return (
     <a
       href={`/artifact/${encodeURIComponent(artifact.id)}`}
@@ -20,13 +22,14 @@ export const ArtifactCard: React.FC<ArtifactCardProps> = ({ artifact, onClick, f
         event.preventDefault();
         onClick(artifact.id);
       }}
-      className={`${featured ? 'card-featured' : 'card-interactive'} overflow-hidden group h-full flex flex-col text-left`}
+      className={`${featured ? 'card-featured' : 'card-interactive'} overflow-hidden group h-full flex flex-col text-left no-underline`}
     >
       {/* Image Container */}
       <div className="relative w-full h-44 md:h-52 overflow-hidden bg-neutral-100 flex items-center justify-center">
         <img
           src={artifact.image}
           alt={artifact.title}
+          lang={languageOf('title')}
           loading="lazy"
           className="w-full h-full object-contain transition-transform duration-500 group-hover:scale-105"
         />
@@ -43,21 +46,23 @@ export const ArtifactCard: React.FC<ArtifactCardProps> = ({ artifact, onClick, f
         {artifact.period && (
           <div className="metadata">
             <Calendar className="metadata-icon" />
-            <span className="text-caption font-semibold text-accent-600">
+            <span lang={languageOf('period')} className="text-caption font-semibold text-accent-700">
               {artifact.period}
             </span>
           </div>
         )}
 
         {/* Title */}
-        <h3 className="text-heading-sm font-semibold text-neutral-900 line-clamp-2">
+        <h3 lang={languageOf('title')} className="text-heading-sm font-semibold text-neutral-900 line-clamp-2">
           {artifact.title}
         </h3>
 
         {/* Description */}
-        <p className="text-body-sm text-neutral-600 line-clamp-3">
-          {stripMarkdown(artifact.description)}
-        </p>
+        {artifact.description && (
+          <p lang={languageOf('description')} className="text-body-sm text-neutral-600 line-clamp-3">
+            {stripMarkdown(artifact.description)}
+          </p>
+        )}
 
         {/* Meta Information */}
         {(artifact.dimensions || artifact.provenance) && (
@@ -65,13 +70,13 @@ export const ArtifactCard: React.FC<ArtifactCardProps> = ({ artifact, onClick, f
             {artifact.dimensions && (
               <div className="metadata">
                 <Ruler className="metadata-icon" />
-                <span className="text-caption text-neutral-600">{artifact.dimensions}</span>
+                <span lang={languageOf('dimensions')} className="text-caption text-neutral-600">{artifact.dimensions}</span>
               </div>
             )}
             {artifact.provenance && (
               <div className="metadata">
                 <MapPin className="metadata-icon" />
-                <span className="text-caption text-neutral-600">{artifact.provenance}</span>
+                <span lang={languageOf('provenance')} className="text-caption text-neutral-600">{artifact.provenance}</span>
               </div>
             )}
           </div>
@@ -81,7 +86,7 @@ export const ArtifactCard: React.FC<ArtifactCardProps> = ({ artifact, onClick, f
         {artifact.materials && artifact.materials.length > 0 && (
           <div className="pt-3 border-t border-neutral-200">
             <p className="text-caption font-semibold text-neutral-700 mb-1">{t('materials')}:</p>
-            <p className="text-caption text-neutral-600 line-clamp-2">
+            <p lang={languageOf('materials')} className="text-caption text-neutral-600 line-clamp-2">
               {artifact.materials.join(', ')}
             </p>
           </div>
@@ -91,7 +96,7 @@ export const ArtifactCard: React.FC<ArtifactCardProps> = ({ artifact, onClick, f
         {artifact.tags && artifact.tags.length > 0 && (
           <div className="flex flex-wrap gap-2 pt-3 mt-auto">
             {artifact.tags.slice(0, 2).map((tag) => (
-              <span key={tag} className="tag tag-neutral text-[10px]">
+              <span key={tag} lang={languageOf('tags')} className="tag tag-neutral text-[10px]">
                 <TagIcon className="h-2.5 w-2.5 mr-1" />
                 {tag}
               </span>

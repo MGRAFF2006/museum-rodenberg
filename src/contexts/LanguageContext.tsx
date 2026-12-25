@@ -9,6 +9,16 @@ interface LanguageContextType {
   loading: boolean;
 }
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
+// Error pages must stay readable when no dictionary can be loaded.
+export const BUILT_IN_TEXTS: Record<string, string> = {
+  museumTitle: 'Museum der Stadt Rodenberg',
+  artifactNotFound: 'Exponat nicht gefunden',
+  exhibitionNotFound: 'Ausstellung nicht gefunden',
+  contentNotFound: 'Inhalt nicht gefunden',
+  mediaNotFound: 'Medien nicht gefunden',
+  backToExhibitions: 'Zurück zu den Ausstellungen',
+};
+
 function translationUrl(lang: string): string {
   const base = `/translations/${lang}.json`;
   return import.meta.env.DEV ? base + '?v=' + Date.now() : base;
@@ -22,8 +32,10 @@ export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }
   const [selectedLoading, setSelectedLoading] = useState(false);
 
   useEffect(() => {
-    const savedLanguage = readPreference('museum-language') as Language;
-    if (savedLanguage && ['de', 'en', 'fr', 'es', 'it', 'nl', 'pl'].includes(savedLanguage)) setCurrentLanguage(savedLanguage);
+    // A shared link opens in its own language, without changing what this visitor chose before.
+    const wanted = [new URLSearchParams(window.location.search).get('lang'), readPreference('museum-language')]
+      .find(language => language && ['de', 'en', 'fr', 'es', 'it', 'nl', 'pl'].includes(language));
+    if (wanted) setCurrentLanguage(wanted as Language);
   }, []);
 
   useEffect(() => {
@@ -83,10 +95,16 @@ export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }
   const changeLanguage = (language: Language) => {
     setCurrentLanguage(language);
     writePreference('museum-language', language);
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('lang')) {
+      // The visitor's choice now counts, also after a reload.
+      url.searchParams.delete('lang');
+      window.history.replaceState(window.history.state, '', url);
+    }
   };
   const t = useCallback((key: string): string => {
-    return (dictionary.language === currentLanguage ? dictionary.values[key] : undefined) || fallbackTranslations[key] || key;
-  }, [dictionary, currentLanguage, fallbackTranslations]);
+    return (dictionary.language === currentLanguage ? dictionary.values[key] : undefined) || fallbackTranslations[key] || (fallbackLoading ? undefined : BUILT_IN_TEXTS[key]) || key;
+  }, [dictionary, currentLanguage, fallbackTranslations, fallbackLoading]);
   return <LanguageContext.Provider value={{ currentLanguage, changeLanguage, t, loading: currentLanguage === 'de' ? fallbackLoading : selectedLoading }}>
     {children}
   </LanguageContext.Provider>;

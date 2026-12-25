@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  fieldLanguage,
   getTranslatedContent,
   splitMarkdown,
   joinBlocks,
@@ -7,6 +8,57 @@ import {
 } from '../translationUtils';
 
 describe('getTranslatedContent', () => {
+  it('falls back to German for each untranslated field and says which did', () => {
+    const result = getTranslatedContent({
+      translations: {
+        de: { title: 'Hammer', description: 'Aus Eisen', significance: 'Selten', period: '1800' },
+        en: { title: 'Hammer (en)', description: '  ', period: undefined },
+      },
+      detailedContent: { de: 'Ausführlich' },
+    }, 'en');
+    expect(result).toMatchObject({ title: 'Hammer (en)', description: 'Aus Eisen', significance: 'Selten', period: '1800' });
+    expect(result.fallbackFields).toEqual(['description', 'significance', 'period', 'detailedContent']);
+    expect(result.isTranslationMissing).toBe(true);
+    expect(fieldLanguage(result, 'title', 'en')).toBe('en');
+    expect(fieldLanguage(result, 'description', 'en')).toBe('de');
+    // Stored once, in German.
+    expect(fieldLanguage(result, 'materials', 'en')).toBe('de');
+  });
+
+  it('treats a blank article as missing', () => {
+    const translations = { de: { title: 'Hammer' }, en: { title: 'Hammer (en)' } };
+    const result = getTranslatedContent({ translations, detailedContent: { de: 'Ausführlich', en: '   ' } }, 'en');
+    expect(result.detailedContent).toEqual({ de: 'Ausführlich' });
+    expect(result).toMatchObject({ fallbackFields: ['detailedContent'], isTranslationMissing: true });
+    expect(getTranslatedContent({ translations, detailedContent: { de: ' ' } }, 'en').fallbackFields).toEqual([]);
+  });
+
+  it('gives notice of a period in words, but not of a year', () => {
+    const inEnglish = (period: string) => getTranslatedContent(
+      { translations: { de: { title: 'Hammer', period }, en: { title: 'Hammer (en)' } } }, 'en');
+    expect(inEnglish('Frühe Neuzeit').isTranslationMissing).toBe(true);
+    expect(inEnglish('1800 - 1871').isTranslationMissing).toBe(false);
+    expect(fieldLanguage(inEnglish('Frühe Neuzeit'), 'period', 'en')).toBe('de');
+  });
+
+  it('does not report a missing translation when only names and dates stay German', () => {
+    const result = getTranslatedContent({
+      translations: { de: { title: 'Bild', description: 'Text', period: '1800', artist: 'Coberg' }, en: { title: 'Picture', description: 'Text' } },
+    }, 'en');
+    expect(result).toMatchObject({ period: '1800', artist: 'Coberg', isTranslationMissing: false });
+  });
+
+  it('removes fields the curator switched off, but never title or image', () => {
+    const result = getTranslatedContent({
+      image: '/a.jpg', tags: ['x'], sponsor: 'Verein', enabledAttributes: ['sponsor'],
+      translations: { de: { title: 'Titel', description: 'Text', period: '1800' }, en: { title: 'Title' } },
+      detailedContent: { de: 'Lang' },
+    }, 'en');
+    expect(result).toMatchObject({ title: 'Title', image: '/a.jpg', sponsor: 'Verein', description: '' });
+    expect([result.tags, result.period, result.detailedContent]).toEqual([undefined, undefined, undefined]);
+    expect(result.isTranslationMissing).toBe(false);
+  });
+
   it('returns empty object for null input', () => {
     expect(getTranslatedContent(null, 'de')).toEqual({});
   });
@@ -161,33 +213,11 @@ describe('joinBlocks', () => {
 });
 
 describe('getHash', () => {
-  it('returns a hex string', async () => {
-    const hash = await getHash('test');
-    expect(hash).toMatch(/^[a-f0-9]+$/);
-  });
-
-  it('returns consistent hashes for the same input', async () => {
-    const hash1 = await getHash('hello world');
-    const hash2 = await getHash('hello world');
-    expect(hash1).toBe(hash2);
-  });
-
-  it('returns different hashes for different inputs', async () => {
-    const hash1 = await getHash('hello');
-    const hash2 = await getHash('world');
-    expect(hash1).not.toBe(hash2);
-  });
-
-  it('handles empty string', async () => {
-    const hash = await getHash('');
-    expect(hash).toMatch(/^[a-f0-9]+$/);
-    expect(hash.length).toBe(64); // SHA-256 produces 64 hex chars
-  });
-
-  it('prefixes with v2: internally for versioned hashing', async () => {
-    // Different text should produce different hashes
-    const hash1 = await getHash('same text');
-    const hash2 = await getHash('different text');
-    expect(hash1).not.toBe(hash2);
+  // The digests of 'v2:Größe' and 'v2:' from sha256sum. The generator script relies on the same scheme.
+  it.each([
+    ['Größe', 'b3e8dca1645df520a2c9fbba71a08b4ced99e598791e210bd0f6c651cae55f82'],
+    ['', '6eb2a1f6371b40ce6330e81bc1eb32a00423e6cbaff009bc7e159c728b7624a8'],
+  ])('hashes "%s" with the version prefix', async (text, digest) => {
+    expect(await getHash(text)).toBe(digest);
   });
 });
