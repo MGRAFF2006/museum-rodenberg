@@ -143,15 +143,28 @@ export const ContentProvider: React.FC<{ children: ReactNode }> = ({ children })
       .sort((a, b) => position(a) - position(b));
   }, [exhibitions, artifacts]);
 
-  const findByQRCode = useCallback((qrCode: string) => {
-    const artifact = artifacts.find(a => a.qrCode === qrCode);
-    const exhibition = exhibitions.find(e => e.qrCode === qrCode);
+  const findByQRCode = useCallback<ContentContextType['findByQRCode']>((qrCode) => {
+    const unknown = { type: null, item: null };
+    if (/^https?:\/\//i.test(qrCode.trim())) {
+      let url: URL;
+      try {
+        url = new URL(qrCode);
+      } catch {
+        return unknown;
+      }
+      if (url.origin !== window.location.origin || url.username || url.password) return unknown;
 
-    return {
-      type: (artifact ? 'artifact' : exhibition ? 'exhibition' : null) as 'artifact' | 'exhibition' | null,
-      item: artifact || exhibition || null,
-    };
-  }, [artifacts, exhibitions]);
+      // Resolve only a collection record. The router never receives the scanned URL.
+      const match = /^\/artifact\/([A-Za-z0-9_-]+)\/?$/.exec(url.pathname);
+      const artifact = match && getArtifactById(match[1]);
+      return artifact ? { type: 'artifact', item: artifact } : unknown;
+    }
+
+    const artifact = artifacts.find(a => a.qrCode === qrCode);
+    if (artifact) return { type: 'artifact', item: artifact };
+    const exhibition = exhibitions.find(e => e.qrCode === qrCode);
+    return exhibition ? { type: 'exhibition', item: exhibition } : unknown;
+  }, [artifacts, exhibitions, getArtifactById]);
 
   // getRaw* returns language-filtered data (current lang + de).
   // Admin editors that need all languages use useQuery(api.*.getBySlug) directly.

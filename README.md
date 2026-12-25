@@ -52,6 +52,20 @@ The Vite application is available at <http://localhost:5173>. Use `npm run dev:f
 
 Never commit `.env` or `.env.local`, and replace the example admin password before deploying.
 
+## Printing artifact QR labels
+
+Open the artifact on the HTTPS site visitors use and encode its full address,
+for example `https://museum.example/artifact/stadtplan-1800`. Replace
+`https://museum.example` with your visitor site's origin. The last segment is
+the artifact ID. A phone camera can open the link directly. The in-app scanner
+accepts it only on the same scheme, host and port and for a known artifact.
+Existing artifact and exhibition keys still work in the scanner.
+
+To check a fresh seed, open **Rodenberg im Wandel der Zeit** and select the
+town plan. Its URL and the legacy key `STADTPLAN_1800` should open the same
+artifact. If camera access is denied, use **Choose a picture of a QR code**
+in the scanner and select a photo or screenshot of the label.
+
 ## Checks
 
 ```bash
