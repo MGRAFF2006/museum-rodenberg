@@ -88,18 +88,6 @@ async function findUsage(ctx: QueryCtx, asset: { assetId: string; url: string })
   return usedBy;
 }
 
-/** What still shows an asset, so that its file is not deleted under a page. */
-export const usedBy = query({
-  args: { assetId: v.string() },
-  handler: async (ctx, { assetId }) => {
-    const asset = await ctx.db
-      .query("assets")
-      .withIndex("by_assetId", (q) => q.eq("assetId", assetId))
-      .first();
-    return asset ? await findUsage(ctx, asset) : [];
-  },
-});
-
 /** Delete an asset by assetId, unless an exhibition or artifact still shows it. */
 export const remove = mutation({
   args: { serverSecret: v.optional(v.string()), assetId: v.string() },

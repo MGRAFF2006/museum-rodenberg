@@ -50,6 +50,23 @@ it.each([['artifact', ArtifactEditor], ['exhibition', ExhibitionEditor]] as cons
   },
 );
 
+it.each([['artifact', ArtifactEditor], ['exhibition', ExhibitionEditor]] as const)(
+  'locks the %s form while it is being saved', async (_type, Editor) => {
+    let answer: (response: Response) => void = () => {};
+    mocks.fetch.mockReturnValue(new Promise(resolve => { answer = resolve; }));
+    vi.spyOn(window, 'alert').mockImplementation(() => {});
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    render(<Editor id="object" onBack={vi.fn()} />);
+    const title = screen.getByDisplayValue('Initial title');
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'save' })); });
+    expect(title.closest('[inert]')).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'back' })).toBeDisabled();
+    await act(async () => { answer(new Response(null, { status: 502 })); });
+    expect(title.closest('[inert]')).toBeNull();
+    expect(screen.getByRole('button', { name: 'back' })).toBeEnabled();
+  },
+);
+
 it.each([convexArtifactToRaw, convexExhibitionToRaw])('normalizes legacy converter revisions', convert => {
   expect(convert(fixture()).revision).toBe(0);
   expect(convert(fixture()).documentId).toBe('object');

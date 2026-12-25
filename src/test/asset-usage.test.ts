@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { remove, usedBy as usedByQuery } from '../../convex/assets';
+import { remove } from '../../convex/assets';
 import { handler, memoryDatabase } from './helpers/convexMemory';
 
 beforeEach(() => vi.stubEnv('CONVEX_WRITE_SECRET', 'fixture-credential'));
@@ -33,7 +33,6 @@ it.each([
   const memory = database(use);
   await expect(removeAsset(memory)).rejects.toMatchObject({ data: { code: 'ASSET_IN_USE', usedBy: [usedBy] } });
   expect(memory.tables.assets).toHaveLength(1);
-  expect(await handler(usedByQuery)({ db: memory.db }, { assetId: 'karte' })).toEqual([usedBy]);
 });
 
 it('deletes an unused asset although texts contain its name or a longer ID', async () => {

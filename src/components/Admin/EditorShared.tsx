@@ -27,7 +27,7 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
   id, activeLang, isTranslating, isSaving, isReady, onBack, onDelete, onTranslate, onTranslateAll, onSave, t,
 }) => (
   <div className="flex justify-between items-center mb-8">
-    <button onClick={onBack} className="flex items-center text-neutral-600 hover:text-primary-600 transition-colors">
+    <button onClick={onBack} disabled={isSaving} className="flex items-center text-neutral-600 hover:text-primary-600 transition-colors">
       <ArrowLeft className="h-5 w-5 mr-2" />
       {t('back')}
     </button>
@@ -44,7 +44,7 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
       )}
       <button
         onClick={onTranslateAll}
-        disabled={!isReady || isTranslating}
+        disabled={!isReady || isTranslating || isSaving}
         className="btn btn-secondary flex items-center bg-white border border-neutral-300 hover:bg-neutral-50"
       >
         {isTranslating ? (
@@ -57,7 +57,7 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
       {activeLang !== 'de' && (
         <button
           onClick={onTranslate}
-          disabled={!isReady || isTranslating}
+          disabled={!isReady || isTranslating || isSaving}
           className="btn btn-secondary flex items-center bg-white border border-neutral-300 hover:bg-neutral-50"
         >
           {isTranslating ? (

@@ -174,7 +174,7 @@ export function deleteImage(rootDir, imagePath) {
     }
     fs.unlinkSync(fullPath);
   } catch (error) {
-    // Retrying after a file-first deletion must still allow metadata cleanup.
+    // The entry of a file that is already gone can still be removed.
     if (error.code !== 'ENOENT' && error.code !== 'ENOTDIR') throw error;
   }
   return { status: 200, body: { success: true } };

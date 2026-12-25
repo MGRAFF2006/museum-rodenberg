@@ -24,10 +24,18 @@ export function isAuthenticated(): boolean {
   return !!getToken();
 }
 
+let currentLogin = 0;
+
+/** Ignore the answer to a login that is still under way. */
+export function cancelLogin(): void {
+  currentLogin++;
+}
+
 /**
  * Attempt to log in with the given password. Returns true on success.
  */
 export async function login(password: string): Promise<boolean> {
+  const thisLogin = ++currentLogin;
   try {
     const response = await fetch('/api/login', {
       method: 'POST',
@@ -38,7 +46,7 @@ export async function login(password: string): Promise<boolean> {
     if (!response.ok) return false;
 
     const data = await response.json();
-    if (data.token) {
+    if (data.token && thisLogin === currentLogin) {
       setToken(data.token);
       return true;
     }
@@ -52,6 +60,7 @@ export async function login(password: string): Promise<boolean> {
  * Log out the current session (server + client).
  */
 export async function logout(): Promise<void> {
+  cancelLogin();
   const token = getToken();
   if (token) {
     try {

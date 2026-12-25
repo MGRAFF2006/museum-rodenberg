@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Image as ImageIcon, X, Upload, Check, FileAudio, FileVideo, File as FileIcon } from 'lucide-react';
 import { useLanguage } from '../../hooks/useLanguage';
 import { useAssets } from '../../hooks/useAssets';
@@ -32,7 +32,12 @@ export const AssetPicker: React.FC<AssetPickerProps> = ({
     return asset.type === assetType;
   });
 
+  // An upload that finishes after its dialog was closed only stays in the library.
+  const opened = useRef({});
+  useEffect(() => () => { opened.current = {}; }, [isOpen]);
+
   const handleUpload = async () => {
+    const dialog = opened.current;
     const input = document.createElement('input');
     input.type = 'file';
     
@@ -46,10 +51,12 @@ export const AssetPicker: React.FC<AssetPickerProps> = ({
       setUploadError('');
       try {
         const [asset] = await uploadAssets([input.files[0]]);
+        if (opened.current !== dialog) return;
         onSelect(asset.id);
         onClose();
       } catch (error) {
         console.error('Upload failed:', error);
+        if (opened.current !== dialog) return;
         setUploadError(t('uploadFailed'));
       }
     };

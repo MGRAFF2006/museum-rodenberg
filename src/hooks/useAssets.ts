@@ -1,12 +1,11 @@
-import { AssetInUseError, useProtectedMutation } from './useProtectedMutation';
+import { useProtectedMutation } from './useProtectedMutation';
 import { useCallback } from 'react';
-import { useConvex, useQuery } from 'convex/react';
+import { useQuery } from 'convex/react';
 import { api } from '../../convex/_generated/api';
 import { Asset } from '../types';
 import { authFetch } from '../utils/auth';
 
 export const useAssets = () => {
-  const convex = useConvex();
   // Reactive asset list from Convex
   const convexAssets = useQuery(api.assets.list);
   const saveAssetMutation = useProtectedMutation(api.assets.save);
@@ -46,14 +45,6 @@ export const useAssets = () => {
     if (!response.ok) throw new Error(`Failed to delete file: ${response.status}`);
   };
 
-  /** Files without a library entry could never be found or removed again. */
-  const removeUnregistered = async (files: Asset[]) => {
-    // An entry can exist although the answer got lost, so ask before deleting anything.
-    const entries = await convex.query(api.assets.list);
-    const known = new Set(entries.map(({ assetId }) => assetId));
-    await Promise.allSettled(files.filter(({ id }) => !known.has(id)).map(deleteFile));
-  };
-
   /** Upload files and register them in the library. Throws unless every file is usable. */
   const uploadAssets = async (files: Iterable<File>): Promise<Asset[]> => {
     const formData = new FormData();
@@ -62,25 +53,20 @@ export const useAssets = () => {
     if (!response.ok) throw new Error(`Upload failed: ${response.status}`);
     const { assets } = await response.json() as { assets: Asset[] };
     if (!assets?.length) throw new Error('Upload returned no files');
-    let registered = 0;
-    try {
-      for (const asset of assets) {
-        await saveAsset(asset);
-        registered++;
-      }
-    } catch (error) {
-      removeUnregistered(assets.slice(registered)).catch(cause => console.error('Unregistered files were kept:', cause));
-      throw error;
-    }
+    // A failed answer does not tell whether the entry was saved, so the files always stay.
+    for (const asset of assets) await saveAsset(asset);
     return assets;
   };
 
   const deleteAsset = async (asset: Asset) => {
-    const usedBy = await convex.query(api.assets.usedBy, { assetId: asset.id });
-    if (usedBy.length > 0) throw new AssetInUseError(usedBy);
-    // The entry goes last: whatever fails, the curator still has it and can try again.
-    await deleteFile(asset);
+    // The entry goes first: only the backend can check and remove in one step that nothing shows it.
     await removeAssetMutation({ assetId: asset.id });
+    try {
+      await deleteFile(asset);
+    } catch (error) {
+      await saveAsset(asset); // Back into the library, so that the curator can try again.
+      throw error;
+    }
   };
 
   const resolveAsset = (idOrUrl: string): Asset | undefined => {

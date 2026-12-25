@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { Admin } from '../Admin';
-import { authFetch, setToken } from '../../../utils/auth';
+import { authFetch, getToken, setToken } from '../../../utils/auth';
 
 vi.mock('../../../hooks/useLanguage', () => ({ useLanguage: () => ({ t: (key: string) => key }) }));
 vi.mock('../AdminDashboard', () => ({
@@ -107,7 +107,7 @@ it('asks for a login again after the page was left while the dialog was open', a
   expect((await second).status).toBe(401);
 });
 
-it('keeps the next login dialog when a cancelled login answers late', async () => {
+it('ignores the late answer to a cancelled login', async () => {
   await openEditor(true);
   let finishLogin: (response: Response) => void = () => {};
   vi.stubGlobal('fetch', vi.fn((url: string) => url === '/api/login'
@@ -122,6 +122,7 @@ it('keeps the next login dialog when a cancelled login answers late', async () =
   const second = authFetch('/api/content-write', { method: 'POST' });
   await screen.findByRole('dialog', { name: 'sessionExpired' });
   await act(async () => { finishLogin(new Response(JSON.stringify({ token: 'late' }))); });
+  expect(getToken()).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'cancel' }));
   expect((await second).status).toBe(401);
 });

@@ -98,7 +98,8 @@ export const ArtifactEditor: React.FC<ArtifactEditorProps> = ({ id, onBack, onUn
       <TranslationProgress isTranslating={isTranslating} progress={translationProgress} t={t} />
       <ValidationBanners isValidating={isValidating} validationErrors={validationErrors} setValidationErrors={setValidationErrors} t={t} />
 
-      <div className="space-y-8 bg-white p-6 rounded-xl shadow-sm border border-neutral-200">
+      {/* Nothing typed while saving would be part of the saved version. */}
+      <div {...(isSaving && { inert: '' })} className="space-y-8 bg-white p-6 rounded-xl shadow-sm border border-neutral-200">
         <h2 className="text-2xl font-serif font-bold text-neutral-900 border-b pb-4">
           {id === 'new' ? t('addArtifact') : `${t('edit')}: ${formData.translations?.de?.title || id}`}
         </h2>

@@ -6,7 +6,7 @@ import { LoginDialog } from './LoginDialog';
 import { AdminDashboard } from './AdminDashboard';
 import { ExhibitionEditor } from './ExhibitionEditor';
 import { ArtifactEditor } from './ArtifactEditor';
-import { login as serverLogin, logout as serverLogout, isAuthenticated as checkAuth, setLoginPrompt } from '../../utils/auth';
+import { cancelLogin, login as serverLogin, logout as serverLogout, isAuthenticated as checkAuth, setLoginPrompt } from '../../utils/auth';
 
 export const Admin: React.FC = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -21,12 +21,10 @@ export const Admin: React.FC = () => {
     let giveUp = () => {};
     setLoginPrompt(() => new Promise(resolve => {
       giveUp = () => resolve(false);
-      const answer = (loggedIn: boolean) => {
-        // A slow login may answer after its dialog was cancelled and another one opened.
-        setAnswerLoginPrompt((current: ((loggedIn: boolean) => void) | null) => current === answer ? null : current);
+      setAnswerLoginPrompt(() => (loggedIn: boolean) => {
+        setAnswerLoginPrompt(null);
         resolve(loggedIn);
-      };
-      setAnswerLoginPrompt(() => answer);
+      });
     }));
     return () => {
       setLoginPrompt(undefined);
@@ -83,7 +81,7 @@ export const Admin: React.FC = () => {
         if (success) answerLoginPrompt(true);
         return success;
       }}
-      onCancel={() => answerLoginPrompt(false)}
+      onCancel={() => { cancelLogin(); answerLoginPrompt(false); }}
     />
   );
 
