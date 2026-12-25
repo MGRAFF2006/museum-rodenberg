@@ -114,6 +114,10 @@ export const ExhibitionEditor: React.FC<ExhibitionEditorProps> = ({ id, onBack, 
             <label className="block text-sm font-medium text-neutral-700 mb-1">{t('idSlug')}</label>
             <input type="text" className="input w-full px-3 py-2 border rounded-md" value={formData.id || ''} onChange={(e) => handleChange('id', e.target.value)} disabled={id !== 'new'} />
           </div>
+          <div>
+            <label htmlFor="exhibition-qr-code" className="block text-sm font-medium text-neutral-700 mb-1">{t('qrCodeKey')}</label>
+            <input id="exhibition-qr-code" type="text" className="input w-full px-3 py-2 border rounded-md" value={formData.qrCode || ''} onChange={(e) => handleChange('qrCode', e.target.value)} />
+          </div>
           <div className="md:col-span-2">
             <AssetSelector label={t('thumbnailImage')} value={formData.image || ''} onChange={(url) => handleChange('image', url)} assetType="image" />
           </div>

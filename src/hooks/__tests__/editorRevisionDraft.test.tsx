@@ -99,6 +99,21 @@ it.each([['artifact', ArtifactEditor], ['exhibition', ExhibitionEditor]] as cons
 
 
 it.each([['artifact', ArtifactEditor], ['exhibition', ExhibitionEditor]] as const)(
+  'lets the curator change or clear the QR code of an %s', async (_type, Editor) => {
+    vi.spyOn(window, 'alert').mockImplementation(() => {});
+    render(<Editor id="object" onBack={vi.fn()} />);
+    mocks.fetch.mockImplementation(async () => new Response(JSON.stringify({ code: 'QR_CONFLICT' }), { status: 409 }));
+    let shown = 'qr';
+    for (const code of ['other', '']) {
+      fireEvent.change(screen.getByDisplayValue(shown), { target: { value: code } });
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'save' })); });
+      expect(JSON.parse(mocks.fetch.mock.lastCall![1].body).args.qrCode).toBe(code);
+      shown = code;
+    }
+  },
+);
+
+it.each([['artifact', ArtifactEditor], ['exhibition', ExhibitionEditor]] as const)(
   'preserves the route identity when saving a mixed-case %s', async (type, Editor) => {
     mocks.query.mockReturnValue({ ...fixture(4), slug: 'Object', _id: 'mixed-id' });
     mocks.fetch.mockResolvedValue(new Response(JSON.stringify({ result: 'mixed-id' })));
