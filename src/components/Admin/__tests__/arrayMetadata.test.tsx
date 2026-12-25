@@ -1,7 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ArtifactEditor } from '../ArtifactEditor';
-import { ExhibitionEditor } from '../ExhibitionEditor';
+import { ItemEditor } from '../ItemEditor';
 
 const mocks = vi.hoisted(() => ({ query: vi.fn(), save: vi.fn().mockResolvedValue(undefined) }));
 vi.mock('convex/react', () => ({ useQuery: mocks.query, useMutation: () => mocks.save }));
@@ -28,9 +27,9 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('array metadata controls', () => {
-  it.each([['artifact', ArtifactEditor], ['exhibition', ExhibitionEditor]] as const)(
-    'edits and clears %s tags with one item per line', async (_type, Editor) => {
-      render(<Editor id="object" onBack={vi.fn()} />);
+  it.each(['artifact', 'exhibition'] as const)(
+    'edits and clears %s tags with one item per line', async type => {
+      render(<ItemEditor type={type} id="object" onBack={vi.fn()} />);
       const tags = screen.getByRole('textbox', { name: 'tags' });
       expect(tags).toHaveValue('history');
       fireEvent.change(tags, { target: { value: ' regional history \n\n school, groups \n' } });
@@ -44,7 +43,7 @@ describe('array metadata controls', () => {
   );
 
   it('edits and clears artifact materials without splitting commas inside a value', async () => {
-    render(<ArtifactEditor id="object" onBack={vi.fn()} />);
+    render(<ItemEditor type="artifact" id="object" onBack={vi.fn()} />);
     const materials = screen.getByRole('textbox', { name: 'materials' });
     expect(materials).toHaveValue('paper');
     fireEvent.change(materials, { target: { value: ' wood \n cotton, linen \n' } });

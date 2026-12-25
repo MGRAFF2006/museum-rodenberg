@@ -1,7 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ArtifactEditor } from '../ArtifactEditor';
-import { ExhibitionEditor } from '../ExhibitionEditor';
+import { ItemEditor } from '../ItemEditor';
 
 const mocks = vi.hoisted(() => ({
   query: vi.fn(), save: vi.fn().mockResolvedValue(undefined), translate: vi.fn().mockResolvedValue(undefined),
@@ -34,7 +33,7 @@ afterEach(cleanup);
 
 describe('metadata controls follow the persisted schema', () => {
   it('edits exhibition metadata globally and keeps it when changing language', async () => {
-    render(<ExhibitionEditor id="object" onBack={vi.fn()} />);
+    render(<ItemEditor type="exhibition" id="object" onBack={vi.fn()} />);
     for (const field of ['period', 'location', 'curator', 'organizer', 'sponsor']) {
       expect(screen.queryByText(`${field} (de)`)).not.toBeInTheDocument();
     }
@@ -53,7 +52,7 @@ describe('metadata controls follow the persisted schema', () => {
   });
 
   it('keeps artifact dimensions/provenance global and artist translated', async () => {
-    render(<ArtifactEditor id="object" onBack={vi.fn()} />);
+    render(<ItemEditor type="artifact" id="object" onBack={vi.fn()} />);
     expect(screen.getAllByText(/artistCreator/)).toHaveLength(2); // Visibility checkbox and one translated field.
     expect(screen.queryByText('dimensions (de)')).not.toBeInTheDocument();
     expect(screen.queryByText('provenance (de)')).not.toBeInTheDocument();
@@ -73,18 +72,18 @@ describe('metadata controls follow the persisted schema', () => {
     }));
   });
 
-  it.each([['exhibition', ExhibitionEditor], ['artifact', ArtifactEditor]] as const)(
-    'shows the German text beside the fields of a translated %s', (_type, Editor) => {
-      render(<Editor id="object" onBack={vi.fn()} />);
+  it.each(['exhibition', 'artifact'] as const)(
+    'shows the German text beside the fields of a translated %s', type => {
+      render(<ItemEditor type={type} id="object" onBack={vi.fn()} />);
       expect(screen.queryByRole('region', { name: 'description (de)' })).not.toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: 'EN' }));
       expect(screen.getByRole('textbox', { name: 'title (en)' })).toHaveAccessibleDescription('DE: de title');
       expect(screen.getByRole('region', { name: 'description (de)' })).toHaveTextContent('Story');
     });
 
-  it.each([['exhibition', ExhibitionEditor], ['artifact', ArtifactEditor]] as const)(
-    'only requests translation of persisted %s translation fields', async (type, Editor) => {
-      render(<Editor id="object" onBack={vi.fn()} />);
+  it.each(['exhibition', 'artifact'] as const)(
+    'only requests translation of persisted %s translation fields', async type => {
+      render(<ItemEditor type={type} id="object" onBack={vi.fn()} />);
       fireEvent.click(screen.getByRole('button', { name: 'EN' }));
       await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'translate' })); });
       const keys = mocks.translate.mock.calls[0][0].map((field: { key: string }) => field.key);

@@ -5,8 +5,7 @@ import { AdminLogin } from './AdminLogin';
 import { LabelSheet } from './LabelSheet';
 import { LoginDialog } from './LoginDialog';
 import { AdminDashboard } from './AdminDashboard';
-import { ExhibitionEditor } from './ExhibitionEditor';
-import { ArtifactEditor } from './ArtifactEditor';
+import { ItemEditor } from './ItemEditor';
 import { askToConfirm } from '../../utils/feedback';
 import { cancelLogin, login as serverLogin, logout as serverLogout, isAuthenticated as checkAuth, setLoginPrompt } from '../../utils/auth';
 
@@ -103,10 +102,9 @@ export const Admin: React.FC = () => {
   );
 
   if (editingType && editingId) {
-    const Editor = editingType === 'exhibition' ? ExhibitionEditor : ArtifactEditor;
     return (
       <>
-        <Editor id={editingId} onBack={closeEditor} onUnsavedChange={setHasUnsavedChanges} />
+        <ItemEditor type={editingType} id={editingId} onBack={closeEditor} onUnsavedChange={setHasUnsavedChanges} />
         {loginDialog}
       </>
     );

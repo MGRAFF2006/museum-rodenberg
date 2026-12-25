@@ -1,90 +1,67 @@
 import React, { useId } from 'react';
 import { ArrowLeft, Save, Languages, Loader2, Trash2, Plus, X as CloseIcon, Image as ImageIcon } from 'lucide-react';
-import { Language, MediaItem, EntityRecord } from '../../types';
+import type { useEditorForm } from '../../hooks/useEditorForm';
+import { useLanguage } from '../../hooks/useLanguage';
+import { Language } from '../../types';
+import { LANGUAGES } from '../../utils/contentRecord';
+import { MEDIA_KINDS, type MediaKind, type MediaRow } from '../../utils/editorMedia';
+import { splitMarkdown } from '../../utils/translationUtils';
+import { MarkdownRenderer } from '../MarkdownRenderer';
 import { AssetSelector } from './AssetSelector';
 import { VisualEditor } from './VisualEditor';
-import { MarkdownRenderer } from '../MarkdownRenderer';
-import { splitMarkdown } from '../../utils/translationUtils';
-import { LANGUAGES } from '../../utils/contentRecord';
 
-/* ── Toolbar ─────────────────────────────────────────────────── */
+type Editor = ReturnType<typeof useEditorForm>;
 
-interface EditorToolbarProps {
-  id: string;
-  activeLang: Language;
-  isTranslating: boolean;
-  isSaving: boolean;
-  isReady: boolean;
-  onBack: () => void;
-  onDelete: () => void;
-  onTranslate: () => void;
-  onTranslateAll: () => void;
-  onSave: () => void;
-  t: (key: string) => string;
-}
-
-export const EditorToolbar: React.FC<EditorToolbarProps> = ({
-  id, activeLang, isTranslating, isSaving, isReady, onBack, onDelete, onTranslate, onTranslateAll, onSave, t,
-}) => (
-  <div className="flex justify-between items-center mb-8">
-    <button onClick={onBack} disabled={isSaving} className="flex items-center text-neutral-600 hover:text-primary-600 transition-colors">
+export const BackButton: React.FC<{ onBack: () => void; disabled?: boolean }> = ({ onBack, disabled }) => {
+  const { t } = useLanguage();
+  return (
+    <button onClick={onBack} disabled={disabled} className="flex items-center text-neutral-600 hover:text-primary-600 transition-colors">
       <ArrowLeft className="h-5 w-5 mr-2" />
       {t('back')}
     </button>
-    <div className="flex gap-2">
-      {id !== 'new' && (
-        <button
-          onClick={onDelete}
-          disabled={!isReady || isTranslating || isSaving}
-          className="btn btn-secondary flex items-center bg-white border border-red-200 text-red-600 hover:bg-red-50 mr-4"
-        >
-          <Trash2 className="h-4 w-4 mr-2" />
-          {t('delete')}
-        </button>
-      )}
-      <button
-        onClick={onTranslateAll}
-        disabled={!isReady || isTranslating || isSaving}
-        className="btn btn-secondary flex items-center bg-white border border-neutral-300 hover:bg-neutral-50"
-      >
-        {isTranslating ? (
-          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-        ) : (
-          <Languages className="h-4 w-4 mr-2 text-primary-600" />
-        )}
-        {t('translateAll')}
-      </button>
-      {activeLang !== 'de' && (
-        <button
-          onClick={onTranslate}
-          disabled={!isReady || isTranslating || isSaving}
-          className="btn btn-secondary flex items-center bg-white border border-neutral-300 hover:bg-neutral-50"
-        >
-          {isTranslating ? (
-            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-          ) : (
-            <Languages className="h-4 w-4 mr-2" />
-          )}
-          {t('translate')}
-        </button>
-      )}
-      <button onClick={onSave} disabled={!isReady || isTranslating || isSaving} className="btn btn-primary">
-        {isSaving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}
-        {t('save')}
-      </button>
-    </div>
-  </div>
-);
+  );
+};
 
-/* ── Translation Progress ────────────────────────────────────── */
+export const EditorToolbar: React.FC<{ editor: Editor; onBack: () => void }> = ({ editor, onBack }) => {
+  const { t } = useLanguage();
+  const { isTranslating, isSaving } = editor;
+  const isBusy = isTranslating || isSaving;
+  const icon = (Icon: typeof Save, isWorking = false) => isWorking
+    ? <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+    : <Icon className="h-4 w-4 mr-2" />;
+  const translateStyle = 'btn btn-secondary flex items-center bg-white border border-neutral-300 hover:bg-neutral-50';
+  return (
+    <div className="flex flex-wrap justify-between items-center gap-4 mb-8">
+      <BackButton onBack={onBack} disabled={isSaving} />
+      <div className="flex flex-wrap gap-2">
+        {!editor.isNew && (
+          <button onClick={editor.handleDelete} disabled={isBusy} className="btn btn-secondary flex items-center bg-white border border-red-200 text-red-600 hover:bg-red-50 mr-4">
+            {icon(Trash2)}{t('delete')}
+          </button>
+        )}
+        <button onClick={editor.handleTranslateAll} disabled={isBusy} className={translateStyle}>
+          {icon(Languages, isTranslating)}{t('translateAll')}
+        </button>
+        {editor.activeLang !== 'de' && (
+          <button onClick={editor.handleTranslate} disabled={isBusy} className={translateStyle}>
+            {icon(Languages, isTranslating)}{t('translate')}
+          </button>
+        )}
+        <button onClick={editor.handleSave} disabled={isBusy} className="btn btn-primary">
+          {icon(Save, isSaving)}{t('save')}
+        </button>
+      </div>
+    </div>
+  );
+};
 
 interface TranslationProgressProps {
   isTranslating: boolean;
   progress: { current: number; total: number };
-  t: (key: string) => string;
 }
 
-export const TranslationProgress: React.FC<TranslationProgressProps> = ({ isTranslating, progress, t }) => {
+export const TranslationProgress: React.FC<TranslationProgressProps> = ({ isTranslating, progress }) => {
+  const { t } = useLanguage();
   if (!isTranslating || progress.total <= 0) return null;
   const pct = Math.round((progress.current / progress.total) * 100);
   return (
@@ -103,17 +80,10 @@ export const TranslationProgress: React.FC<TranslationProgressProps> = ({ isTran
   );
 };
 
-/* ── Validation Banners ──────────────────────────────────────── */
-
-interface ValidationBannersProps {
-  isValidating: boolean;
-  validationErrors: string[];
-  setValidationErrors: (errors: string[]) => void;
-  t: (key: string) => string;
-}
-
-export const ValidationBanners: React.FC<ValidationBannersProps> = ({ isValidating, validationErrors, setValidationErrors, t }) => (
-  <>
+export const ValidationBanners: React.FC<{ editor: Editor }> = ({ editor }) => {
+  const { t } = useLanguage();
+  const { isValidating, validationErrors, setValidationErrors } = editor;
+  return (<>
     {isValidating && (
       <div className="mb-6 bg-blue-50 p-4 rounded-xl border border-blue-200 flex items-center text-blue-700">
         <Loader2 className="h-5 w-5 mr-3 animate-spin" />
@@ -138,19 +108,18 @@ export const ValidationBanners: React.FC<ValidationBannersProps> = ({ isValidati
         </ul>
       </div>
     )}
-  </>
-);
-
-/* ── Attribute Checkboxes ────────────────────────────────────── */
+  </>);
+};
 
 interface AttributeCheckboxesProps {
   attributes: { id: string; label: string }[];
   enabledAttributes: string[];
-  onChange: (field: string, value: unknown) => void;
-  t: (key: string) => string;
+  onChange: (enabledAttributes: string[]) => void;
 }
 
-export const AttributeCheckboxes: React.FC<AttributeCheckboxesProps> = ({ attributes, enabledAttributes, onChange, t }) => (
+export const AttributeCheckboxes: React.FC<AttributeCheckboxesProps> = ({ attributes, enabledAttributes, onChange }) => {
+  const { t } = useLanguage();
+  return (
   <div className="bg-neutral-50 p-4 rounded-lg border border-neutral-200">
     <h3 className="text-sm font-semibold text-neutral-700 uppercase tracking-wider mb-3">{t('visibleAttributes')}</h3>
     <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -162,9 +131,9 @@ export const AttributeCheckboxes: React.FC<AttributeCheckboxesProps> = ({ attrib
             checked={enabledAttributes.includes(attr.id)}
             onChange={(e) => {
               if (e.target.checked) {
-                onChange('enabledAttributes', [...enabledAttributes, attr.id]);
+                onChange([...enabledAttributes, attr.id]);
               } else {
-                onChange('enabledAttributes', enabledAttributes.filter(id => id !== attr.id));
+                onChange(enabledAttributes.filter(id => id !== attr.id));
               }
             }}
           />
@@ -173,177 +142,128 @@ export const AttributeCheckboxes: React.FC<AttributeCheckboxesProps> = ({ attrib
       ))}
     </div>
   </div>
-);
+  );
+};
 
-export const ArrayMetadataField: React.FC<{
-  field: string;
+interface FieldProps<Value> {
   label: string;
-  values: string[];
-  onChange: (field: string, value: unknown) => void;
-  t: (key: string) => string;
-}> = ({ field, label, values, onChange, t }) => (
-  <div>
-    <label htmlFor={`metadata-${field}`} className="block text-sm font-medium text-neutral-700 mb-1">{label}</label>
-    <textarea
-      id={`metadata-${field}`}
-      aria-describedby={`metadata-${field}-hint`}
-      className="input w-full px-3 py-2 border rounded-md"
-      rows={3}
-      value={values.join('\n')}
-      onChange={event => onChange(field, event.target.value.split('\n'))}
-    />
-    <p id={`metadata-${field}-hint`} className="text-xs text-neutral-500">{t('onePerLine')}</p>
-  </div>
-);
-
-/* ── Media Section ───────────────────────────────────────────── */
-
-interface MediaSectionProps {
-  formData: EntityRecord;
-  contentMedia: {
-    images: string[];
-    audio: { url: string; title: string }[];
-    videos: { url: string; title: string }[];
-  };
-  onAdd: (type: 'images' | 'videos' | 'audio') => void;
-  onRemove: (type: 'images' | 'videos' | 'audio', index: number) => void;
-  onChange: (type: 'images' | 'videos' | 'audio', index: number, field: string, value: string) => void;
-  t: (key: string) => string;
+  value?: Value;
+  onChange: (value: Value) => void;
+  disabled?: boolean;
 }
 
-export const MediaSection: React.FC<MediaSectionProps> = ({ formData, contentMedia, onAdd, onRemove, onChange, t }) => {
-  if (!formData.enabledAttributes?.includes('media')) return null;
+export const TextField: React.FC<FieldProps<string>> = ({ label, value, onChange, disabled }) => {
+  const id = useId();
+  return (
+    <div>
+      <label htmlFor={id} className="block text-sm font-medium text-neutral-700 mb-1">{label}</label>
+      <input id={id} type="text" className="input w-full px-3 py-2 border rounded-md" value={value || ''} onChange={event => onChange(event.target.value)} disabled={disabled} />
+    </div>
+  );
+};
 
+/** A list with one entry per line. */
+export const LinesField: React.FC<{ label: string; values?: string[]; onChange: (values: string[]) => void }> = ({ label, values = [], onChange }) => {
+  const { t } = useLanguage();
+  const id = useId();
+  return (
+    <div>
+      <label htmlFor={id} className="block text-sm font-medium text-neutral-700 mb-1">{label}</label>
+      <textarea
+        id={id}
+        aria-describedby={`${id}-hint`}
+        className="input w-full px-3 py-2 border rounded-md"
+        rows={3}
+        value={values.join('\n')}
+        onChange={event => onChange(event.target.value.split('\n'))}
+      />
+      <p id={`${id}-hint`} className="text-xs text-neutral-500">{t('onePerLine')}</p>
+    </div>
+  );
+};
+
+/* ── Media ───────────────────────────────────────────────────── */
+
+const MEDIA = {
+  images: { list: 'images', item: 'image', assetType: 'image' },
+  videos: { list: 'videos', item: 'videos', assetType: 'video' },
+  audio: { list: 'audio', item: 'audio', assetType: 'audio' },
+} as const;
+
+export const MediaSection: React.FC<{ editor: Editor }> = ({ editor }) => {
+  const { t } = useLanguage();
   return (
     <div className="mt-8 border-t pt-8">
       <h3 className="text-xl font-bold text-neutral-900 mb-4 flex items-center">
         <ImageIcon className="h-5 w-5 mr-2 text-primary-600" />
         {t('media')}
       </h3>
-
       <div className="space-y-6">
-        {/* Images */}
-        <div>
-          <div className="flex justify-between items-center mb-2">
-            <h4 className="text-sm font-semibold text-neutral-700 uppercase tracking-wider">{t('images')}</h4>
-            <button onClick={() => onAdd('images')} aria-label={`${t('images')}: ${t('add')}`} className="text-xs flex items-center text-primary-600 hover:text-primary-700">
-              <Plus className="h-3 w-3 mr-1" /> {t('add')}
-            </button>
+        {MEDIA_KINDS.map(kind => (
+          <div key={kind}>
+            <div className="flex justify-between items-center mb-2">
+              <h4 className="text-sm font-semibold text-neutral-700 uppercase tracking-wider">
+                {t(MEDIA[kind].list)}{kind === 'audio' && ` ${t('files')}`}
+              </h4>
+              <button onClick={() => editor.addMediaItem(kind)} aria-label={`${t(MEDIA[kind].list)}: ${t('add')}`} className="text-xs flex items-center text-primary-600 hover:text-primary-700">
+                <Plus className="h-3 w-3 mr-1" /> {t('add')}
+              </button>
+            </div>
+            <div className={kind === 'images' ? 'grid grid-cols-1 sm:grid-cols-2 gap-6' : 'space-y-6'}>
+              {editor.media[kind].map((row, index) => (
+                <MediaEntry
+                  key={index}
+                  kind={kind}
+                  number={index + 1}
+                  row={row}
+                  onChange={(field, value) => editor.handleMediaChange(kind, index, field, value)}
+                  onRemove={() => editor.removeMediaItem(kind, index)}
+                />
+              ))}
+            </div>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            {formData.media?.images?.map((url: string, idx: number) => {
-              const isFromContent = contentMedia.images.includes(url);
-              return (
-                <div key={idx} className={`relative group ${isFromContent ? 'opacity-75 grayscale-[0.5]' : ''}`}>
-                  <AssetSelector
-                    label={`${t('image')} ${idx + 1}${isFromContent ? ` (${t('fromContent')})` : ''}`}
-                    value={url}
-                    onChange={(newUrl) => !isFromContent && onChange('images', idx, '', newUrl)}
-                    assetType="image"
-                    disabled={isFromContent}
-                  />
-                  {!isFromContent && (
-                    <button
-                      onClick={() => onRemove('images', idx)} aria-label={`${t('image')} ${idx + 1}: ${t('delete')}`}
-                      className="absolute -top-1 -right-1 bg-red-100 text-red-600 rounded-full p-1 opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity shadow-sm border border-red-200 hover:bg-red-200"
-                    >
-                      <CloseIcon className="h-4 w-4" />
-                    </button>
-                  )}
-                  {isFromContent && (
-                    <div className="absolute top-0 right-0 p-1 bg-blue-100 text-blue-600 rounded-bl-lg text-[10px] font-bold">
-                      {t('description')}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
+        ))}
+      </div>
+    </div>
+  );
+};
 
-        {/* Videos */}
-        <div>
-          <div className="flex justify-between items-center mb-2">
-            <h4 className="text-sm font-semibold text-neutral-700 uppercase tracking-wider">{t('videos')}</h4>
-            <button onClick={() => onAdd('videos')} aria-label={`${t('videos')}: ${t('add')}`} className="text-xs flex items-center text-primary-600 hover:text-primary-700">
-              <Plus className="h-3 w-3 mr-1" /> {t('add')}
-            </button>
+/** Media from a text is changed in the text. Only its description belongs to the gallery. */
+const MediaEntry: React.FC<{
+  kind: MediaKind;
+  number: number;
+  row: MediaRow;
+  onChange: (field: 'url' | 'title' | 'description', value: string) => void;
+  onRemove: () => void;
+}> = ({ kind, number, row, onChange, onRemove }) => {
+  const { t } = useLanguage();
+  const isFromText = row.ownIndex === undefined;
+  const name = `${t(MEDIA[kind].item)} ${number}`;
+  return (
+    <div className={`relative group p-4 rounded-lg border border-neutral-200 ${isFromText ? 'bg-neutral-50' : 'bg-white'}`}>
+      {!isFromText && (
+        <button
+          onClick={onRemove}
+          aria-label={`${name}: ${t('delete')}`}
+          className="absolute top-2 right-2 z-10 text-red-600 opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity bg-white p-1 rounded-full border border-red-200 shadow-sm hover:bg-red-50"
+        >
+          <CloseIcon className="h-4 w-4" />
+        </button>
+      )}
+      <div className="space-y-4">
+        <AssetSelector
+          label={isFromText ? `${name} (${t('fromContent')})` : name}
+          value={row.url}
+          onChange={url => onChange('url', url)}
+          assetType={MEDIA[kind].assetType}
+          disabled={isFromText}
+        />
+        {kind !== 'images' && (
+          <div className="grid gap-3">
+            <input type="text" className="input text-sm px-3 py-2 border rounded bg-white" value={row.title} onChange={event => onChange('title', event.target.value)} placeholder={t('title')} aria-label={`${name}: ${t('title')}`} disabled={isFromText} />
+            <input type="text" className="input text-sm px-3 py-2 border rounded bg-white" value={row.description} onChange={event => onChange('description', event.target.value)} placeholder={t('description')} aria-label={`${name}: ${t('description')}`} />
           </div>
-          <div className="space-y-6">
-            {formData.media?.videos?.map((vid: MediaItem, idx: number) => {
-              const isFromContent = contentMedia.videos.some(v => v.url === vid.url);
-              return (
-                <div key={idx} className={`p-4 rounded-lg border relative group transition-colors ${isFromContent ? 'bg-neutral-50 border-neutral-200 opacity-80' : 'bg-white border-neutral-200 hover:border-primary-200'}`}>
-                  {!isFromContent && (
-                    <button onClick={() => onRemove('videos', idx)} aria-label={`${t('videos')} ${idx + 1}: ${t('delete')}`} className="absolute top-2 right-2 text-red-500 opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity bg-white p-1 rounded-full border border-red-100 shadow-sm">
-                      <CloseIcon className="h-4 w-4" />
-                    </button>
-                  )}
-                  {isFromContent && (
-                    <div className="absolute top-0 right-0 p-1 bg-blue-100 text-blue-600 rounded-bl-lg text-[10px] font-bold z-10">
-                      {t('description')}
-                    </div>
-                  )}
-                  <div className="space-y-4">
-                    <AssetSelector
-                      label={`${t('videos')} ${idx + 1}${isFromContent ? ` (${t('fromContent')})` : ''}`}
-                      value={vid.url}
-                      onChange={(url) => !isFromContent && onChange('videos', idx, 'url', url)}
-                      assetType="video"
-                      disabled={isFromContent}
-                    />
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                      <input type="text" className="input text-sm px-3 py-2 border rounded bg-white" value={vid.title} onChange={(e) => onChange('videos', idx, 'title', e.target.value)} placeholder={t('title')} disabled={isFromContent} />
-                      <input type="text" className="input text-sm px-3 py-2 border rounded bg-white col-span-full" value={vid.description} onChange={(e) => onChange('videos', idx, 'description', e.target.value)} placeholder={t('description')} />
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Audio */}
-        <div>
-          <div className="flex justify-between items-center mb-2">
-            <h4 className="text-sm font-semibold text-neutral-700 uppercase tracking-wider">{t('audio')} {t('files')}</h4>
-            <button onClick={() => onAdd('audio')} aria-label={`${t('audio')}: ${t('add')}`} className="text-xs flex items-center text-primary-600 hover:text-primary-700">
-              <Plus className="h-3 w-3 mr-1" /> {t('add')}
-            </button>
-          </div>
-          <div className="space-y-6">
-            {formData.media?.audio?.map((aud: MediaItem, idx: number) => {
-              const isFromContent = contentMedia.audio.some(a => a.url === aud.url);
-              return (
-                <div key={idx} className={`p-4 rounded-lg border relative group transition-colors ${isFromContent ? 'bg-neutral-50 border-neutral-200 opacity-80' : 'bg-white border-neutral-200 hover:border-primary-200'}`}>
-                  {!isFromContent && (
-                    <button onClick={() => onRemove('audio', idx)} aria-label={`${t('audio')} ${idx + 1}: ${t('delete')}`} className="absolute top-2 right-2 text-red-500 opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity bg-white p-1 rounded-full border border-red-100 shadow-sm">
-                      <CloseIcon className="h-4 w-4" />
-                    </button>
-                  )}
-                  {isFromContent && (
-                    <div className="absolute top-0 right-0 p-1 bg-blue-100 text-blue-600 rounded-bl-lg text-[10px] font-bold z-10">
-                      {t('description')}
-                    </div>
-                  )}
-                  <div className="space-y-4">
-                    <AssetSelector
-                      label={`${t('audio')} ${idx + 1}${isFromContent ? ` (${t('fromContent')})` : ''}`}
-                      value={aud.url}
-                      onChange={(url) => !isFromContent && onChange('audio', idx, 'url', url)}
-                      assetType="audio"
-                      disabled={isFromContent}
-                    />
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                      <input type="text" className="input text-sm px-3 py-2 border rounded bg-white" value={aud.title} onChange={(e) => onChange('audio', idx, 'title', e.target.value)} placeholder={t('title')} disabled={isFromContent} />
-                      <input type="text" className="input text-sm px-3 py-2 border rounded bg-white col-span-full" value={aud.description} onChange={(e) => onChange('audio', idx, 'description', e.target.value)} placeholder={t('description')} />
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
+        )}
       </div>
     </div>
   );
@@ -406,21 +326,12 @@ export const TranslatableTextField: React.FC<TranslatableFieldProps> = ({ label,
   );
 };
 
-interface TranslatableMarkdownFieldProps extends TranslatableFieldProps {
-  id: string;
-  editorKeySuffix: string;
-}
-
-export const TranslatableMarkdownField: React.FC<TranslatableMarkdownFieldProps> = ({ id, label, lang, value, german, onChange, editorKeySuffix }) => (
+export const TranslatableMarkdownField: React.FC<TranslatableFieldProps> = ({ label, lang, value, german, onChange }) => (
   <div>
     <label className="block text-sm font-medium text-neutral-700 mb-1">{label} ({lang})</label>
     <div className={showsGerman(lang, german) ? 'grid gap-4 xl:grid-cols-2' : undefined}>
       <div className="min-w-0">
-        <VisualEditor
-          key={`${id}-${lang}-${editorKeySuffix}`}
-          content={value}
-          onChange={onChange}
-        />
+        <VisualEditor content={value} onChange={onChange} />
       </div>
       {showsGerman(lang, german) && (
         <section lang="de" aria-label={`${label} (de)`} tabIndex={0} className="min-w-0 max-h-[32rem] overflow-y-auto rounded-md border border-neutral-200 bg-neutral-50 p-4">

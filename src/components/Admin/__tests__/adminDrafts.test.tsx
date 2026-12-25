@@ -18,9 +18,8 @@ vi.mock('../AdminDashboard', () => ({
   </>,
 }));
 vi.mock('../LabelSheet', () => ({ LabelSheet: () => <p>label sheet</p> }));
-vi.mock('../ExhibitionEditor', () => ({ ExhibitionEditor: () => null }));
-vi.mock('../ArtifactEditor', () => ({
-  ArtifactEditor: ({ onBack, onUnsavedChange }: { onBack: (saved?: boolean) => void; onUnsavedChange: (unsaved: boolean) => void }) => <>
+vi.mock('../ItemEditor', () => ({
+  ItemEditor: ({ onBack, onUnsavedChange }: { onBack: (saved?: boolean) => void; onUnsavedChange: (unsaved: boolean) => void }) => <>
     <input aria-label="draft" onChange={() => onUnsavedChange(true)} />
     <button onClick={() => onBack()}>back</button>
     <button onClick={() => onBack(true)}>saved</button>
