@@ -48,3 +48,11 @@ it('shows a failed upload without selecting anything, and recovers on retry', as
   expect(screen.queryByRole('alert')).toBeNull();
   expect(onSelect).toHaveBeenCalledExactlyOnceWith('retry');
 });
+
+it('takes the focus and closes with Escape', () => {
+  const onClose = vi.fn();
+  render(<AssetPicker isOpen onSelect={vi.fn()} onClose={onClose} />);
+  expect(screen.getByRole('dialog', { name: 'selectAsset' })).toHaveFocus();
+  fireEvent.keyDown(document.body, { key: 'Escape' });
+  expect(onClose).toHaveBeenCalledOnce();
+});

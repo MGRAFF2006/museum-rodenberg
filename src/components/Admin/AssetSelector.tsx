@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Image as ImageIcon, X, Upload, Check, FileAudio, FileVideo, File as FileIcon } from 'lucide-react';
 import { useLanguage } from '../../hooks/useLanguage';
 import { useAssets } from '../../hooks/useAssets';
+import { useDialog } from '../../hooks/useDialog';
 import { Asset } from '../../types';
 
 export type AssetType = 'image' | 'audio' | 'video' | 'all';
@@ -24,6 +25,7 @@ export const AssetPicker: React.FC<AssetPickerProps> = ({
   const { assets, isLoading, uploadAssets } = useAssets();
   const { t } = useLanguage();
   const [uploadError, setUploadError] = useState('');
+  const dialogRef = useDialog<HTMLDivElement>(isOpen, onClose);
 
   const filteredAssets = assets.filter(asset => {
     if (assetType === 'all') return true;
@@ -71,7 +73,7 @@ export const AssetPicker: React.FC<AssetPickerProps> = ({
 
   return (
     <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-      <div className="bg-white rounded-xl shadow-2xl w-full max-w-3xl max-h-[85vh] flex flex-col">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={t('selectAsset')} tabIndex={-1} className="outline-none bg-white rounded-xl shadow-2xl w-full max-w-3xl max-h-[85vh] flex flex-col">
         <div className="p-4 border-b flex justify-between items-center bg-neutral-50 rounded-t-xl">
           <h3 className="font-bold text-lg flex items-center">
             {assetType === 'image' && <ImageIcon className="h-5 w-5 mr-2 text-neutral-500" />}
@@ -88,7 +90,7 @@ export const AssetPicker: React.FC<AssetPickerProps> = ({
               <Upload className="h-4 w-4 mr-2" />
               {t('uploadNew')}
             </button>
-            <button onClick={onClose} className="p-1 hover:bg-neutral-200 rounded-full transition-colors">
+            <button onClick={onClose} aria-label={t('close')} className="p-1 hover:bg-neutral-200 rounded-full transition-colors">
               <X className="h-6 w-6" />
             </button>
           </div>
