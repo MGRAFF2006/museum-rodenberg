@@ -3,9 +3,11 @@ import { Settings, X, Type, Eye, RotateCcw, Volume2 } from 'lucide-react';
 import { useAccessibility, FontSize, FontFamily, ContrastMode } from '../hooks/useAccessibility';
 import { useTextToSpeech } from '../hooks/useTextToSpeech';
 import { useLanguage } from '../hooks/useLanguage';
+import { useDialog } from '../hooks/useDialog';
 
 export const AccessibilityPanel: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
+  const dialogRef = useDialog<HTMLDivElement>(isOpen, () => setIsOpen(false));
   const { settings, updateSettings, resetSettings: resetAccSettings } = useAccessibility();
   const { getVoicesForLanguage, settings: ttsSettings, updateSettings: updateTTSSettings, resetSettings: resetTTSSettings } = useTextToSpeech();
   const { currentLanguage, t } = useLanguage();
@@ -48,7 +50,7 @@ export const AccessibilityPanel: React.FC = () => {
       {/* Panel */}
       {isOpen && (
         <div className="fixed inset-0 z-50 bg-black bg-opacity-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl shadow-xl w-full max-w-md max-h-[90vh] overflow-y-auto scrollbar-thin">
+          <div ref={dialogRef} role="dialog" aria-modal="true" tabIndex={-1} aria-label={t('accessibility')} className="bg-white rounded-xl shadow-xl w-full max-w-md max-h-[90vh] overflow-y-auto scrollbar-thin outline-none">
             <div className="p-6">
               <div className="flex items-center justify-between mb-6">
                 <h2 className="text-heading-lg font-semibold text-neutral-900">{t('accessibility')}</h2>
@@ -75,6 +77,7 @@ export const AccessibilityPanel: React.FC = () => {
                       <button
                         key={option.value}
                         onClick={() => updateSettings({ fontSize: option.value })}
+                        aria-pressed={settings.fontSize === option.value}
                         className={`p-2 text-sm rounded-md border transition-colors ${
                           settings.fontSize === option.value
                             ? 'badge-primary'
@@ -100,6 +103,7 @@ export const AccessibilityPanel: React.FC = () => {
                       <button
                         key={option.value}
                         onClick={() => updateSettings({ fontFamily: option.value })}
+                        aria-pressed={settings.fontFamily === option.value}
                         className={`w-full p-3 text-sm rounded-md border transition-colors text-left ${
                           settings.fontFamily === option.value
                             ? 'badge-primary'
@@ -127,6 +131,7 @@ export const AccessibilityPanel: React.FC = () => {
                       <button
                         key={option.value}
                         onClick={() => updateSettings({ contrastMode: option.value })}
+                        aria-pressed={settings.contrastMode === option.value}
                         className={`w-full p-3 text-sm rounded-md border transition-colors text-left ${
                           settings.contrastMode === option.value
                             ? 'badge-primary'
@@ -149,6 +154,7 @@ export const AccessibilityPanel: React.FC = () => {
                       </label>
                     </div>
                     <select
+                      aria-label={t('voice')}
                       value={ttsSettings.selectedVoiceIndex}
                       onChange={(e) => updateTTSSettings({ selectedVoiceIndex: parseInt(e.target.value) })}
                       className="input-base text-sm"
@@ -175,6 +181,7 @@ export const AccessibilityPanel: React.FC = () => {
                     min="0.5"
                     max="2"
                     step="0.1"
+                    aria-label={t('speechRate')}
                     value={ttsSettings.rate}
                     onChange={(e) => updateTTSSettings({ rate: parseFloat(e.target.value) })}
                     className="w-full h-2 bg-neutral-200 rounded-full appearance-none cursor-pointer accent-primary-600"
@@ -199,6 +206,7 @@ export const AccessibilityPanel: React.FC = () => {
                     min="0.5"
                     max="2"
                     step="0.1"
+                    aria-label={t('pitch')}
                     value={ttsSettings.pitch}
                     onChange={(e) => updateTTSSettings({ pitch: parseFloat(e.target.value) })}
                     className="w-full h-2 bg-neutral-200 rounded-full appearance-none cursor-pointer accent-primary-600"

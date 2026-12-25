@@ -102,6 +102,8 @@ describe.each(['artifact', 'exhibition'] as const)('%s public detailed content',
     render(publicPage(`/${type}/${record.slug}/details`));
     expect(await screen.findByRole('heading', { name: 'Deutscher Titel' })).toBeVisible();
     expect(screen.getByText('Deutsche Details')).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Deutscher Titel' })).toHaveAttribute('lang', 'de');
+    expect(screen.getByText('translationNotAvailable')).toBeVisible();
   });
 
   it('allows details when enabledAttributes was never configured', async () => {
@@ -112,7 +114,7 @@ describe.each(['artifact', 'exhibition'] as const)('%s public detailed content',
 
   it.each(['disabled', 'empty'])('opens details without exposing an %s description', async (condition) => {
     if (condition === 'disabled') record.enabledAttributes = ['detailedContent'];
-    else record.translations[1].description = '';
+    else record.translations.forEach(translation => { translation.description = ''; });
     render(publicPage(`/${type}/${record.slug}`));
     const action = await screen.findByRole('button', { name: 'readMore' });
     expect(screen.queryByText('Description')).not.toBeInTheDocument();
@@ -142,14 +144,14 @@ describe.each(['artifact', 'exhibition'] as const)('%s public detailed content',
     expect(screen.queryByRole('button', { name: 'readMore' })).not.toBeInTheDocument();
     view.unmount();
     render(publicPage(`/${type}/${record.slug}/details`));
-    expect(await screen.findByText('Content not found')).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'contentNotFound' })).toBeVisible();
     expect(screen.queryByText('English details')).not.toBeInTheDocument();
   });
 
   it.each(['', '/details'])('reports a nonexistent slug on the %s route', async (suffix) => {
     response = null;
     render(publicPage(`/${type}/missing${suffix}`));
-    expect(await screen.findByText(suffix ? 'Content not found' : `${type === 'artifact' ? 'Artifact' : 'Exhibition'} not found`)).toBeVisible();
+    expect(await screen.findByRole('heading', { name: suffix ? 'contentNotFound' : `${type}NotFound` })).toBeVisible();
     expect(useQuery).toHaveBeenCalledWith(expect.anything(), { slug: 'missing' });
   });
 
@@ -157,7 +159,7 @@ describe.each(['artifact', 'exhibition'] as const)('%s public detailed content',
     response = undefined;
     const view = render(publicPage(`/${type}/${record.slug}${suffix}`));
     expect(await screen.findByRole('status')).toBeVisible();
-    expect(screen.queryByText(/not found/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/NotFound/)).not.toBeInTheDocument();
     response = record;
     view.rerender(publicPage(`/${type}/${record.slug}${suffix}`));
     expect(await screen.findByRole('heading', { name: 'English title' })).toBeVisible();

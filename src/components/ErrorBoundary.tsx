@@ -1,6 +1,17 @@
 import React, { Component, ReactNode } from 'react';
 import { AlertTriangle, Home, RefreshCw } from 'lucide-react';
 
+// The language provider may be what failed, so these texts cannot come from it.
+const TEXTS: Record<string, { title: string; description: string; retry: string; home: string }> = {
+  de: { title: 'Etwas ist schiefgelaufen', description: 'Es tut uns leid, aber es ist ein Fehler aufgetreten. Bitte versuchen Sie es erneut oder kehren Sie zur Startseite zurück.', retry: 'Erneut versuchen', home: 'Zur Startseite' },
+  en: { title: 'Something went wrong', description: 'We are sorry, an error occurred. Please try again or return to the home page.', retry: 'Try again', home: 'Home page' },
+  fr: { title: 'Une erreur est survenue', description: 'Nous sommes désolés, une erreur s’est produite. Veuillez réessayer ou revenir à la page d’accueil.', retry: 'Réessayer', home: 'Page d’accueil' },
+  es: { title: 'Algo salió mal', description: 'Lo sentimos, se ha producido un error. Inténtelo de nuevo o vuelva a la página de inicio.', retry: 'Reintentar', home: 'Página de inicio' },
+  it: { title: 'Qualcosa è andato storto', description: 'Siamo spiacenti, si è verificato un errore. Riprova o torna alla pagina iniziale.', retry: 'Riprova', home: 'Pagina iniziale' },
+  nl: { title: 'Er is iets misgegaan', description: 'Onze excuses, er is een fout opgetreden. Probeer het opnieuw of ga terug naar de startpagina.', retry: 'Opnieuw proberen', home: 'Startpagina' },
+  pl: { title: 'Coś poszło nie tak', description: 'Przepraszamy, wystąpił błąd. Spróbuj ponownie lub wróć do strony głównej.', retry: 'Spróbuj ponownie', home: 'Strona główna' },
+};
+
 interface Props {
   children: ReactNode;
   fallback?: ReactNode;
@@ -51,6 +62,7 @@ export class ErrorBoundary extends Component<Props, State> {
       if (this.props.fallback) {
         return this.props.fallback;
       }
+      const text = TEXTS[document.documentElement.lang] ?? TEXTS.de;
 
       return (
         <div className="min-h-screen bg-neutral-50 flex items-center justify-center p-4">
@@ -60,11 +72,11 @@ export class ErrorBoundary extends Component<Props, State> {
             </div>
             
             <h1 className="text-2xl font-bold text-neutral-900 text-center mb-2">
-              Etwas ist schiefgelaufen
+              {text.title}
             </h1>
             
             <p className="text-neutral-600 text-center mb-6">
-              Es tut uns leid, aber es ist ein Fehler aufgetreten. Bitte versuchen Sie es erneut oder kehren Sie zur Startseite zurück.
+              {text.description}
             </p>
 
             {import.meta.env.DEV && this.state.error && (
@@ -85,7 +97,7 @@ export class ErrorBoundary extends Component<Props, State> {
                 className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-primary-800 text-white rounded-lg hover:bg-primary-700 transition-colors"
               >
                 <RefreshCw className="h-5 w-5" />
-                Erneut versuchen
+                {text.retry}
               </button>
               
               <button
@@ -93,7 +105,7 @@ export class ErrorBoundary extends Component<Props, State> {
                 className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-neutral-200 text-neutral-800 rounded-lg hover:bg-neutral-300 transition-colors"
               >
                 <Home className="h-5 w-5" />
-                Zur Startseite
+                {text.home}
               </button>
             </div>
           </div>

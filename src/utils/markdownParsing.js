@@ -100,12 +100,30 @@ export function splitMarkdownSource(content) {
   return blocks;
 }
 
+const underlineTags = /<\/?u\s*>/i;
+const withoutUnderline = (html) => html.split(underlineTags).join('');
+
+/**
+ * Older editor versions saved underlining as raw HTML, which is shown literally.
+ * Keep the words and drop the tags; code samples are not HTML nodes and stay as they are.
+ */
+export function dropUnderlineTags() {
+  return function transform(node) {
+    if (node.type === 'html' && underlineTags.test(node.value)) {
+      node.type = 'text';
+      node.value = withoutUnderline(node.value);
+    }
+    for (const child of node.children ?? []) transform(child);
+  };
+}
+
 export function plainMarkdownText(content) {
   const { tree } = parse(content);
   const blockContainers = new Set(['root', 'blockquote', 'list', 'listItem']);
   function text(node) {
     if (node.type === 'code' || node.type === 'definition' || node.type === 'thematicBreak') return '';
     if (node.type === 'break') return '\n';
+    if (node.type === 'html') return withoutUnderline(node.value);
     return node.value ?? node.alt ?? (node.children ?? []).map(text).filter(Boolean).join(blockContainers.has(node.type) ? '\n\n' : '');
   }
   return text(tree).trim();

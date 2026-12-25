@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { X, Image as ImageIcon, Video, Music } from 'lucide-react';
 import { useLanguage } from '../hooks/useLanguage';
+import { useImageLabel } from '../hooks/useImageLabel';
+import { useDialog } from '../hooks/useDialog';
 import { AudioPlayer } from './AudioPlayer';
-import { availableMediaTab, mediaSelection, withSelectedMedia, type MediaSelection, type MediaTab } from '../utils/mediaGallery';
+import { availableMediaTab, openGallery, mediaSelection, withSelectedMedia, type MediaSelection, type MediaTab } from '../utils/mediaGallery';
 
 interface MediaItem {
   url: string;
@@ -28,11 +30,13 @@ export const MediaViewer: React.FC<MediaViewerProps> = ({
   initialItem
 }) => {
   const { t } = useLanguage();
+  const imageLabel = useImageLabel();
   const { images, videos, audio } = withSelectedMedia({ images: galleryImages, videos: galleryVideos, audio: galleryAudio }, initialItem);
+  const initialUrl = openGallery({ images, videos, audio }, initialItem).openedUrl;
   const initialTab: MediaTab = initialItem?.type === 'video' ? 'videos' : initialItem?.type === 'audio' ? 'audio' : 'images';
   const [preferredTab, setActiveTab] = useState<MediaTab>(initialTab);
   const activeTab = availableMediaTab(preferredTab, { images, videos, audio });
-  const [selectedUrl, setSelectedUrl] = useState(initialItem?.url);
+  const [selectedUrl, setSelectedUrl] = useState(initialUrl);
   const selectedImage = Math.max(0, images.indexOf(selectedUrl ?? ''));
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef<Map<string, HTMLDivElement>>(new Map());
@@ -40,12 +44,12 @@ export const MediaViewer: React.FC<MediaViewerProps> = ({
   useEffect(() => {
     if (isOpen) {
       setActiveTab(initialTab);
-      setSelectedUrl(initialItem?.url);
+      setSelectedUrl(initialUrl);
     }
-  }, [isOpen, initialTab, initialItem?.url]);
+  }, [isOpen, initialTab, initialUrl]);
 
   useEffect(() => {
-    const selection = mediaSelection(activeTab, initialItem?.url);
+    const selection = mediaSelection(activeTab, initialUrl);
     if (isOpen && selection) {
       let highlightTimeout: ReturnType<typeof setTimeout>;
       // Small delay to allow tab switching and rendering before scrolling
@@ -64,8 +68,9 @@ export const MediaViewer: React.FC<MediaViewerProps> = ({
         clearTimeout(highlightTimeout);
       };
     }
-  }, [isOpen, initialItem?.url, activeTab]);
+  }, [isOpen, initialUrl, activeTab]);
 
+  const dialogRef = useDialog<HTMLDivElement>(isOpen, onClose);
   if (!isOpen) return null;
 
   const hasImages = images.length > 0;
@@ -74,12 +79,13 @@ export const MediaViewer: React.FC<MediaViewerProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-black bg-opacity-75 flex items-center justify-center p-0 md:p-4">
-      <div className="bg-white md:rounded-xl shadow-2xl w-full h-full md:max-w-4xl md:w-full md:max-h-[90vh] md:h-auto overflow-hidden flex flex-col">
+      <div ref={dialogRef} role="dialog" aria-modal="true" tabIndex={-1} aria-label={t('media')} className="outline-none bg-white md:rounded-xl shadow-2xl w-full h-full md:max-w-4xl md:w-full md:max-h-[90vh] md:h-auto overflow-hidden flex flex-col">
         <div className="p-4 md:p-6 flex-shrink-0">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-lg md:text-xl font-bold text-neutral-900">{t('media')}</h2>
             <button
               onClick={onClose}
+              aria-label={t('close')}
               className="p-2 rounded-md text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100"
             >
               <X className="h-6 w-6" />
@@ -141,8 +147,8 @@ export const MediaViewer: React.FC<MediaViewerProps> = ({
                 <div className="bg-neutral-900 rounded-lg overflow-hidden flex items-center justify-center min-h-[300px] max-h-[60vh] relative group shadow-inner">
                   <img
                     src={images[selectedImage]}
-                    alt={`${t('images')} ${selectedImage + 1}`}
-                    className="max-w-full max-h-full object-contain"
+                    alt={imageLabel(images[selectedImage], selectedImage)}
+                    className="max-w-full max-h-[60vh] object-contain"
                   />
                 </div>
                 {images.length > 1 && (
@@ -151,13 +157,15 @@ export const MediaViewer: React.FC<MediaViewerProps> = ({
                       <button
                         key={index}
                         onClick={() => setSelectedUrl(image)}
+                        aria-label={imageLabel(image, index)}
+                        aria-pressed={selectedImage === index}
                         className={`flex-shrink-0 w-16 h-16 rounded-lg overflow-hidden border-2 transition-all ${
                           selectedImage === index ? 'border-primary-500 ring-2 ring-primary-200' : 'border-neutral-200 hover:border-neutral-300 hover:scale-105'
                         }`}
                       >
                         <img
                           src={image}
-                          alt={`Thumbnail ${index + 1}`}
+                          alt=""
                           className="w-full h-full object-cover"
                         />
                       </button>

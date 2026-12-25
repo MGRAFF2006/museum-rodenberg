@@ -3,6 +3,7 @@ import { Search, ArrowLeft } from 'lucide-react';
 import { ExhibitionCard } from './ExhibitionCard';
 import { ArtifactCard } from './ArtifactCard';
 import { useLanguage } from '../hooks/useLanguage';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 import { Exhibition, Artifact } from '../types';
 
@@ -25,6 +26,7 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
 }) => {
   const totalResults = exhibitions.length + artifacts.length;
   const { t } = useLanguage();
+  usePageTitle(`${t('search')}: ${query}`);
 
   return (
     <div className="bg-neutral-50 min-h-screen">
@@ -44,9 +46,9 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
             
             <div className="flex items-center text-primary-700 order-1 md:order-2">
               <Search className="h-5 w-5 mr-2" />
-              <span className="text-body font-semibold">
+              <h1 className="text-body font-sans font-semibold tracking-normal text-primary-700">
                 {totalResults} {totalResults !== 1 ? t('searchResultsPlural') : t('searchResults')} "{query}"
-              </span>
+              </h1>
             </div>
           </div>
         </div>

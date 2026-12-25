@@ -9,6 +9,16 @@ interface LanguageContextType {
   loading: boolean;
 }
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
+// Error pages must stay readable when no dictionary can be loaded.
+export const BUILT_IN_TEXTS: Record<string, string> = {
+  museumTitle: 'Museum der Stadt Rodenberg',
+  artifactNotFound: 'Exponat nicht gefunden',
+  exhibitionNotFound: 'Ausstellung nicht gefunden',
+  contentNotFound: 'Inhalt nicht gefunden',
+  mediaNotFound: 'Medien nicht gefunden',
+  backToExhibitions: 'Zurück zu den Ausstellungen',
+};
+
 function translationUrl(lang: string): string {
   const base = `/translations/${lang}.json`;
   return import.meta.env.DEV ? base + '?v=' + Date.now() : base;
@@ -85,8 +95,8 @@ export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }
     writePreference('museum-language', language);
   };
   const t = useCallback((key: string): string => {
-    return (dictionary.language === currentLanguage ? dictionary.values[key] : undefined) || fallbackTranslations[key] || key;
-  }, [dictionary, currentLanguage, fallbackTranslations]);
+    return (dictionary.language === currentLanguage ? dictionary.values[key] : undefined) || fallbackTranslations[key] || (fallbackLoading ? undefined : BUILT_IN_TEXTS[key]) || key;
+  }, [dictionary, currentLanguage, fallbackTranslations, fallbackLoading]);
   return <LanguageContext.Provider value={{ currentLanguage, changeLanguage, t, loading: currentLanguage === 'de' ? fallbackLoading : selectedLoading }}>
     {children}
   </LanguageContext.Provider>;
