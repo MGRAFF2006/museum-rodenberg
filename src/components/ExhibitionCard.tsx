@@ -47,29 +47,39 @@ export const ExhibitionCard: React.FC<ExhibitionCardProps> = ({
           <h3 className="text-heading font-semibold text-neutral-900 mb-1 line-clamp-2">
             {exhibition.title}
           </h3>
-          <p className="text-body-sm font-semibold text-accent-600">
-            {exhibition.subtitle}
-          </p>
+          {exhibition.subtitle && (
+            <p className="text-body-sm font-semibold text-accent-600">
+              {exhibition.subtitle}
+            </p>
+          )}
         </div>
         
-        <p className="text-body-sm text-neutral-600 line-clamp-3">
-          {stripMarkdown(exhibition.description)}
-        </p>
+        {exhibition.description && (
+          <p className="text-body-sm text-neutral-600 line-clamp-3">
+            {stripMarkdown(exhibition.description)}
+          </p>
+        )}
 
         {/* Meta Information */}
-        <div className="space-y-1.5 pt-3 border-t border-neutral-200">
-          <div className="metadata">
-            <Calendar className="metadata-icon" />
-            <span className="text-caption text-neutral-600">{exhibition.dateRange}</span>
-          </div>
-          <div className="metadata">
-            <MapPin className="metadata-icon" />
-            <span className="text-caption text-neutral-600">{exhibition.location}</span>
-          </div>
-          <div className="metadata">
-            <User className="metadata-icon" />
-            <span className="text-caption text-neutral-600">{exhibition.curator}</span>
-          </div>
+        <div className="space-y-1.5 pt-3 border-t border-neutral-200 empty:hidden">
+          {exhibition.dateRange && (
+            <div className="metadata">
+              <Calendar className="metadata-icon" />
+              <span className="text-caption text-neutral-600">{exhibition.dateRange}</span>
+            </div>
+          )}
+          {exhibition.location && (
+            <div className="metadata">
+              <MapPin className="metadata-icon" />
+              <span className="text-caption text-neutral-600">{exhibition.location}</span>
+            </div>
+          )}
+          {exhibition.curator && (
+            <div className="metadata">
+              <User className="metadata-icon" />
+              <span className="text-caption text-neutral-600">{exhibition.curator}</span>
+            </div>
+          )}
         </div>
 
         {/* Tags */}

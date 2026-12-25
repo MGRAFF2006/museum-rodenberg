@@ -78,9 +78,11 @@ export const MobileMenu: React.FC<MobileMenuProps> = ({
                     <div className="font-medium text-neutral-900 text-sm line-clamp-2">
                       {exhibition.title}
                     </div>
-                    <div className="text-xs text-neutral-600 mt-1">
-                      {exhibition.location}
-                    </div>
+                    {exhibition.location && (
+                      <div className="text-xs text-neutral-600 mt-1">
+                        {exhibition.location}
+                      </div>
+                    )}
                   </div>
                 </button>
               ))}

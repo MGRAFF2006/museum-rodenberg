@@ -27,3 +27,7 @@ it('has every text a curator can see in the fallback language', () => {
   const dictionary = read('de');
   expect(curator.filter(key => !dictionary[key]?.trim())).toEqual([]);
 });
+
+it.each(['de', 'en', 'fr', 'es', 'it', 'nl', 'pl'])('%s texts contain no escape characters', language => {
+  expect(Object.values(read(language)).filter(text => text.includes('\\'))).toEqual([]);
+});

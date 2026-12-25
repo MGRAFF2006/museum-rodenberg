@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  fieldLanguage,
   getTranslatedContent,
   splitMarkdown,
   joinBlocks,
@@ -7,6 +8,39 @@ import {
 } from '../translationUtils';
 
 describe('getTranslatedContent', () => {
+  it('falls back to German for each untranslated field and says which prose did', () => {
+    const result = getTranslatedContent({
+      translations: {
+        de: { title: 'Hammer', description: 'Aus Eisen', significance: 'Selten', period: '1800' },
+        en: { title: 'Hammer (en)', description: '  ', period: undefined },
+      },
+      detailedContent: { de: 'Ausführlich' },
+    }, 'en');
+    expect(result).toMatchObject({ title: 'Hammer (en)', description: 'Aus Eisen', significance: 'Selten', period: '1800' });
+    expect(result.fallbackFields).toEqual(['description', 'significance', 'detailedContent']);
+    expect(result.isTranslationMissing).toBe(true);
+    expect(fieldLanguage(result, 'title', 'en')).toBe('en');
+    expect(fieldLanguage(result, 'description', 'en')).toBe('de');
+  });
+
+  it('does not report a missing translation when only names and dates stay German', () => {
+    const result = getTranslatedContent({
+      translations: { de: { title: 'Bild', description: 'Text', period: '1800', artist: 'Coberg' }, en: { title: 'Picture', description: 'Text' } },
+    }, 'en');
+    expect(result).toMatchObject({ period: '1800', artist: 'Coberg', isTranslationMissing: false });
+  });
+
+  it('removes fields the curator switched off, but never title or image', () => {
+    const result = getTranslatedContent({
+      image: '/a.jpg', tags: ['x'], sponsor: 'Verein', enabledAttributes: ['sponsor'],
+      translations: { de: { title: 'Titel', description: 'Text', period: '1800' }, en: { title: 'Title' } },
+      detailedContent: { de: 'Lang' },
+    }, 'en');
+    expect(result).toMatchObject({ title: 'Title', image: '/a.jpg', sponsor: 'Verein', description: '' });
+    expect([result.tags, result.period, result.detailedContent]).toEqual([undefined, undefined, undefined]);
+    expect(result.isTranslationMissing).toBe(false);
+  });
+
   it('returns empty object for null input', () => {
     expect(getTranslatedContent(null, 'de')).toEqual({});
   });

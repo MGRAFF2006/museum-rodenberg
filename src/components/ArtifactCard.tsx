@@ -55,9 +55,11 @@ export const ArtifactCard: React.FC<ArtifactCardProps> = ({ artifact, onClick, f
         </h3>
 
         {/* Description */}
-        <p className="text-body-sm text-neutral-600 line-clamp-3">
-          {stripMarkdown(artifact.description)}
-        </p>
+        {artifact.description && (
+          <p className="text-body-sm text-neutral-600 line-clamp-3">
+            {stripMarkdown(artifact.description)}
+          </p>
+        )}
 
         {/* Meta Information */}
         {(artifact.dimensions || artifact.provenance) && (

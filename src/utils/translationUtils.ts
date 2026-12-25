@@ -13,6 +13,7 @@ interface ContentRecord {
   };
   detailedContent?: Record<string, string>;
   isTranslationMissing?: boolean;
+  fallbackFields?: string[];
   [key: string]: unknown;
 }
 
@@ -21,9 +22,18 @@ export type ContentBlock = {
   content: string;
 };
 
+// Fields a curator can hide from visitors. Title and image are always shown.
+const OPTIONAL_FIELDS = [
+  'subtitle', 'description', 'significance', 'period', 'artist', 'materials', 'dimensions', 'provenance',
+  'dateRange', 'location', 'curator', 'organizer', 'sponsor', 'tags', 'media', 'detailedContent',
+];
+// Names and dates often stay the same in every language, so only prose counts as untranslated.
+const PROSE_FIELDS = ['title', 'subtitle', 'description', 'significance'];
+
 /**
- * Merges translations into a content object based on the current language.
- * This is used for artifacts and exhibitions data which have their own translation sub-objects.
+ * Builds the content a visitor sees: fields the curator switched off are removed, and
+ * every field without a translation falls back to German on its own.
+ * `fallbackFields` names the prose that is shown in the fallback language.
  */
 export const getTranslatedContent = (
   content: ContentRecord | null | undefined,
@@ -33,22 +43,35 @@ export const getTranslatedContent = (
 ): ContentRecord => {
   if (!content) return content || {};
   
-  const translations = content.translations as Record<string, Translation> | undefined;
-  if (!translations) {
-    return resolveAllAssets({ ...content, isTranslationMissing: false }, resolveAsset);
+  const merged: ContentRecord = { ...content };
+  const translation = content.translations?.[language] ?? {};
+  const fallback = content.translations?.[fallbackLanguage] ?? {};
+  for (const field of new Set([...Object.keys(fallback), ...Object.keys(translation)])) {
+    merged[field] = translation[field]?.trim() ? translation[field] : fallback[field] ?? translation[field];
   }
 
-  const hasTranslation = !!translations[language];
-  const translation = translations[language] || translations[fallbackLanguage] || {};
-  
-  const merged = {
-    ...content,
-    ...translation,
-    isTranslationMissing: !hasTranslation && language !== fallbackLanguage,
-  };
+  const enabled = content.enabledAttributes as string[] | undefined;
+  for (const field of OPTIONAL_FIELDS) {
+    if (enabled && !enabled.includes(field) && field in merged) {
+      // Callers rely on the description being a string.
+      merged[field] = field === 'description' ? '' : undefined;
+    }
+  }
+
+  const fallbackFields = language === fallbackLanguage ? [] : PROSE_FIELDS
+    .filter(field => merged[field] && fallback[field]?.trim() && !translation[field]?.trim());
+  if (language !== fallbackLanguage && merged.detailedContent?.[fallbackLanguage] && !merged.detailedContent[language]) {
+    fallbackFields.push('detailedContent');
+  }
+  merged.fallbackFields = fallbackFields;
+  merged.isTranslationMissing = fallbackFields.length > 0;
 
   return resolveAllAssets(merged, resolveAsset);
 };
+
+/** The language a field from `getTranslatedContent` is actually written in. */
+export const fieldLanguage = (content: { fallbackFields?: string[] }, field: string, language: Language): Language =>
+  content.fallbackFields?.includes(field) ? 'de' : language;
 
 function resolveAllAssets(content: ContentRecord, resolveAsset?: (id: string) => { url: string; alt: string } | undefined): ContentRecord {
   if (!resolveAsset) return content;

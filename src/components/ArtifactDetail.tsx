@@ -11,6 +11,7 @@ import { Artifact, MediaItem, RequiredMedia } from '../types';
 import { MarkdownRenderer } from './MarkdownRenderer';
 import { TranslationWarning } from './TranslationWarning';
 import { stripMarkdown } from '../utils/markdownUtils';
+import { fieldLanguage } from '../utils/translationUtils';
 import { getMediaGallery, type MediaSelection } from '../utils/mediaGallery';
 
 interface ArtifactDetailProps {
@@ -36,22 +37,19 @@ export const ArtifactDetail: React.FC<ArtifactDetailProps> = ({
   const [isDetailedContentOpen, setIsDetailedContentOpen] = useState(false);
   const isMobile = useIsMobile();
 
-  const isEnabled = (attr: string) => {
-    if (!artifact.enabledAttributes) return true; // Default to true if not set
-    return artifact.enabledAttributes.includes(attr);
-  };
+  const languageOf = (field: string) => fieldLanguage(artifact, field, currentLanguage);
 
   const gallery = getMediaGallery(
-    isEnabled('media') ? artifact.media : undefined,
-    isEnabled('description') ? artifact.description : undefined,
-    isEnabled('significance') ? artifact.significance : undefined,
-    isEnabled('detailedContent') ? artifact.detailedContent?.[currentLanguage] || artifact.detailedContent?.de : undefined
+    artifact.media,
+    artifact.description,
+    artifact.significance,
+    artifact.detailedContent?.[currentLanguage] || artifact.detailedContent?.de
   );
   const hasMedia = gallery.images.length > 0 || gallery.videos.length > 0 || gallery.audio.length > 0;
 
-  const hasDescription = isEnabled('description') && artifact.description;
+  const hasDescription = !!artifact.description;
   const detailedContent = artifact.detailedContent?.[currentLanguage] || artifact.detailedContent?.de;
-  const hasDetailedContent = isEnabled('detailedContent') && detailedContent;
+  const hasDetailedContent = !!detailedContent;
 
   const handleMediaClick = (type: 'image' | 'video' | 'audio', url: string) => {
     if (isMobile && onMediaViewerClick) {
@@ -96,10 +94,10 @@ export const ArtifactDetail: React.FC<ArtifactDetailProps> = ({
           <div className="container-max max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-6 md:pb-8 pt-16 md:pt-24 w-full">
             <div className="flex flex-col md:flex-row items-start md:items-end justify-between gap-4">
               <div className="flex-1">
-                <h1 className="text-heading-xl md:text-display font-serif font-bold text-white mb-2 md:mb-3">
+                <h1 lang={languageOf('title')} className="text-heading-xl md:text-display font-serif font-bold text-white mb-2 md:mb-3">
                   {artifact.title}
                 </h1>
-                {isEnabled('period') && artifact.period && (
+                {artifact.period && (
                   <div className="flex items-center gap-2">
                     <Calendar className="h-5 w-5 text-accent-300" />
                     <p className="text-heading-sm font-semibold text-accent-300">
@@ -108,10 +106,10 @@ export const ArtifactDetail: React.FC<ArtifactDetailProps> = ({
                   </div>
                 )}
               </div>
-              {isEnabled('description') && artifact.description && (
+              {artifact.description && (
                 <TextToSpeechButton
                   text={stripMarkdown(artifact.description)}
-                  language={currentLanguage}
+                  language={languageOf('description')}
                   size="lg"
                   className="bg-white/20 backdrop-blur text-white hover:bg-white/30"
                 />
@@ -142,11 +140,11 @@ export const ArtifactDetail: React.FC<ArtifactDetailProps> = ({
                       </h2>
                       <TextToSpeechButton
                         text={stripMarkdown(artifact.description)}
-                        language={currentLanguage}
+                        language={languageOf('description')}
                         size="md"
                       />
                     </div>
-                    <div className="mb-4">
+                    <div className="mb-4" lang={languageOf('description')}>
                       <MarkdownRenderer content={artifact.description} onMediaClick={handleMediaClick} />
                     </div>
                   </>
@@ -170,7 +168,7 @@ export const ArtifactDetail: React.FC<ArtifactDetailProps> = ({
             )}
 
             {/* Significance Card */}
-            {isEnabled('significance') && artifact.significance && (
+            {artifact.significance && (
               <section className="card-lg p-5 md:p-6">
                 <div className="flex items-start justify-between gap-4 mb-4 pb-4 border-b border-neutral-200">
                   <div className="flex items-start gap-3">
@@ -181,11 +179,11 @@ export const ArtifactDetail: React.FC<ArtifactDetailProps> = ({
                   </div>
                   <TextToSpeechButton
                     text={stripMarkdown(artifact.significance)}
-                    language={currentLanguage}
+                    language={languageOf('significance')}
                     size="md"
                   />
                 </div>
-                <div className="mt-4">
+                <div className="mt-4" lang={languageOf('significance')}>
                   <MarkdownRenderer content={artifact.significance} onMediaClick={handleMediaClick} />
                 </div>
               </section>
@@ -276,11 +274,11 @@ export const ArtifactDetail: React.FC<ArtifactDetailProps> = ({
 
           {/* Sidebar */}
           {(
-            (isEnabled('artist') && (artifact.artist || artifact.translations?.[currentLanguage]?.artist)) ||
-            (isEnabled('materials') && artifact.materials?.length) || 
-            (isEnabled('dimensions') && artifact.dimensions) || 
-            (isEnabled('provenance') && artifact.provenance) || 
-            (isEnabled('tags') && artifact.tags?.length)
+            artifact.artist ||
+            artifact.materials?.length || 
+            artifact.dimensions || 
+            artifact.provenance || 
+            artifact.tags?.length
           ) ? (
             <div className="lg:col-span-1">
               {/* Details Card */}
@@ -291,7 +289,7 @@ export const ArtifactDetail: React.FC<ArtifactDetailProps> = ({
                 
                 <div className="space-y-4 break-words">
                   {/* Artist */}
-                  {isEnabled('artist') && (artifact.artist || artifact.translations?.[currentLanguage]?.artist) && (
+                  {artifact.artist && (
                     <div>
                       <div className="metadata mb-3">
                         <User className="metadata-icon" />
@@ -300,13 +298,13 @@ export const ArtifactDetail: React.FC<ArtifactDetailProps> = ({
                         </p>
                       </div>
                       <p className="text-body-sm text-neutral-600 ml-6 break-words">
-                        {(artifact.translations?.[currentLanguage]?.artist as string) || (artifact.artist as string)}
+                        {artifact.artist}
                       </p>
                     </div>
                   )}
 
                   {/* Materials */}
-                  {isEnabled('materials') && artifact.materials && artifact.materials.length > 0 && (
+                  {artifact.materials && artifact.materials.length > 0 && (
                     <div>
                       <div className="metadata mb-3">
                         <Palette className="metadata-icon" />
@@ -321,7 +319,7 @@ export const ArtifactDetail: React.FC<ArtifactDetailProps> = ({
                   )}
                   
                   {/* Dimensions */}
-                  {isEnabled('dimensions') && artifact.dimensions && (
+                  {artifact.dimensions && (
                     <div>
                       <div className="metadata mb-3">
                         <Ruler className="metadata-icon" />
@@ -336,7 +334,7 @@ export const ArtifactDetail: React.FC<ArtifactDetailProps> = ({
                   )}
                   
                   {/* Provenance */}
-                  {isEnabled('provenance') && artifact.provenance && (
+                  {artifact.provenance && (
                     <div>
                       <div className="metadata mb-3">
                         <MapPin className="metadata-icon" />
@@ -351,7 +349,7 @@ export const ArtifactDetail: React.FC<ArtifactDetailProps> = ({
                   )}
 
                   {/* Tags */}
-                  {isEnabled('tags') && artifact.tags && artifact.tags.length > 0 && (
+                  {artifact.tags && artifact.tags.length > 0 && (
                     <div className="pt-6 border-t border-neutral-200">
                       <h4 className="text-caption font-semibold text-neutral-900 mb-3">
                         {t('themes')}
@@ -394,6 +392,7 @@ export const ArtifactDetail: React.FC<ArtifactDetailProps> = ({
           onClose={() => setIsDetailedContentOpen(false)}
           title={artifact.title}
           content={detailedContent || ''}
+          language={languageOf('detailedContent')}
           media={artifact.media as RequiredMedia}
         />
       )}

@@ -7,7 +7,7 @@ import { NotFound } from './components/NotFound';
 import { useQuery } from 'convex/react';
 import { api } from '../convex/_generated/api';
 import { convexArtifactToRaw, convexExhibitionToRaw } from './utils/convexConverters';
-import { getTranslatedContent } from './utils/translationUtils';
+import { fieldLanguage, getTranslatedContent } from './utils/translationUtils';
 
 // Lazy-loaded detail pages (pulls in markdown-vendor chunk only when needed)
 const ExhibitionDetail = lazy(() => import('./components/ExhibitionDetail').then(m => ({ default: m.ExhibitionDetail })));
@@ -295,7 +295,7 @@ function DetailedContentRoute({ type, navigate }: DetailedContentRouteProps) {
   if (!id) return <NotFound messageKey="contentNotFound" />;
   if (item === undefined) return <LazyFallback />;
   const content = item?.detailedContent?.[currentLanguage] || item?.detailedContent?.de;
-  if (!item || !content || (item.enabledAttributes && !item.enabledAttributes.includes('detailedContent'))) {
+  if (!item || !content) {
     return <NotFound messageKey="contentNotFound" />;
   }
   
@@ -303,6 +303,7 @@ function DetailedContentRoute({ type, navigate }: DetailedContentRouteProps) {
     <DetailedContentPage
       title={item.title}
       content={content}
+      language={fieldLanguage(item, 'detailedContent', currentLanguage)}
       onBack={() => navigate(`/${type}/${id}`)}
       onMediaClick={(mediaType, url) => {
         navigate(`/${type}/${id}/media${mediaViewerSearch({ type: mediaType, url })}`);
@@ -336,12 +337,11 @@ function MediaViewerRoute({ type, navigate }: MediaViewerRouteProps) {
   if (!id) return <NotFound messageKey="mediaNotFound" />;
   if (item === undefined) return <LazyFallback />;
   if (!item) return <NotFound messageKey="mediaNotFound" />;
-  const isEnabled = (attribute: string) => !item.enabledAttributes || item.enabledAttributes.includes(attribute);
   const gallery = getMediaGallery(
-    isEnabled('media') ? item.media : undefined,
-    isEnabled('description') ? item.description : undefined,
-    isEnabled('significance') ? item.significance as string | undefined : undefined,
-    isEnabled('detailedContent') ? item.detailedContent?.[currentLanguage] || item.detailedContent?.de : undefined
+    item.media,
+    item.description,
+    item.significance as string | undefined,
+    item.detailedContent?.[currentLanguage] || item.detailedContent?.de
   );
   
   return (

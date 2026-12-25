@@ -114,6 +114,7 @@
   "mediaNotFound": "Medios no encontrados",
   "artistCreator": "Artista/Creador",
   "organizer": "Organizador",
+  "sponsor": "Patrocinador",
   "normal": "Normal",
   "ttsError": "Error en la lectura en voz alta",
   "ttsNoVoices": "No hay voces disponibles en este dispositivo",

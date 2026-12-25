@@ -112,7 +112,7 @@ describe.each(['artifact', 'exhibition'] as const)('%s public detailed content',
 
   it.each(['disabled', 'empty'])('opens details without exposing an %s description', async (condition) => {
     if (condition === 'disabled') record.enabledAttributes = ['detailedContent'];
-    else record.translations[1].description = '';
+    else record.translations.forEach(translation => { translation.description = ''; });
     render(publicPage(`/${type}/${record.slug}`));
     const action = await screen.findByRole('button', { name: 'readMore' });
     expect(screen.queryByText('Description')).not.toBeInTheDocument();

@@ -1,13 +1,28 @@
-import React from 'react';
+import React, { createContext, useContext } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { AudioPlayer } from './AudioPlayer';
 import { getMediaType } from '../utils/markdownUtils';
+import { dropUnderlineTags } from '../utils/markdownParsing.js';
 import { markdownMediaBlocks, mediaUrlTransform, URL_LABEL_PROPERTY } from '../utils/markdownMediaBlocks';
 
 interface MarkdownRendererProps {
   content: string;
   onMediaClick?: (type: 'image' | 'video' | 'audio', url: string, title?: string) => void;
+}
+
+const InsideLink = createContext(false);
+
+/** A picture that opens the viewer, unless it is the label of a link. */
+function MarkdownImage({ src, alt, onOpen }: { src: string; alt?: string; onOpen?: () => void }) {
+  const insideLink = useContext(InsideLink);
+  const className = 'block w-full max-w-2xl mx-auto rounded-lg shadow-md hover:shadow-lg transition-shadow';
+  if (!onOpen || insideLink) return <img src={src} alt={alt} loading="lazy" className={className} />;
+  return (
+    <button type="button" onClick={onOpen} aria-label={alt ? undefined : src.split('/').pop()} className={`${className} focus-ring-sm`}>
+      <img src={src} alt={alt} loading="lazy" className="w-full rounded-lg m-0" />
+    </button>
+  );
 }
 
 export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ 
@@ -17,7 +32,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
   return (
     <div className="prose prose-lg max-w-none">
       <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
+        remarkPlugins={[remarkGfm, dropUnderlineTags]}
         rehypePlugins={[markdownMediaBlocks]}
         urlTransform={mediaUrlTransform}
         components={{
@@ -51,7 +66,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
             const wrap = node?.properties?.[URL_LABEL_PROPERTY] ? ' overflow-wrap-anywhere' : '';
             return (
               <a href={href} target="_blank" rel="noopener noreferrer" className={`text-primary-600 hover:text-primary-700 underline${wrap}`}>
-                {children}
+                <InsideLink.Provider value={true}>{children}</InsideLink.Provider>
               </a>
             );
           },
@@ -125,13 +140,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
 
             return (
               <div className="my-6">
-                <img
-                  src={src}
-                  alt={alt}
-                  loading="lazy"
-                  className="w-full max-w-2xl mx-auto rounded-lg shadow-md hover:shadow-lg transition-shadow cursor-pointer"
-                  onClick={() => onMediaClick?.('image', src || '', alt)}
-                />
+                <MarkdownImage src={url} alt={alt} onOpen={onMediaClick && (() => onMediaClick('image', url, alt))} />
                 {alt && (
                   <p className="text-xs md:text-sm text-neutral-600 text-center mt-2 italic">
                     {alt}

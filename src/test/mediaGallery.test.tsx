@@ -144,7 +144,7 @@ describe.each(['artifact', 'exhibition'] as const)('%s media routes', (type) => 
 });
 
 it('opens Markdown-only media inside desktop detailed content', () => {
-  render(<DetailedContentModal isOpen onClose={() => {}} title="Details" content="![Detail image](/detail-only.jpg)" />);
+  render(<DetailedContentModal language="de" isOpen onClose={() => {}} title="Details" content="![Detail image](/detail-only.jpg)" />);
   fireEvent.click(screen.getByAltText('Detail image'));
   expect(screen.getByAltText('image 1')).toHaveAttribute('src', '/detail-only.jpg');
 });
@@ -167,7 +167,7 @@ it('excludes hidden attribute media from the route gallery', async () => {
   expect(screen.queryByRole('button', { name: 'image 3' })).not.toBeInTheDocument();
 });
 it('shows all article images in the desktop detailed gallery before selecting an individual embed', () => {
-  render(<DetailedContentModal isOpen onClose={() => {}} title="Details" content="![First](/first.jpg) ![Second](/second.jpg)" />);
+  render(<DetailedContentModal language="de" isOpen onClose={() => {}} title="Details" content="![First](/first.jpg) ![Second](/second.jpg)" />);
   fireEvent.click(screen.getAllByRole('button', { name: 'media' })[0]);
   expect(screen.getByRole('button', { name: 'image 2' }).querySelector('img')).toHaveAttribute('src', '/second.jpg');
 });

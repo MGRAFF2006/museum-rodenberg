@@ -3,7 +3,7 @@ import { X, BookOpen, Play } from 'lucide-react';
 import { MarkdownRenderer } from './MarkdownRenderer';
 import { MediaViewer } from './MediaViewer';
 import { TextToSpeechButton } from './TextToSpeechButton';
-import { useLanguage } from '../hooks/useLanguage';
+import { useLanguage, type Language } from '../hooks/useLanguage';
 import { useDialog } from '../hooks/useDialog';
 import { stripMarkdown } from '../utils/markdownUtils';
 import { getMediaGallery } from '../utils/mediaGallery';
@@ -13,6 +13,8 @@ interface DetailedContentModalProps {
   onClose: () => void;
   title: string;
   content: string;
+  /** Language the content is written in; may differ from the interface. */
+  language: Language;
   media?: {
     images: string[];
     videos: Array<{ url: string; title: string; description: string }>;
@@ -25,9 +27,10 @@ export const DetailedContentModal: React.FC<DetailedContentModalProps> = ({
   onClose,
   title,
   content,
+  language,
   media,
 }) => {
-  const { currentLanguage, t } = useLanguage();
+  const { t } = useLanguage();
   const [isMediaViewerOpen, setIsMediaViewerOpen] = useState(false);
   const [mediaViewerInitialItem, setMediaViewerInitialItem] = useState<{type: 'image' | 'video' | 'audio', url: string} | undefined>();
 
@@ -55,7 +58,7 @@ export const DetailedContentModal: React.FC<DetailedContentModalProps> = ({
             <div className="flex items-center space-x-2">
               <TextToSpeechButton
                 text={stripMarkdown(content)}
-                language={currentLanguage}
+                language={language}
               />
               {hasMedia && (
                 <button
@@ -88,7 +91,7 @@ export const DetailedContentModal: React.FC<DetailedContentModalProps> = ({
 
         {/* Content */}
         <div className="flex-1 overflow-y-auto">
-          <div className="p-4 md:p-6">
+          <div className="p-4 md:p-6" lang={language}>
             <MarkdownRenderer 
               content={content} 
               onMediaClick={handleMediaClick}

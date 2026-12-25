@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Calendar, MapPin, User, Tag as TagIcon, Play, BookOpen, Sparkles, Building2 } from 'lucide-react';
+import { ArrowLeft, Calendar, MapPin, User, Tag as TagIcon, Play, BookOpen, Sparkles, Building2, HeartHandshake } from 'lucide-react';
 import { ArtifactCard } from './ArtifactCard';
 import { MediaViewer } from './MediaViewer';
 import { DetailedContentModal } from './DetailedContentModal';
@@ -13,6 +13,7 @@ import { Exhibition, Artifact, MediaItem, RequiredMedia } from '../types';
 import { MarkdownRenderer } from './MarkdownRenderer';
 import { TranslationWarning } from './TranslationWarning';
 import { stripMarkdown } from '../utils/markdownUtils';
+import { fieldLanguage } from '../utils/translationUtils';
 import { getMediaGallery, type MediaSelection } from '../utils/mediaGallery';
 
 interface ExhibitionDetailProps {
@@ -40,10 +41,7 @@ export const ExhibitionDetail: React.FC<ExhibitionDetailProps> = ({
   const [isDetailedContentOpen, setIsDetailedContentOpen] = useState(false);
   const isMobile = useIsMobile();
 
-  const isEnabled = (attr: string) => {
-    if (!exhibition.enabledAttributes) return true; // Default to true if not set
-    return exhibition.enabledAttributes.includes(attr);
-  };
+  const languageOf = (field: string) => fieldLanguage(exhibition, field, currentLanguage);
 
   const handleMediaClick = (type: 'image' | 'video' | 'audio', url: string) => {
     if (isMobile && onMediaViewerClick) {
@@ -60,15 +58,15 @@ export const ExhibitionDetail: React.FC<ExhibitionDetailProps> = ({
   };
 
   const gallery = getMediaGallery(
-    isEnabled('media') ? exhibition.media : undefined,
-    isEnabled('description') ? exhibition.description : undefined,
-    isEnabled('detailedContent') ? exhibition.detailedContent?.[currentLanguage] || exhibition.detailedContent?.de : undefined
+    exhibition.media,
+    exhibition.description,
+    exhibition.detailedContent?.[currentLanguage] || exhibition.detailedContent?.de
   );
   const hasMedia = gallery.images.length > 0 || gallery.videos.length > 0 || gallery.audio.length > 0;
 
-  const hasDescription = isEnabled('description') && exhibition.description;
+  const hasDescription = !!exhibition.description;
   const detailedContent = exhibition.detailedContent?.[currentLanguage] || exhibition.detailedContent?.de;
-  const hasDetailedContent = isEnabled('detailedContent') && detailedContent;
+  const hasDetailedContent = !!detailedContent;
 
 
   return (
@@ -98,11 +96,11 @@ export const ExhibitionDetail: React.FC<ExhibitionDetailProps> = ({
         />
         <div className="absolute inset-0 bg-black bg-opacity-50 flex items-end">
           <div className="container-max max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-6 md:pb-8 pt-16 md:pt-24 w-full">
-            <h1 className="text-heading-xl md:text-display font-serif font-bold text-white mb-2 md:mb-3">
+            <h1 lang={languageOf('title')} className="text-heading-xl md:text-display font-serif font-bold text-white mb-2 md:mb-3">
               {exhibition.title}
             </h1>
-            {isEnabled('subtitle') && exhibition.subtitle && (
-              <p className="text-body-lg text-primary-100 mb-2 md:mb-4">
+            {exhibition.subtitle && (
+              <p lang={languageOf('subtitle')} className="text-body-lg text-primary-100 mb-2 md:mb-4">
                 {exhibition.subtitle}
               </p>
             )}
@@ -131,11 +129,11 @@ export const ExhibitionDetail: React.FC<ExhibitionDetailProps> = ({
                       </h2>
                       <TextToSpeechButton
                         text={stripMarkdown(exhibition.description)}
-                        language={currentLanguage}
+                        language={languageOf('description')}
                         size="md"
                       />
                     </div>
-                    <div className="mb-4">
+                    <div className="mb-4" lang={languageOf('description')}>
                       <MarkdownRenderer content={exhibition.description} onMediaClick={handleMediaClick} />
                     </div>
                   </>
@@ -264,11 +262,12 @@ export const ExhibitionDetail: React.FC<ExhibitionDetailProps> = ({
 
       {/* Sidebar */}
       {(
-        (isEnabled('dateRange') && exhibition.dateRange) || 
-        (isEnabled('location') && exhibition.location) || 
-        (isEnabled('curator') && exhibition.curator) || 
-        (isEnabled('organizer') && exhibition.organizer) ||
-        (isEnabled('tags') && exhibition.tags?.length)
+        exhibition.dateRange || 
+        exhibition.location || 
+        exhibition.curator || 
+        exhibition.organizer ||
+        exhibition.sponsor ||
+        exhibition.tags?.length
       ) ? (
         <div className="lg:col-span-1">
           <div className="card-lg p-5 md:p-6 sticky top-24">
@@ -278,7 +277,7 @@ export const ExhibitionDetail: React.FC<ExhibitionDetailProps> = ({
             
             <div className="space-y-4 break-words">
               {/* Date Range */}
-              {isEnabled('dateRange') && exhibition.dateRange && (
+              {exhibition.dateRange && (
                 <div>
                   <div className="metadata mb-3">
                     <Calendar className="metadata-icon" />
@@ -293,7 +292,7 @@ export const ExhibitionDetail: React.FC<ExhibitionDetailProps> = ({
               )}
               
               {/* Location */}
-              {isEnabled('location') && exhibition.location && (
+              {exhibition.location && (
                 <div>
                   <div className="metadata mb-3">
                     <MapPin className="metadata-icon" />
@@ -308,7 +307,7 @@ export const ExhibitionDetail: React.FC<ExhibitionDetailProps> = ({
               )}
               
               {/* Curator */}
-              {isEnabled('curator') && exhibition.curator && (
+              {exhibition.curator && (
                 <div>
                   <div className="metadata mb-3">
                     <User className="metadata-icon" />
@@ -323,7 +322,7 @@ export const ExhibitionDetail: React.FC<ExhibitionDetailProps> = ({
               )}
 
               {/* Organizer */}
-              {isEnabled('organizer') && (exhibition.organizer || (exhibition.translations?.[currentLanguage]?.organizer)) && (
+              {exhibition.organizer && (
                 <div>
                   <div className="metadata mb-3">
                     <Building2 className="metadata-icon" />
@@ -332,13 +331,28 @@ export const ExhibitionDetail: React.FC<ExhibitionDetailProps> = ({
                     </p>
                   </div>
                   <p className="text-body-sm text-neutral-600 ml-6 break-words">
-                    {(exhibition.translations?.[currentLanguage]?.organizer as string) || (exhibition.organizer as string)}
+                    {exhibition.organizer}
+                  </p>
+                </div>
+              )}
+
+              {/* Sponsor */}
+              {exhibition.sponsor && (
+                <div>
+                  <div className="metadata mb-3">
+                    <HeartHandshake className="metadata-icon" />
+                    <p className="text-caption font-semibold text-neutral-900">
+                      {t('sponsor')}
+                    </p>
+                  </div>
+                  <p className="text-body-sm text-neutral-600 ml-6 break-words">
+                    {exhibition.sponsor}
                   </p>
                 </div>
               )}
 
               {/* Tags */}
-              {isEnabled('tags') && exhibition.tags && exhibition.tags.length > 0 && (
+              {exhibition.tags && exhibition.tags.length > 0 && (
                 <div className="pt-6 border-t border-neutral-200">
                   <h4 className="text-caption font-semibold text-neutral-900 mb-3">
                     {t('themes')}
@@ -381,6 +395,7 @@ export const ExhibitionDetail: React.FC<ExhibitionDetailProps> = ({
           onClose={() => setIsDetailedContentOpen(false)}
           title={exhibition.title}
           content={detailedContent || ''}
+          language={languageOf('detailedContent')}
           media={exhibition.media as RequiredMedia}
         />
       )}
