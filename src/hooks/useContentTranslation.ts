@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react';
 import { Language } from '../types';
-import { translateField, splitMarkdown, getHash } from '../utils/translationUtils';
+import { translateField, splitMarkdown, getHash, translationHashKey } from '../utils/translationUtils';
 
 interface TranslationField {
   key: string;
@@ -33,10 +33,7 @@ export const useContentTranslation = () => {
           // Check if we already have this translation and the hash matches
           const existingValue = currentTranslations[lang]?.[field.key];
           
-          const hashKey = field.key.endsWith('detailed') 
-            ? field.key.replace('detailed', 'detailedContent') 
-            : field.key;
-          const isUpToDate = (existingValue && existingValue.trim() !== "") && existingHashes[hashKey] === hash;
+          const isUpToDate = (existingValue && existingValue.trim() !== "") && existingHashes[translationHashKey(lang, field.key)] === hash;
 
           if (!isUpToDate) {
             if (field.isMarkdown) {
@@ -58,13 +55,10 @@ export const useContentTranslation = () => {
       for (const lang of targetLangs) {
         for (const field of fields) {
           const hash = await getHash(field.text);
-          const hashKey = field.key.endsWith('detailed') 
-            ? field.key.replace('detailed', 'detailedContent') 
-            : field.key;
           
           const existingValue = currentTranslations[lang]?.[field.key];
           
-          const isUpToDate = (existingValue && existingValue.trim() !== "") && existingHashes[hashKey] === hash;
+          const isUpToDate = (existingValue && existingValue.trim() !== "") && existingHashes[translationHashKey(lang, field.key)] === hash;
 
           if (isUpToDate) {
             // Even if up to date, notify with the existing value to ensure the caller has the full set of current data

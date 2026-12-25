@@ -6,6 +6,7 @@ import { Language, MediaItem, EntityRecord } from '../types';
 import { artifactSaveArgs, exhibitionSaveArgs, LANGUAGES, type TranslatableField } from '../utils/contentRecord';
 import { extractMediaFromMarkdown } from '../utils/markdownUtils';
 import { useContentTranslation } from './useContentTranslation';
+import { translationHashKey } from '../utils/translationUtils';
 import { useAssetValidation } from './useAssetValidation';
 import { useLanguage } from './useLanguage';
 import { useContentData } from './useContentData';
@@ -292,9 +293,8 @@ export function useEditorForm(config: EditorConfig) {
   const handleTranslationUpdate = useCallback((lang: Language, fieldKey: string, type: 'translation' | 'detailed', value: string, hash: string) => {
     setIsDirty(true);
     setFormData(prev => {
-      const newHashes = { ...(prev._hashes || {}) };
+      const newHashes = { ...prev._hashes, [translationHashKey(lang, fieldKey)]: hash };
       if (type === 'translation') {
-        newHashes[fieldKey] = hash;
         return {
           ...prev,
           _hashes: newHashes,
@@ -307,7 +307,6 @@ export function useEditorForm(config: EditorConfig) {
           },
         };
       } else {
-        newHashes.detailedContent = hash;
         return {
           ...prev,
           _hashes: newHashes,

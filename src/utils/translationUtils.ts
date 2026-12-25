@@ -167,6 +167,9 @@ export async function getHash(text: string): Promise<string> {
   return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
+/** Each language is up to date on its own: translating one says nothing about the others. */
+export const translationHashKey = (lang: Language, fieldKey: string) => `${lang}.${fieldKey}`;
+
 async function sleep(ms: number) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
