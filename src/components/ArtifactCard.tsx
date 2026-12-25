@@ -46,7 +46,7 @@ export const ArtifactCard: React.FC<ArtifactCardProps> = ({ artifact, onClick, f
         {artifact.period && (
           <div className="metadata">
             <Calendar className="metadata-icon" />
-            <span lang={languageOf('period')} className="text-caption font-semibold text-accent-600">
+            <span lang={languageOf('period')} className="text-caption font-semibold text-accent-700">
               {artifact.period}
             </span>
           </div>

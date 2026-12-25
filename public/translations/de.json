@@ -200,5 +200,11 @@
   "clearShortlist": "Liste leeren",
   "clearShortlistConfirm": "Alle Exponate von der Merkliste entfernen?",
   "adoptShortlist": "In meine Merkliste übernehmen",
-  "showGerman": "Deutschen Text danebenstellen"
+  "showGerman": "Deutschen Text danebenstellen",
+  "skipBack": "5 Sekunden zurück",
+  "skipForward": "5 Sekunden vor",
+  "playbackSpeed": "Geschwindigkeit",
+  "playbackPosition": "Position in der Aufnahme",
+  "volume": "Lautstärke",
+  "mute": "Ton aus"
 }

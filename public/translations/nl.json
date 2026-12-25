@@ -130,5 +130,11 @@
   "clearShortlist": "Lijst leegmaken",
   "clearShortlistConfirm": "Alle objecten uit je lijst verwijderen?",
   "adoptShortlist": "Aan mijn lijst toevoegen",
-  "showGerman": "Duitse tekst ernaast tonen"
+  "showGerman": "Duitse tekst ernaast tonen",
+  "skipBack": "5 seconden terug",
+  "skipForward": "5 seconden vooruit",
+  "playbackSpeed": "Snelheid",
+  "playbackPosition": "Positie in de opname",
+  "volume": "Volume",
+  "mute": "Geluid uit"
 }

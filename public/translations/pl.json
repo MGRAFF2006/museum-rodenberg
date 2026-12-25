@@ -130,5 +130,11 @@
   "clearShortlist": "Wyczyść listę",
   "clearShortlistConfirm": "Usunąć wszystkie eksponaty z listy?",
   "adoptShortlist": "Dodaj do mojej listy",
-  "showGerman": "Pokaż też tekst niemiecki"
+  "showGerman": "Pokaż też tekst niemiecki",
+  "skipBack": "5 sekund wstecz",
+  "skipForward": "5 sekund do przodu",
+  "playbackSpeed": "Prędkość",
+  "playbackPosition": "Pozycja w nagraniu",
+  "volume": "Głośność",
+  "mute": "Wycisz"
 }

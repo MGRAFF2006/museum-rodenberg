@@ -20,7 +20,7 @@
     --color-primary-50: #f0f4f8;
     
     --color-accent-900: #4a330c;
-    --color-accent-700: #9e6b18;
+    --color-accent-700: #8f6900;
     --color-accent-500: #dfa234;
     --color-accent-300: #f5c675;
     --color-accent-100: #fce8d1;
@@ -502,6 +502,13 @@
 [data-contrast-mode="high"] .text-white {
   --tw-text-opacity: 1;
   color: rgb(255 255 255) !important;
+}
+
+/* White on the bright blue that replaces the dark one is hard to read. */
+[data-contrast-mode="high"] .bg-primary-600.text-white,
+[data-contrast-mode="high"] .bg-primary-700.text-white,
+[data-contrast-mode="high"] .bg-primary-800.text-white {
+  color: rgb(0 0 0) !important;
 }
 
 /* Border colors */

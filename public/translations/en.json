@@ -176,5 +176,11 @@
   "clearShortlist": "Clear list",
   "clearShortlistConfirm": "Remove all artifacts from your list?",
   "adoptShortlist": "Add to my list",
-  "showGerman": "Show German text alongside"
+  "showGerman": "Show German text alongside",
+  "skipBack": "Back 5 seconds",
+  "skipForward": "Forward 5 seconds",
+  "playbackSpeed": "Speed",
+  "playbackPosition": "Position in the recording",
+  "volume": "Volume",
+  "mute": "Mute"
 }
