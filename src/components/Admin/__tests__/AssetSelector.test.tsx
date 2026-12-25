@@ -1,20 +1,17 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { AssetPicker, type AssetType } from '../AssetSelector';
-import { getToken, setToken } from '../../../utils/auth';
 
-const { saveAsset } = vi.hoisted(() => ({ saveAsset: vi.fn().mockResolvedValue(true) }));
+const { uploadAssets } = vi.hoisted(() => ({ uploadAssets: vi.fn() }));
 vi.mock('../../../hooks/useAssets', () => ({
-  useAssets: () => ({ assets: [], isLoading: false, saveAsset }),
+  useAssets: () => ({ assets: [], isLoading: false, uploadAssets }),
 }));
 vi.mock('../../../hooks/useLanguage', () => ({ useLanguage: () => ({ t: (key: string) => key }) }));
 
 afterEach(() => {
   cleanup();
-  sessionStorage.clear();
   vi.restoreAllMocks();
-  vi.unstubAllGlobals();
-  saveAsset.mockClear();
+  uploadAssets.mockReset();
 });
 
 async function upload(assetType: AssetType) {
@@ -30,38 +27,23 @@ async function upload(assetType: AssetType) {
   return { onSelect, onClose, file, input };
 }
 
-it.each<AssetType>(['image', 'audio', 'video', 'all'])('authenticates %s picker uploads and selects saved assets', async assetType => {
-  setToken('browser-session');
-  const asset = { id: 'fixture', name: 'fixture.png', alt: 'fixture', url: '/uploads/fixture.png', type: 'image' };
-  const fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({ assets: [asset] })));
-  vi.stubGlobal('fetch', fetch);
+it.each<AssetType>(['image', 'audio', 'video', 'all'])('selects the file uploaded from the %s picker', async assetType => {
+  uploadAssets.mockResolvedValue([{ id: 'fixture' }]);
   const { onSelect, onClose, file } = await upload(assetType);
-  const [url, options] = fetch.mock.calls[0];
-  expect(url).toBe(assetType === 'image' ? '/api/upload-image' : '/api/upload-media');
-  expect(options.method).toBe('POST');
-  expect(options.headers.get('Authorization')).toBe('Bearer browser-session');
-  expect(options.headers.has('Content-Type')).toBe(false);
-  expect(options.body).toBeInstanceOf(FormData);
-  expect(options.body.get(assetType === 'image' ? 'image' : 'file')).toBe(file);
-  expect(saveAsset).toHaveBeenCalledExactlyOnceWith(asset);
+  expect(uploadAssets).toHaveBeenCalledExactlyOnceWith([file]);
   expect(onSelect).toHaveBeenCalledExactlyOnceWith('fixture');
   expect(onClose).toHaveBeenCalledOnce();
   expect(screen.queryByRole('alert')).toBeNull();
 });
 
-it.each([401, 500])('shows upload failure for HTTP %s without selecting or saving an asset', async status => {
-  setToken('rejected-session');
+it('shows a failed upload without selecting anything, and recovers on retry', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
-  const fetch = vi.fn().mockResolvedValue(new Response('{}', { status }));
-  vi.stubGlobal('fetch', fetch);
+  uploadAssets.mockRejectedValueOnce(new Error('Upload failed: 500'));
   const { onSelect, onClose, input } = await upload('image');
-  expect(screen.getByRole('alert').textContent).toContain(status === 401 ? 'Please log in again' : 'Upload failed');
-  expect(getToken()).toBe(status === 401 ? null : 'rejected-session');
-  expect(saveAsset).not.toHaveBeenCalled();
+  expect(screen.getByRole('alert')).toHaveTextContent('uploadFailed');
   expect(onSelect).not.toHaveBeenCalled();
   expect(onClose).not.toHaveBeenCalled();
-  setToken('retry-session');
-  fetch.mockResolvedValueOnce(new Response(JSON.stringify({ assets: [{ id: 'retry' }] })));
+  uploadAssets.mockResolvedValueOnce([{ id: 'retry' }]);
   await act(async () => { fireEvent.change(input); });
   expect(screen.queryByRole('alert')).toBeNull();
   expect(onSelect).toHaveBeenCalledExactlyOnceWith('retry');

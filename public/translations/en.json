@@ -140,5 +140,17 @@
   "artifactNotFound": "Exhibit not found",
   "contentNotFound": "Content not found",
   "mediaNotFound": "Media not found",
-  "qrScanImage": "Choose a picture of a QR code"
+  "qrScanImage": "Choose a picture of a QR code",
+  "discardChanges": "Unsaved changes will be lost. Leave anyway?",
+  "sessionExpired": "Session expired",
+  "sessionExpiredText": "Please log in again. Your input is kept, and the last step continues afterwards.",
+  "loginRequired": "Please log in again.",
+  "assetLibraryLoading": "The media library is still loading. Please try again.",
+  "unknownAsset": "Unknown media file",
+  "missingAsset": "Media file is missing on the server",
+  "validationUnavailable": "The media files could not be checked. Please try again.",
+  "uploadFailed": "Upload failed. Please try again.",
+  "assetSaveFailed": "The details could not be saved. Please try again.",
+  "assetDeleteFailed": "The file could not be deleted. Please try again.",
+  "assetInUse": "This file is still used in:"
 }

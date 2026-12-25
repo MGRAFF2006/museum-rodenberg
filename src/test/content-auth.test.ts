@@ -71,7 +71,7 @@ describe('Convex content authorization', () => {
     const insert = vi.fn(async () => 'fixture-id');
     const patch = vi.fn(async () => undefined);
     const del = vi.fn(async () => undefined);
-    const row = { _id: 'existing-id', slug: 'fixture', artifactSlugs: [], value: 'fixture' };
+    const row = { _id: 'existing-id', slug: 'fixture', artifactSlugs: [], value: 'fixture', assetId: 'fixture', url: '/uploads/fixture.jpg' };
     const chain = { withIndex: () => chain, first: async () => row, collect: async () => [] };
     const ctx = { db: { query: () => chain, insert, patch, delete: del } };
     for (const write of writes) {

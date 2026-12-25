@@ -1,15 +1,48 @@
 import React, { useState, useEffect } from 'react';
+import { useBlocker } from 'react-router-dom';
+import { useLanguage } from '../../hooks/useLanguage';
 import { AdminLogin } from './AdminLogin';
+import { LoginDialog } from './LoginDialog';
 import { AdminDashboard } from './AdminDashboard';
 import { ExhibitionEditor } from './ExhibitionEditor';
 import { ArtifactEditor } from './ArtifactEditor';
-import { login as serverLogin, logout as serverLogout, isAuthenticated as checkAuth } from '../../utils/auth';
+import { login as serverLogin, logout as serverLogout, isAuthenticated as checkAuth, setLoginPrompt } from '../../utils/auth';
 
 export const Admin: React.FC = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [editingType, setEditingType] = useState<'exhibition' | 'artifact' | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
-  
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [answerLoginPrompt, setAnswerLoginPrompt] = useState<((loggedIn: boolean) => void) | null>(null);
+  const { t } = useLanguage();
+
+  // An expired session asks for a login on top of the editor, then continues.
+  useEffect(() => {
+    setLoginPrompt(() => new Promise(resolve => {
+      setAnswerLoginPrompt(() => (loggedIn: boolean) => {
+        setAnswerLoginPrompt(null);
+        resolve(loggedIn);
+      });
+    }));
+    return () => setLoginPrompt(undefined);
+  }, []);
+
+  const mayLeave = () => !hasUnsavedChanges || window.confirm(t('discardChanges'));
+  useBlocker(({ currentLocation, nextLocation }) =>
+    currentLocation.pathname !== nextLocation.pathname && !mayLeave());
+  useEffect(() => {
+    if (!hasUnsavedChanges) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [hasUnsavedChanges]);
+
+  const closeEditor = (saved?: boolean) => {
+    if (!saved && !mayLeave()) return;
+    setEditingType(null);
+    setEditingId(null);
+  };
+
   // Check for existing session on mount
   useEffect(() => {
     if (checkAuth()) {
@@ -35,33 +68,30 @@ export const Admin: React.FC = () => {
     return <AdminLogin onLogin={handleLogin} />;
   }
 
-  if (editingType === 'exhibition' && editingId) {
-    return (
-      <ExhibitionEditor 
-        id={editingId} 
-        onBack={() => {
-          setEditingType(null);
-          setEditingId(null);
-          // refreshData is called inside ExhibitionEditor if saved
-        }} 
-      />
-    );
-  }
+  const loginDialog = answerLoginPrompt && (
+    <LoginDialog
+      onLogin={async password => {
+        const success = await serverLogin(password);
+        if (success) answerLoginPrompt(true);
+        return success;
+      }}
+      onCancel={() => answerLoginPrompt(false)}
+    />
+  );
 
-  if (editingType === 'artifact' && editingId) {
+  if (editingType && editingId) {
+    const Editor = editingType === 'exhibition' ? ExhibitionEditor : ArtifactEditor;
     return (
-      <ArtifactEditor 
-        id={editingId} 
-        onBack={() => {
-          setEditingType(null);
-          setEditingId(null);
-        }} 
-      />
+      <>
+        <Editor id={editingId} onBack={closeEditor} onUnsavedChange={setHasUnsavedChanges} />
+        {loginDialog}
+      </>
     );
   }
 
   return (
-    <AdminDashboard 
+    <>
+    <AdminDashboard
       onLogout={handleLogout}
       onEditExhibition={(id: string) => {
         setEditingType('exhibition');
@@ -80,5 +110,7 @@ export const Admin: React.FC = () => {
         setEditingId('new');
       }}
     />
+    {loginDialog}
+    </>
   );
 };

@@ -69,26 +69,39 @@ export async function logout(): Promise<void> {
   clearToken();
 }
 
+let askForLogin: (() => Promise<boolean>) | undefined;
+let pendingLogin: Promise<boolean> | undefined;
+
+/** Register how to ask for a new login when a session expires during work. */
+export function setLoginPrompt(prompt: (() => Promise<boolean>) | undefined): void {
+  askForLogin = prompt;
+}
+
 /**
  * Wrapper around `fetch` that attaches the auth token automatically.
- * If the server responds with 401, the token is cleared.
+ * If the server responds with 401, the token is cleared and the request
+ * continues after a new login. Without one the caller gets the 401.
  */
 export async function authFetch(
   input: RequestInfo | URL,
   init?: RequestInit,
 ): Promise<Response> {
-  const token = getToken();
-  const headers = new Headers(init?.headers);
+  const send = () => {
+    const token = getToken();
+    const headers = new Headers(init?.headers);
+    if (token) headers.set('Authorization', `Bearer ${token}`);
+    return fetch(input, { ...init, headers });
+  };
 
-  if (token) {
-    headers.set('Authorization', `Bearer ${token}`);
+  const usedToken = getToken();
+  const response = await send();
+  if (response.status !== 401) return response;
+
+  // Another request may have renewed the session in the meantime.
+  if (getToken() === usedToken) clearToken();
+  if (!getToken()) {
+    pendingLogin ??= askForLogin?.().finally(() => { pendingLogin = undefined; });
+    if (!await pendingLogin) return response;
   }
-
-  const response = await fetch(input, { ...init, headers });
-
-  if (response.status === 401) {
-    clearToken();
-  }
-
-  return response;
+  return send();
 }

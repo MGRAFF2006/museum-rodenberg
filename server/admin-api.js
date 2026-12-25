@@ -87,6 +87,9 @@ export function createAdminApi(rootDir, env) {
       if (error?.data?.code === 'STALE_CONTENT') {
         return res.status(409).json({ error: 'Content changed. Reopen it before saving.', code: 'STALE_CONTENT' });
       }
+      if (error?.data?.code === 'ASSET_IN_USE') {
+        return res.status(409).json({ error: 'Asset is still in use', code: 'ASSET_IN_USE', usedBy: error.data.usedBy });
+      }
       // Convex errors can include function arguments. Never echo or log credentials.
       res.status(502).json({ error: 'Failed to write content' });
     }

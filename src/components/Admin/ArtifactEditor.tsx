@@ -22,6 +22,7 @@ import {
 interface ArtifactEditorProps {
   id: string;
   onBack: (saved?: boolean) => void;
+  onUnsavedChange?: (unsaved: boolean) => void;
 }
 
 const INITIAL_TRANSLATION_FIELDS = {
@@ -30,7 +31,7 @@ const INITIAL_TRANSLATION_FIELDS = {
 
 const DEFAULT_ENABLED = ['title', 'description', 'period', 'dimensions', 'materials', 'provenance', 'significance'];
 
-export const ArtifactEditor: React.FC<ArtifactEditorProps> = ({ id, onBack }) => {
+export const ArtifactEditor: React.FC<ArtifactEditorProps> = ({ id, onBack, onUnsavedChange }) => {
   const { exhibitions } = useContentData();
   const { t } = useLanguage();
 
@@ -63,6 +64,7 @@ export const ArtifactEditor: React.FC<ArtifactEditorProps> = ({ id, onBack }) =>
     contentType: 'artifact',
     id,
     onBack,
+    onUnsavedChange,
     initialTranslationFields: INITIAL_TRANSLATION_FIELDS,
     defaultEnabledAttributes: DEFAULT_ENABLED,
     contentMediaFields: ['description', 'significance'],
@@ -73,7 +75,7 @@ export const ArtifactEditor: React.FC<ArtifactEditorProps> = ({ id, onBack }) =>
 
   const {
     formData, isReady, isNotFound, activeLang, setActiveLang, contentMedia,
-    isTranslating, translationProgress,
+    isTranslating, isSaving, translationProgress,
     isValidating, validationErrors, setValidationErrors,
     handleChange, handleMediaChange, addMediaItem, removeMediaItem,
     handleTranslationChange, handleDetailedContentChange,
@@ -95,7 +97,7 @@ export const ArtifactEditor: React.FC<ArtifactEditorProps> = ({ id, onBack }) =>
   return (
     <div className="max-w-4xl mx-auto px-4 py-8">
       <EditorToolbar
-        id={id} activeLang={activeLang} isTranslating={isTranslating}
+        id={id} activeLang={activeLang} isTranslating={isTranslating} isSaving={isSaving}
         onBack={() => onBack()} onDelete={handleDelete}
         onTranslate={handleTranslate} onTranslateAll={handleTranslateAll}
         onSave={handleSave} isReady={isReady} t={t}
@@ -109,7 +111,7 @@ export const ArtifactEditor: React.FC<ArtifactEditorProps> = ({ id, onBack }) =>
 
       <div className="space-y-8 bg-white p-6 rounded-xl shadow-sm border border-neutral-200">
         <h2 className="text-2xl font-serif font-bold text-neutral-900 border-b pb-4">
-          {id === 'new' ? t('addArtifact') : t('edit') + ': ' + formData.title}
+          {id === 'new' ? t('addArtifact') : `${t('edit')}: ${formData.translations?.de?.title || id}`}
         </h2>
 
         <AttributeCheckboxes

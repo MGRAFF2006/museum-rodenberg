@@ -3,7 +3,6 @@ import { Image as ImageIcon, X, Upload, Check, FileAudio, FileVideo, File as Fil
 import { useLanguage } from '../../hooks/useLanguage';
 import { useAssets } from '../../hooks/useAssets';
 import { Asset } from '../../types';
-import { authFetch } from '../../utils/auth';
 
 export type AssetType = 'image' | 'audio' | 'video' | 'all';
 
@@ -22,7 +21,7 @@ export const AssetPicker: React.FC<AssetPickerProps> = ({
   assetType = 'all',
   selectedValue
 }) => {
-  const { assets, isLoading, saveAsset } = useAssets();
+  const { assets, isLoading, uploadAssets } = useAssets();
   const { t } = useLanguage();
   const [uploadError, setUploadError] = useState('');
 
@@ -41,45 +40,15 @@ export const AssetPicker: React.FC<AssetPickerProps> = ({
     else input.accept = '*/*';
 
     input.onchange = async () => {
-      if (input.files && input.files[0]) {
-        setUploadError('');
-        const formData = new FormData();
-        const endpoint = assetType === 'image' ? '/api/upload-image' : '/api/upload-media';
-        const fieldName = assetType === 'image' ? 'image' : 'file';
-        
-        formData.append(fieldName, input.files[0]);
-        
-        try {
-          const response = await authFetch(endpoint, {
-            method: 'POST',
-            body: formData,
-          });
-          if (!response.ok) {
-            throw new Error(response.status === 401 ? 'Please log in again' : 'Upload failed. Please try again.');
-          }
-          const data = await response.json();
-          const asset = data.assets?.[0] || (data.url && { id: data.url.split('/').pop().split('.')[0] });
-          if (!asset) throw new Error('Upload failed. Please try again.');
-          if (asset) {
-            // Save asset metadata to Convex
-            if (data.assets && Array.isArray(data.assets)) {
-              for (const a of data.assets) {
-                await saveAsset({
-                  id: a.id,
-                  name: a.name,
-                  alt: a.alt,
-                  url: a.url,
-                  type: a.type,
-                });
-              }
-            }
-            onSelect(asset.id);
-            onClose();
-          }
-        } catch (error) {
-          console.error('Upload failed:', error);
-          setUploadError(error instanceof Error ? error.message : 'Upload failed. Please try again.');
-        }
+      if (!input.files?.[0]) return;
+      setUploadError('');
+      try {
+        const [asset] = await uploadAssets([input.files[0]]);
+        onSelect(asset.id);
+        onClose();
+      } catch (error) {
+        console.error('Upload failed:', error);
+        setUploadError(t('uploadFailed'));
       }
     };
     input.click();

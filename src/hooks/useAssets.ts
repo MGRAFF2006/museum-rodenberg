@@ -32,37 +32,51 @@ export const useAssets = () => {
     // Convex subscriptions auto-update
   }, []);
 
-  const saveAsset = async (asset: Asset) => {
+  const saveAsset = (asset: Asset) => saveAssetMutation({
+    assetId: asset.id,
+    name: asset.name,
+    alt: asset.alt,
+    url: asset.url,
+    type: asset.type,
+  });
+
+  const deleteFile = async (asset: Asset) => {
+    const response = await authFetch(`/api/delete-image?path=${encodeURIComponent(asset.url)}`, { method: 'DELETE' });
+    if (!response.ok) throw new Error(`Failed to delete file: ${response.status}`);
+  };
+
+  /** Upload files and register them in the library. Throws unless every file is usable. */
+  const uploadAssets = async (files: Iterable<File>): Promise<Asset[]> => {
+    const formData = new FormData();
+    for (const file of files) formData.append('file', file);
+    const response = await authFetch('/api/upload-media', { method: 'POST', body: formData });
+    if (!response.ok) throw new Error(`Upload failed: ${response.status}`);
+    const { assets } = await response.json() as { assets: Asset[] };
+    if (!assets?.length) throw new Error('Upload returned no files');
+    let registered = 0;
     try {
-      await saveAssetMutation({
-        assetId: asset.id,
-        name: asset.name,
-        alt: asset.alt,
-        url: asset.url,
-        type: asset.type,
-      });
-      return true;
+      for (const asset of assets) {
+        await saveAsset(asset);
+        registered++;
+      }
     } catch (error) {
-      console.error('Failed to save asset:', error);
+      // Files without a library entry could never be found or removed again.
+      await Promise.allSettled(assets.slice(registered).map(deleteFile));
+      throw error;
     }
-    return false;
+    return assets;
   };
 
   const deleteAsset = async (asset: Asset) => {
+    // The backend refuses this while the asset is in use, so the file must go last.
+    await removeAssetMutation({ assetId: asset.id });
     try {
-      // Delete the file from disk via Express
-      const response = await authFetch(`/api/delete-image?path=${encodeURIComponent(asset.url)}`, {
-        method: 'DELETE',
-      });
-      if (response.ok) {
-        // Remove metadata from Convex
-        await removeAssetMutation({ assetId: asset.id });
-        return true;
-      }
+      await deleteFile(asset);
     } catch (error) {
-      console.error('Failed to delete asset:', error);
+      // Keep the entry so that the curator can try again.
+      await saveAsset(asset);
+      throw error;
     }
-    return false;
   };
 
   const resolveAsset = (idOrUrl: string): Asset | undefined => {
@@ -77,6 +91,7 @@ export const useAssets = () => {
     isLoading,
     fetchAssets,
     saveAsset,
+    uploadAssets,
     deleteAsset,
     resolveAsset
   };

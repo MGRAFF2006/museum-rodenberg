@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   isLoading: false,
 }));
 vi.mock('../../utils/auth', () => ({ authFetch: mocks.fetch }));
+vi.mock('../useLanguage', () => { const t = (key: string) => key; return { useLanguage: () => ({ t }) }; });
 vi.mock('../useAssets', () => ({ useAssets: () => ({
   isLoading: mocks.isLoading,
   resolveAsset: (reference: string) => mocks.assets[reference],
@@ -45,7 +46,7 @@ describe('asset reference validation', () => {
     let valid;
     await act(async () => { valid = await result.current.validateAssets({ image: 'removed_photo' }); });
     expect(valid).toBe(false);
-    expect(result.current.validationErrors).toEqual(['Unknown asset: removed_photo']);
+    expect(result.current.validationErrors).toEqual(['unknownAsset: removed_photo']);
     expect(result.current.isValidating).toBe(false);
     expect(mocks.fetch).not.toHaveBeenCalled();
   });
@@ -55,7 +56,7 @@ describe('asset reference validation', () => {
     mocks.assets = {};
     const { result, rerender } = renderHook(useAssetValidation);
     await act(async () => { expect(await result.current.validateAssets({ image: 'photo' })).toBe(false); });
-    expect(result.current.validationErrors[0]).toContain('still loading');
+    expect(result.current.validationErrors[0]).toBe('assetLibraryLoading');
     mocks.isLoading = false;
     mocks.assets.photo = { id: 'photo', name: 'Photo', alt: '', url: '/uploads/photo.jpg', type: 'image' };
     rerender();
@@ -67,7 +68,7 @@ describe('asset reference validation', () => {
     mocks.fetch.mockResolvedValue({ ok: true, json: async () => ({ invalid: ['/uploads/photo.bin'] }) });
     const { result } = renderHook(useAssetValidation);
     await act(async () => { expect(await result.current.validateAssets({ image: 'photo' })).toBe(false); });
-    expect(result.current.validationErrors).toEqual(['Missing asset: /uploads/photo.bin']);
+    expect(result.current.validationErrors).toEqual(['missingAsset: /uploads/photo.bin']);
   });
 
   it('preserves direct local paths and allows external media without probing remote services', async () => {

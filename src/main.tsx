@@ -1,6 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter } from 'react-router-dom';
+import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 import { ConvexProvider, ConvexReactClient } from 'convex/react';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { LanguageProvider } from './contexts/LanguageContext';
@@ -21,6 +21,9 @@ const CONVEX_URL = resolveConvexUrl(import.meta.env.VITE_CONVEX_URL, window.loca
 console.log('[museum] Convex URL:', CONVEX_URL);
 const convex = new ConvexReactClient(CONVEX_URL);
 
+// A data router lets the editor hold back navigation that would lose a draft.
+const router = createBrowserRouter([{ path: '*', element: <ErrorBoundary><App /></ErrorBoundary> }]);
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>
@@ -28,9 +31,7 @@ createRoot(document.getElementById('root')!).render(
         <LanguageProvider>
           <ContentProvider>
             <TextToSpeechProvider>
-              <BrowserRouter>
-                <App />
-              </BrowserRouter>
+              <RouterProvider router={router} />
             </TextToSpeechProvider>
           </ContentProvider>
         </LanguageProvider>

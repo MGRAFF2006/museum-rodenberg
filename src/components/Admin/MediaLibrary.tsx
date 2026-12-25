@@ -3,13 +3,14 @@ import { Trash2, Image as ImageIcon, Copy, Check, FileAudio, FileVideo, File as 
 import { useAssets } from '../../hooks/useAssets';
 import { useLanguage } from '../../hooks/useLanguage';
 import { Asset } from '../../types';
-import { authFetch } from '../../utils/auth';
+import { AssetInUseError } from '../../hooks/useProtectedMutation';
 
 export const MediaLibrary: React.FC = () => {
-  const { assets, isLoading, saveAsset, deleteAsset } = useAssets();
+  const { assets, isLoading, saveAsset, uploadAssets, deleteAsset } = useAssets();
   const { t } = useLanguage();
   const [copied, setCopied] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [error, setError] = useState('');
   const [editForm, setEditForm] = useState<Partial<Asset>>({});
 
   const copyToClipboard = async (text: string) => {
@@ -33,12 +34,21 @@ export const MediaLibrary: React.FC = () => {
     setEditForm({});
   };
 
+  const run = async (action: () => Promise<unknown>, failure: string) => {
+    setError('');
+    try {
+      await action();
+      return true;
+    } catch (cause) {
+      console.error(failure, cause);
+      setError(cause instanceof AssetInUseError ? `${t('assetInUse')} ${cause.usedBy.join(', ')}` : failure);
+      return false;
+    }
+  };
+
   const handleSave = async () => {
-    if (editingId && editForm.id) {
-      const success = await saveAsset(editForm as Asset);
-      if (success) {
-        setEditingId(null);
-      }
+    if (editingId && editForm.id && await run(() => saveAsset(editForm as Asset), t('assetSaveFailed'))) {
+      setEditingId(null);
     }
   };
 
@@ -89,33 +99,8 @@ export const MediaLibrary: React.FC = () => {
             input.accept = '*/*';
             input.multiple = true;
             input.onchange = async () => {
-              if (input.files && input.files.length > 0) {
-                const formData = new FormData();
-                for (let i = 0; i < input.files.length; i++) {
-                  formData.append('file', input.files[i]);
-                }
-                try {
-                  const response = await authFetch('/api/upload-media', {
-                    method: 'POST',
-                    body: formData,
-                  });
-                  const result = await response.json();
-                  // Save each uploaded asset's metadata to Convex
-                  if (result.assets && Array.isArray(result.assets)) {
-                    for (const asset of result.assets) {
-                      await saveAsset({
-                        id: asset.id,
-                        name: asset.name,
-                        alt: asset.alt,
-                        url: asset.url,
-                        type: asset.type,
-                      });
-                    }
-                  }
-                } catch (error) {
-                  console.error('Upload failed:', error);
-                }
-              }
+              const files = input.files;
+              if (files?.length) await run(() => uploadAssets(files), t('uploadFailed'));
             };
             input.click();
           }}
@@ -124,6 +109,8 @@ export const MediaLibrary: React.FC = () => {
           {t('uploadNew')}
         </button>
       </div>
+
+      {error && <p role="alert" className="mb-4 rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</p>}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
         {assets.map((asset) => (
@@ -148,7 +135,7 @@ export const MediaLibrary: React.FC = () => {
                 <button
                   onClick={() => {
                     if (window.confirm(t('deleteFileConfirm'))) {
-                      deleteAsset(asset);
+                      void run(() => deleteAsset(asset), t('assetDeleteFailed'));
                     }
                   }}
                   className="p-2 bg-white rounded-full text-red-600 hover:bg-red-50 transition-colors"

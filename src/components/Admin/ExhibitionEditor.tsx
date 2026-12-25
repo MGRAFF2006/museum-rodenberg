@@ -21,6 +21,7 @@ import {
 interface ExhibitionEditorProps {
   id: string;
   onBack: (saved?: boolean) => void;
+  onUnsavedChange?: (unsaved: boolean) => void;
 }
 
 const INITIAL_TRANSLATION_FIELDS = {
@@ -29,7 +30,7 @@ const INITIAL_TRANSLATION_FIELDS = {
 
 const DEFAULT_ENABLED = ['title', 'description', 'subtitle', 'dateRange', 'location', 'curator', 'organizer', 'sponsor', 'tags', 'media', 'detailedContent'];
 
-export const ExhibitionEditor: React.FC<ExhibitionEditorProps> = ({ id, onBack }) => {
+export const ExhibitionEditor: React.FC<ExhibitionEditorProps> = ({ id, onBack, onUnsavedChange }) => {
   const { t } = useLanguage();
 
   // Fetch full exhibition data (all languages) directly via getBySlug.
@@ -59,6 +60,7 @@ export const ExhibitionEditor: React.FC<ExhibitionEditorProps> = ({ id, onBack }
     contentType: 'exhibition',
     id,
     onBack,
+    onUnsavedChange,
     initialTranslationFields: INITIAL_TRANSLATION_FIELDS,
     defaultEnabledAttributes: DEFAULT_ENABLED,
     contentMediaFields: ['description'],
@@ -69,7 +71,7 @@ export const ExhibitionEditor: React.FC<ExhibitionEditorProps> = ({ id, onBack }
 
   const {
     formData, isReady, isNotFound, activeLang, setActiveLang, contentMedia,
-    isTranslating, translationProgress,
+    isTranslating, isSaving, translationProgress,
     isValidating, validationErrors, setValidationErrors,
     handleChange, handleMediaChange, addMediaItem, removeMediaItem,
     handleTranslationChange, handleDetailedContentChange,
@@ -91,7 +93,7 @@ export const ExhibitionEditor: React.FC<ExhibitionEditorProps> = ({ id, onBack }
   return (
     <div className="max-w-4xl mx-auto px-4 py-8">
       <EditorToolbar
-        id={id} activeLang={activeLang} isTranslating={isTranslating}
+        id={id} activeLang={activeLang} isTranslating={isTranslating} isSaving={isSaving}
         onBack={() => onBack()} onDelete={handleDelete}
         onTranslate={handleTranslate} onTranslateAll={handleTranslateAll}
         onSave={handleSave} isReady={isReady} t={t}
@@ -105,7 +107,7 @@ export const ExhibitionEditor: React.FC<ExhibitionEditorProps> = ({ id, onBack }
 
       <div className="space-y-8 bg-white p-6 rounded-xl shadow-sm border border-neutral-200">
         <h2 className="text-2xl font-serif font-bold text-neutral-900 border-b pb-4">
-          {id === 'new' ? t('addExhibition') : t('edit') + ': ' + formData.title}
+          {id === 'new' ? t('addExhibition') : `${t('edit')}: ${formData.translations?.de?.title || id}`}
         </h2>
 
         <AttributeCheckboxes

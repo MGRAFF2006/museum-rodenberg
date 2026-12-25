@@ -61,6 +61,24 @@ beforeEach(() => { mocks.translating = false; vi.clearAllMocks(); mocks.query.mo
 afterEach(cleanup);
 
 describe('useEditorForm hydration', () => {
+  it('keeps pictures of a hidden text out of the media list, and lets the curator remove earlier copies', () => {
+    const record = fixture('first');
+    record.enabledAttributes = ['media'];
+    record.media = [{ mediaType: 'image', url: 'content-first', sortOrder: 0 }];
+    const entity = convexArtifactToRaw(record) as EntityRecord;
+    const { result } = renderHook(() => useEditorForm({ ...baseConfig, entity }));
+    expect(result.current.contentMedia.images).toEqual([]);
+    expect(result.current.formData.media?.images).toEqual(['content-first']);
+    act(() => result.current.removeMediaItem('images', 0));
+    expect(result.current.formData.media?.images).toEqual([]);
+
+    // Shown again, the picture belongs to the text once more.
+    act(() => result.current.handleChange('enabledAttributes', ['media', 'description']));
+    expect(result.current.formData.media?.images).toEqual(['content-first']);
+    act(() => result.current.handleChange('enabledAttributes', ['media']));
+    expect(result.current.formData.media?.images).toEqual([]);
+  });
+
   it('loads complete raw data when it arrives, preserving later drafts and resetting on ID changes', async () => {
     const { result, rerender } = renderHook((config: EditorConfig) => useEditorForm(config), { initialProps: baseConfig });
     expect(result.current.isReady).toBe(false);
