@@ -8,11 +8,14 @@
 
 const TOKEN_KEY = 'admin-auth-token';
 
-export function getToken(): string | null {
-  return sessionStorage.getItem(TOKEN_KEY);
-}
-
 const listeners = new Set<() => void>();
+// Used where the browser blocks its storage, which must not keep visitors from reading the museum.
+let memoryToken: string | null = null;
+
+export function getToken(): string | null {
+  try { return sessionStorage.getItem(TOKEN_KEY); }
+  catch { return memoryToken; }
+}
 
 export function subscribeToToken(listener: () => void): () => void {
   listeners.add(listener);
@@ -20,12 +23,14 @@ export function subscribeToToken(listener: () => void): () => void {
 }
 
 export function setToken(token: string): void {
-  sessionStorage.setItem(TOKEN_KEY, token);
+  memoryToken = token;
+  try { sessionStorage.setItem(TOKEN_KEY, token); } catch { /* kept in memory */ }
   listeners.forEach(listener => listener());
 }
 
 export function clearToken(): void {
-  sessionStorage.removeItem(TOKEN_KEY);
+  memoryToken = null;
+  try { sessionStorage.removeItem(TOKEN_KEY); } catch { /* kept in memory */ }
   listeners.forEach(listener => listener());
 }
 
@@ -33,8 +38,8 @@ export function isAuthenticated(): boolean {
   return !!getToken();
 }
 
-/** When the server stops accepting a session, see server/session.js. */
-export const expiryOf = (token: string): number => Number(token.split('.')[0]);
+/** When the server stops accepting a session, see server/session.js. Sessions of older versions have ended. */
+export const expiryOf = (token: string): number => Number(token.split('.')[0]) || 0;
 
 let currentLogin = 0;
 

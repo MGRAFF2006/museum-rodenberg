@@ -39,9 +39,12 @@ export const Admin: React.FC = () => {
   // Without a valid session the lists would silently lack the drafts.
   const session = useSession();
   useEffect(() => {
-    if (!isAuthenticated || !session || !expiryOf(session)) return;
-    const timer = setTimeout(() => void renewSession(session), Math.max(0, expiryOf(session) - Date.now()));
-    return () => clearTimeout(timer);
+    if (!isAuthenticated || !session) return;
+    const check = () => { if (Date.now() >= expiryOf(session)) void renewSession(session); };
+    check();
+    const timer = setTimeout(check, expiryOf(session) - Date.now() + 1000);
+    window.addEventListener('focus', check); // The timer stands still while the computer sleeps.
+    return () => { clearTimeout(timer); window.removeEventListener('focus', check); };
   }, [isAuthenticated, session]);
 
   const question = t('discardChanges');
