@@ -747,6 +747,16 @@
   filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.1));
 }
 
+/* Anything meant for paper stays black on white; an outline would fill the gaps of a QR code. */
+[data-contrast-mode="high"] .paper,
+[data-contrast-mode="high"] .paper * {
+  background: #fff !important;
+  color: #000 !important;
+  border-color: #000 !important;
+  stroke: none !important;
+  filter: none !important;
+}
+
 /* Admin specific fixes */
 [data-contrast-mode="high"] .opacity-0 {
   opacity: 1 !important; /* Always show buttons that are normally hidden until hover */

@@ -86,7 +86,7 @@ export const LabelSheet: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       </div>
 
       {/* Three labels per row on A4; the dashed line is the cutting line. */}
-      <ul aria-label={t('printLabels')} className="flex flex-wrap bg-white text-black">
+      <ul aria-label={t('printLabels')} className="paper flex flex-wrap bg-white text-black">
         {chosen.map(({ path, title, language }) => (
           <li key={path} className="w-[60mm] h-[66mm] p-[3mm] flex flex-col items-center justify-between text-center border border-dashed border-neutral-400 break-inside-avoid">
             <span lang={language} className="font-serif font-bold text-[11pt] leading-tight line-clamp-3">{title}</span>

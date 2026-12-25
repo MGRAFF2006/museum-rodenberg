@@ -48,8 +48,8 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
             </button>
             
             <div className="flex items-center text-primary-700 order-1 md:order-2">
-              <Search className="h-5 w-5 mr-2" />
-              <h1 className="text-body font-sans font-semibold tracking-normal text-primary-700">
+              <Search className="h-5 w-5 mr-2 shrink-0" />
+              <h1 className="min-w-0 [overflow-wrap:anywhere] text-body font-sans font-semibold tracking-normal text-primary-700">
                 {isTheme
                   ? <>{t('themes')}: <span lang="de">{query}</span> ({totalResults})</>
                   : <>{totalResults} {totalResults !== 1 ? t('searchResultsPlural') : t('searchResults')} "{query}"</>}

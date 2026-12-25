@@ -100,6 +100,16 @@ describe('remembered objects', () => {
     expect(cards()).toEqual(['Lamp', 'Loom']);
   });
 
+  it('can clear a list whose objects are no longer in the collection', async () => {
+    setShortlist(['gone']);
+    vi.spyOn(window, 'confirm').mockReturnValueOnce(true);
+    open('/shortlist');
+    expect(await screen.findByText('shortlistEmpty')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'clearShortlist' }));
+    expect(screen.queryByRole('button', { name: 'clearShortlist' })).not.toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem('museum-shortlist')!)).toEqual([]);
+  });
+
   it('clears the list only after a confirmation', async () => {
     setShortlist(['lamp']);
     const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);

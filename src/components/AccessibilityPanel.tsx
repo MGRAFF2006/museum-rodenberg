@@ -40,7 +40,7 @@ export const AccessibilityPanel: React.FC = () => {
       {/* Accessibility Button */}
       <button
         onClick={() => setIsOpen(true)}
-        className="btn btn-primary fixed bottom-4 right-4 z-40 rounded-full p-3 h-12 w-12"
+        className="print:hidden btn btn-primary fixed bottom-4 right-4 z-40 rounded-full p-3 h-12 w-12"
         title={t('accessibility')}
         aria-label={t('accessibility')}
       >
