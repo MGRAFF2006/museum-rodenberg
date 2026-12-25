@@ -60,6 +60,19 @@ it.each([
   expect(calls()).toEqual([removal, ['assets:save', { ...asset, onlyIfMissing: true, serverSecret: 'fixture-credential' }]]);
 });
 
+it('lets a second deletion wait until a failed one has put the entry back', async () => {
+  let entry: object | null = asset;
+  mutation.mockImplementation(async reference => {
+    const removed = entry;
+    entry = getFunctionName(reference) === 'assets:save' ? asset : null;
+    return removed;
+  });
+  vi.mocked(deleteImage).mockReturnValue({ status: 400, body: { error: 'Invalid path' } });
+  const responses = await Promise.all([removeAsset(), removeAsset()]);
+  expect(responses.map(({ status }) => status)).toEqual([502, 502]);
+  expect(calls().map(([name]) => name)).toEqual(['assets:remove', 'assets:save', 'assets:remove', 'assets:save']);
+});
+
 it('accepts that somebody else was faster', async () => {
   mutation.mockResolvedValue(null);
   expect((await removeAsset()).status).toBe(200);

@@ -11,7 +11,10 @@ const CONTENT_WRITES = new Set([
 const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
 
 /** The file goes after its library entry, because only the database can tell that nothing shows it. */
-async function deleteAssetFile(rootDir, { assetId, name, alt, url, type }, write) {
+async function removeAsset(rootDir, args, write) {
+  const asset = await write('assets:remove', args);
+  if (!asset) return;
+  const { assetId, name, alt, url, type } = asset;
   try {
     const { status, body } = deleteImage(rootDir, url);
     if (status !== 200) throw new Error(body.error);
@@ -26,6 +29,7 @@ export function createAdminApi(rootDir, env) {
   const router = express();
   const sessions = new Map();
   const loginAttempts = new Map();
+  let lastRemoval = Promise.resolve();
   const backendUrl = env.CONVEX_BACKEND_URL || env.CONVEX_SELF_HOSTED_URL;
   const client = backendUrl ? new ConvexHttpClient(backendUrl) : null;
   // Socket address is deliberate: untrusted X-Forwarded-For must not bypass limits.
@@ -93,8 +97,13 @@ export function createAdminApi(rootDir, env) {
       ...values, serverSecret: env.CONVEX_WRITE_SECRET,
     });
     try {
+      if (operation === 'assets:remove') {
+        // One after another: a second request must not take an entry for gone that is about to come back.
+        lastRemoval = lastRemoval.catch(() => {}).then(() => removeAsset(rootDir, args, write));
+        await lastRemoval;
+        return res.json({ result: null });
+      }
       const result = await write(operation, args);
-      if (operation === 'assets:remove' && result) await deleteAssetFile(rootDir, result, write);
       res.json({ result: result ?? null });
     } catch (error) {
       if (error?.data?.code === 'STALE_CONTENT') {
