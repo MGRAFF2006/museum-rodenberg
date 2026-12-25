@@ -18,13 +18,18 @@ export const Admin: React.FC = () => {
 
   // An expired session asks for a login on top of the editor, then continues.
   useEffect(() => {
+    let giveUp = () => {};
     setLoginPrompt(() => new Promise(resolve => {
+      giveUp = () => resolve(false);
       setAnswerLoginPrompt(() => (loggedIn: boolean) => {
         setAnswerLoginPrompt(null);
         resolve(loggedIn);
       });
     }));
-    return () => setLoginPrompt(undefined);
+    return () => {
+      setLoginPrompt(undefined);
+      giveUp(); // Requests must not wait for a dialog that is gone.
+    };
   }, []);
 
   const mayLeave = () => !hasUnsavedChanges || window.confirm(t('discardChanges'));

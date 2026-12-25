@@ -1,11 +1,12 @@
-import { useProtectedMutation } from './useProtectedMutation';
+import { AssetInUseError, useProtectedMutation } from './useProtectedMutation';
 import { useCallback } from 'react';
-import { useQuery } from 'convex/react';
+import { useConvex, useQuery } from 'convex/react';
 import { api } from '../../convex/_generated/api';
 import { Asset } from '../types';
 import { authFetch } from '../utils/auth';
 
 export const useAssets = () => {
+  const convex = useConvex();
   // Reactive asset list from Convex
   const convexAssets = useQuery(api.assets.list);
   const saveAssetMutation = useProtectedMutation(api.assets.save);
@@ -68,15 +69,11 @@ export const useAssets = () => {
   };
 
   const deleteAsset = async (asset: Asset) => {
-    // The backend refuses this while the asset is in use, so the file must go last.
+    const usedBy = await convex.query(api.assets.usedBy, { assetId: asset.id });
+    if (usedBy.length > 0) throw new AssetInUseError(usedBy);
+    // The entry goes last: whatever fails, the curator still has it and can try again.
+    await deleteFile(asset);
     await removeAssetMutation({ assetId: asset.id });
-    try {
-      await deleteFile(asset);
-    } catch (error) {
-      // Keep the entry so that the curator can try again.
-      await saveAsset(asset);
-      throw error;
-    }
   };
 
   const resolveAsset = (idOrUrl: string): Asset | undefined => {

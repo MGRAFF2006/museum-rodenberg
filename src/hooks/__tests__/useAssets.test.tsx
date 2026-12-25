@@ -3,15 +3,19 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import type { Asset } from '../../types';
 import { useAssets } from '../useAssets';
 
-const mocks = vi.hoisted(() => ({ steps: [] as string[], failing: new Set<string>(), uploaded: [] as unknown[] }));
+const mocks = vi.hoisted(() => ({ steps: [] as string[], failing: new Set<string>(), uploaded: [] as unknown[], usedBy: [] as string[] }));
 const step = async (name: string) => {
   mocks.steps.push(name);
   if (mocks.failing.has(name)) throw new Error(`${name} failed`);
 };
-vi.mock('convex/react', () => ({ useQuery: () => [] }));
+vi.mock('convex/react', () => ({
+  useQuery: () => [],
+  useConvex: () => ({ query: async (name: string, { assetId }: { assetId: string }) => { await step(`${name} ${assetId}`); return mocks.usedBy; } }),
+}));
 vi.mock('convex/server', async load => ({ ...await load<object>(), getFunctionName: (name: unknown) => String(name) }));
-vi.mock('../../../convex/_generated/api', () => ({ api: { assets: { list: 'list', save: 'save', remove: 'remove' } } }));
-vi.mock('../useProtectedMutation', () => ({
+vi.mock('../../../convex/_generated/api', () => ({ api: { assets: { list: 'list', save: 'save', remove: 'remove', usedBy: 'usedBy' } } }));
+vi.mock('../useProtectedMutation', async load => ({
+  ...await load<object>(),
   useProtectedMutation: (name: string) => ({ assetId }: { assetId: string }) => step(`${name} ${assetId}`),
 }));
 vi.mock('../../utils/auth', () => ({ authFetch: async (url: string, init: RequestInit) => {
@@ -23,22 +27,22 @@ vi.mock('../../utils/auth', () => ({ authFetch: async (url: string, init: Reques
 const asset = (id: string): Asset => ({ id, name: id, alt: id, url: `/uploads/${id}.jpg`, type: 'image' });
 const file = (id: string) => `DELETE /api/delete-image?path=%2Fuploads%2F${id}.jpg`;
 const hook = () => renderHook(() => useAssets()).result.current;
-beforeEach(() => { mocks.steps.length = 0; mocks.failing.clear(); mocks.uploaded = [asset('a'), asset('b')]; });
+beforeEach(() => { mocks.steps.length = 0; mocks.failing.clear(); mocks.usedBy = []; mocks.uploaded = [asset('a'), asset('b')]; });
 
-it('deletes the file only after the library entry could be removed', async () => {
-  await hook().deleteAsset(asset('a'));
-  expect(mocks.steps).toEqual(['remove a', file('a')]);
-
-  mocks.steps.length = 0;
-  mocks.failing.add('remove a');
+it('deletes nothing while the asset is in use or its use is unknown', async () => {
+  mocks.usedBy = ['Stadt'];
+  await expect(hook().deleteAsset(asset('a'))).rejects.toMatchObject({ usedBy: ['Stadt'] });
+  mocks.failing.add('usedBy a');
   await expect(hook().deleteAsset(asset('a'))).rejects.toThrow();
-  expect(mocks.steps).toEqual(['remove a']);
+  expect(mocks.steps).toEqual(['usedBy a', 'usedBy a']);
 });
 
-it('keeps the library entry when the file cannot be deleted, so that it can be tried again', async () => {
+it('removes the library entry last, so that a failed deletion can be tried again', async () => {
   mocks.failing.add(file('a'));
   await expect(hook().deleteAsset(asset('a'))).rejects.toThrow();
-  expect(mocks.steps).toEqual(['remove a', file('a'), 'save a']);
+  mocks.failing.clear();
+  await hook().deleteAsset(asset('a'));
+  expect(mocks.steps).toEqual(['usedBy a', file('a'), 'usedBy a', file('a'), 'remove a']);
 });
 
 it('registers uploads and removes files that could not be registered', async () => {

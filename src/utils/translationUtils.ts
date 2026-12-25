@@ -192,11 +192,13 @@ export async function translateField(
   text: string, 
   targetLang: string, 
   isMarkdown: boolean = false,
-  onProgress?: () => void
+  onProgress?: () => void,
+  /** Once aborted, no further request is sent. */
+  signal?: AbortSignal,
 ): Promise<string> {
   if (!text) return '';
   if (!isMarkdown) {
-    const result = await translateText(text, targetLang);
+    const result = await translateText(text, targetLang, 0, signal);
     onProgress?.();
     return result;
   }
@@ -206,7 +208,7 @@ export async function translateField(
   
   for (const block of blocks) {
     if (block.type === 'text' && block.content.trim()) {
-      const translated = await translateText(block.content, targetLang);
+      const translated = await translateText(block.content, targetLang, 0, signal);
       onProgress?.();
       translatedBlocks.push({ ...block, content: translated });
     } else {
@@ -217,9 +219,10 @@ export async function translateField(
   return joinBlocks(translatedBlocks);
 }
 
-export async function translateText(text: string, targetLang: string, attempt = 0): Promise<string> {
+export async function translateText(text: string, targetLang: string, attempt = 0, signal?: AbortSignal): Promise<string> {
   if (!text || !text.trim()) return text;
 
+  signal?.throwIfAborted();
   const cacheKey = `${text}|${targetLang}`;
   if (sessionCache.has(cacheKey)) {
     return sessionCache.get(cacheKey)!;
@@ -252,6 +255,7 @@ export async function translateText(text: string, targetLang: string, attempt = 
     return result;
   } catch (error) {
     if (error instanceof TranslationHttpError && !error.retryable) throw error;
+    signal?.throwIfAborted();
     if (attempt >= MAX_RETRIES) {
       console.error(`Translation failed after ${MAX_RETRIES} retries:`, error);
       throw error;
@@ -259,6 +263,6 @@ export async function translateText(text: string, targetLang: string, attempt = 
     const delay = RETRY_BASE_DELAY_MS * Math.pow(2, attempt);
     console.warn(`Translation attempt ${attempt + 1} failed, retrying in ${delay}ms...`, error);
     await sleep(delay);
-    return translateText(text, targetLang, attempt + 1);
+    return translateText(text, targetLang, attempt + 1, signal);
   }
 }

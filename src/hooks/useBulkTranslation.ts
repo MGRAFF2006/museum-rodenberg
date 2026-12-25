@@ -16,20 +16,25 @@ export function useBulkTranslation() {
   const saveExhibition = useProtectedMutation(api.exhibitions.save);
   const saveArtifact = useProtectedMutation(api.artifacts.save);
   const [progress, setProgress] = useState<{ current: number; total: number; title: string } | null>(null);
-  const stopped = useRef(false);
-  useEffect(() => {
-    stopped.current = false;
-    return () => { stopped.current = true; };
-  }, []);
+  const run = useRef(new AbortController());
+  useEffect(() => () => run.current.abort(), []);
 
   const translateAll = useCallback(async (items: BulkItem[]): Promise<BulkResult> => {
     const result: BulkResult = { saved: 0, failed: [], unreachable: false };
-    stopped.current = false;
+    const { signal } = run.current = new AbortController();
     try {
       for (const [index, item] of items.entries()) {
         setProgress({ current: index + 1, total: items.length, title: item.title });
         // Lists only carry the current language and no long texts, so load the full record.
-        const record = await loadRecord(item);
+        let record: EntityRecord | null;
+        try {
+          record = await loadRecord(item);
+        } catch (error) {
+          console.error('Bulk translation could not load:', item.id, error);
+          result.failed.push(item.title);
+          continue;
+        }
+        if (signal.aborted) return result;
         const fields = record ? (item.type === 'exhibition' ? exhibitionTexts : artifactTexts)(record) : [];
         if (!record || !fields.some(field => field.key === 'title')) continue; // A translation needs a title.
 
@@ -39,19 +44,19 @@ export function useBulkTranslation() {
         try {
           for (const language of LANGUAGES.filter(language => language !== 'de')) {
             for (const field of fields) {
-              if (stopped.current) return result;
-              const text = await translateField(field.text, language, field.isMarkdown);
+              const text = await translateField(field.text, language, field.isMarkdown, undefined, signal);
               if (field.type === 'detailed') translated.detailedContent![language] = text;
               else translated.translations![language] = { ...translated.translations![language], [field.key]: text };
             }
           }
         } catch (error) {
+          if (signal.aborted) return result;
           console.error('Bulk translation stopped:', error);
           result.failed.push(item.title);
           result.unreachable = true;
           return result;
         }
-        if (stopped.current) return result;
+        if (signal.aborted) return result;
 
         try {
           const revision = { expectedRevision: record.revision ?? 0, expectedDocumentId: record.documentId };
@@ -79,5 +84,5 @@ export function useBulkTranslation() {
     }
   }, [convex, saveExhibition, saveArtifact]);
 
-  return { progress, translateAll, stop: () => { stopped.current = true; } };
+  return { progress, translateAll, stop: () => run.current.abort() };
 }

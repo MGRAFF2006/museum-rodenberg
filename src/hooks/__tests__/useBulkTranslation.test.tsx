@@ -18,7 +18,10 @@ vi.mock('../useProtectedMutation', () => ({ useProtectedMutation: (operation: st
   mocks.saved.push({ operation, ...args });
 } }));
 vi.mock('../../utils/translationUtils', () => ({
-  translateField: (text: string, language: string) => mocks.translate(text, language),
+  translateField: (text: string, language: string, _markdown: boolean, _progress: undefined, signal: AbortSignal) => {
+    signal.throwIfAborted();
+    return mocks.translate(text, language);
+  },
 }));
 
 const artifact = (slug: string, overrides = {}) => ({
@@ -92,4 +95,12 @@ it('skips records that are gone or have no German title', async () => {
     expect(await result.current.translateAll(items('gone', 'b'))).toEqual({ saved: 0, failed: [], unreachable: false });
   });
   expect(mocks.saved).toEqual([]);
+});
+
+it('names a record that could not be loaded and goes on', async () => {
+  vi.spyOn(convex, 'query').mockRejectedValueOnce(new Error('server error'));
+  const { result } = renderHook(useBulkTranslation);
+  await act(async () => {
+    expect(await result.current.translateAll(items('a', 'b'))).toEqual({ saved: 1, failed: ['a'], unreachable: false });
+  });
 });

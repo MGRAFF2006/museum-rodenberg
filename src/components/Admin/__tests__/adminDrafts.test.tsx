@@ -90,3 +90,19 @@ it('renews an expired session on top of the draft and continues the request', as
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(screen.getByLabelText('draft')).toHaveValue('typed');
 });
+
+it('asks for a login again after the page was left while the dialog was open', async () => {
+  confirm.mockReturnValue(true);
+  const router = await openEditor(true);
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 401 })));
+  const first = authFetch('/api/content-write', { method: 'POST' });
+  await screen.findByRole('dialog', { name: 'sessionExpired' });
+  await act(async () => { await router.navigate('/'); });
+  expect((await first).status).toBe(401);
+
+  setToken('session');
+  await act(async () => { await router.navigate('/admin'); });
+  const second = authFetch('/api/content-write', { method: 'POST' });
+  fireEvent.click(await screen.findByRole('button', { name: 'cancel' }));
+  expect((await second).status).toBe(401);
+});

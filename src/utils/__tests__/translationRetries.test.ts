@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { translateText } from '../translationUtils';
+import { translateField, translateText } from '../translationUtils';
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.useRealTimers(); });
 it.each([400, 401, 403, 404, 422])('does not retry permanent HTTP %i failures', async (status) => {
   const fetcher = vi.fn(async () => new Response('{}', { status }));
@@ -26,4 +26,13 @@ it('passes a finite deadline to browser translation requests', async () => {
   vi.stubGlobal('fetch', fetcher);
   await expect(translateText('deadline-fixture', 'en')).resolves.toBe('bounded');
   expect(timeout).toHaveBeenCalledWith(35_000);
+});
+it('sends nothing more once it is stopped, neither the next text block nor a retry', async () => {
+  for (const status of [200, 503]) {
+    const run = new AbortController();
+    const fetcher = vi.fn(async () => { run.abort(); return new Response(JSON.stringify({ translatedText: 'x' }), { status }); });
+    vi.stubGlobal('fetch', fetcher);
+    await expect(translateField(`stopped ${status}\n\n![a](/a.jpg)\n\nsecond ${status}`, 'en', true, undefined, run.signal)).rejects.toThrow();
+    expect(fetcher).toHaveBeenCalledOnce();
+  }
 });

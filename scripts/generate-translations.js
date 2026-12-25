@@ -23,6 +23,7 @@ const HASH_FILE = path.join(TRANSLATIONS_DIR, 'ui-hashes.json');
 const MAX_RETRIES = 5;
 const RETRY_BASE_DELAY_MS = 1000;
 const MAX_FAILURES_IN_A_ROW = 3;
+const BY_HAND = 'by-hand:';
 
 /** Same scheme as getHash in src/utils/translationUtils.ts. */
 const getHash = text => crypto.createHash('sha256').update('v2:' + text).digest('hex');
@@ -89,30 +90,38 @@ let failuresInARow = 0;
 /**
  * Brings one translated text up to date and returns whether anything changed.
  * `hashes` remembers, per language, which German text a translation was made from:
- * - without a hash the translation was written by hand and is kept as current,
+ * - a translation without a hash was written by hand: it is never changed or removed, and a
+ *   later change of its German text is only reported,
  * - after a failure the old hash stays, so that the next run tries again,
  * - a translation whose German source is gone is removed as well.
  */
 async function sync({ label, source, target, hashes, key, language, translate }) {
+  const byHand = hashes[key]?.startsWith(BY_HAND);
   if (!source?.trim()) {
-    if (!hashes[key]) return false;
+    if (!hashes[key] || byHand) return false;
     delete target[key];
     delete hashes[key];
     return true;
   }
   const hash = getHash(source);
   if (target[key] && hashes[key] === hash) return false;
-  if (!target[key] || hashes[key]) {
-    try {
-      target[key] = await translate(source, language);
-      failuresInARow = 0;
-      console.log(`  ${label} [${language}] translated`);
-    } catch (error) {
-      failures++;
-      console.error(`  ${label} [${language}] failed: ${error.message}`);
-      if (++failuresInARow >= MAX_FAILURES_IN_A_ROW) throw new Error('The translation service does not work; stopped.');
-      return false;
-    }
+  if (target[key] && !hashes[key]) {
+    hashes[key] = BY_HAND + hash;
+    return true;
+  }
+  if (target[key] && byHand) {
+    if (hashes[key] !== BY_HAND + hash) console.warn(`  ${label} [${language}] was written by hand and its German text has changed; please check it`);
+    return false;
+  }
+  try {
+    target[key] = await translate(source, language);
+    failuresInARow = 0;
+    console.log(`  ${label} [${language}] translated`);
+  } catch (error) {
+    failures++;
+    console.error(`  ${label} [${language}] failed: ${error.message}`);
+    if (++failuresInARow >= MAX_FAILURES_IN_A_ROW) throw new Error('The translation service does not work; stopped.');
+    return false;
   }
   hashes[key] = hash;
   return true;
