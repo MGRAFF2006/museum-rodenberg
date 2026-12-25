@@ -16,7 +16,7 @@ vi.mock('../components/AccessibilityPanel', () => ({ AccessibilityPanel: () => n
 vi.mock('../components/TextToSpeechButton', () => ({ TextToSpeechButton: () => null }));
 
 const record = (slug: string, title: string, tags: string[], enabledAttributes = ['tags', 'description']) => ({
-  _id: slug, slug, qrCode: slug, image: '', isFeatured: false, artifactSlugs: [], enabledAttributes, tags, media: [],
+  _id: slug, slug, qrCode: slug, image: '', enabledAttributes, tags, media: [],
   translations: [
     { language: 'de', title: `${title} (de)`, description: 'Deutscher Text ![Bild](/bild.jpg)' },
     { language: 'en', title, description: slug === 'loom' ? '' : 'English text ![Picture](/bild.jpg)' },

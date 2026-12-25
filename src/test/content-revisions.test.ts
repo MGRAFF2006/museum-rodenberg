@@ -11,7 +11,6 @@ for (const [type, operations] of [['artifact', artifacts], ['exhibition', exhibi
     function draft() {
       return {
         serverSecret: 'fixture-credential', slug: 'object', qrCode: 'qr', image: 'photo',
-        ...(type === 'exhibition' ? { isFeatured: false, artifactSlugs: [] } : {}),
         translations: [{ language: 'de', title: 'Initial', description: 'Story' }],
         mediaItems: [{ mediaType: 'image', url: 'photo', sortOrder: 0 }],
       };

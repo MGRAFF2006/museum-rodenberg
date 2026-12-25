@@ -21,7 +21,7 @@ vi.mock('../VisualEditor', () => ({ VisualEditor: ({ content }: { content: strin
 
 function fixture() {
   return {
-    _id: 'object', slug: 'object', qrCode: 'qr', image: '', isFeatured: false, artifactSlugs: [], media: [],
+    _id: 'object', slug: 'object', qrCode: 'qr', image: '', media: [],
     dateRange: 'Dates', location: 'Location', curator: 'Curator', organizer: 'Organizer', sponsor: 'Sponsor',
     dimensions: 'Dimensions', provenance: 'Provenance',
     enabledAttributes: ['title', 'description', 'dateRange', 'location', 'curator', 'organizer', 'sponsor', 'artist', 'dimensions', 'provenance'],

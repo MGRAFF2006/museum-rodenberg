@@ -100,14 +100,14 @@ export const ContentProvider: React.FC<{ children: ReactNode }> = ({ children })
   const getArtifactsByExhibition = useCallback((exhibitionId: string): Artifact[] => {
     const exhibition = exhibitions.find(ex => ex.id === exhibitionId);
     const listedIds = exhibition?.artifacts || [];
-    // Curators choose the order; objects missing from the list follow it.
+    // The list only gives the order; objects missing from it come last.
     const position = (art: Artifact) => {
       const index = listedIds.indexOf(art.id);
       return index === -1 ? listedIds.length : index;
     };
 
     return artifacts
-      .filter(art => listedIds.includes(art.id) || art.exhibition === exhibitionId)
+      .filter(art => art.exhibition === exhibitionId)
       .sort((a, b) => position(a) - position(b));
   }, [exhibitions, artifacts]);
 

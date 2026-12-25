@@ -9,8 +9,8 @@ const artifact = (slug: string, exhibitionSlug?: string) => ({
 });
 const rows: Record<string, unknown> = {
   'exhibitions:listForLanguage': [{
-    _id: 'room', slug: 'room', qrCode: 'room', image: '', isFeatured: false, media: [],
-    artifactSlugs: ['third', 'first'], translations: [{ language: 'de', title: 'Room', description: '' }],
+    _id: 'room', slug: 'room', qrCode: 'room', image: '', media: [],
+    artifactSlugs: ['third', 'elsewhere', 'first'], translations: [{ language: 'de', title: 'Room', description: '' }],
   }],
   'artifacts:listForLanguage': [artifact('first', 'room'), artifact('unlisted', 'room'), artifact('elsewhere'), artifact('third', 'room')],
   'assets:list': [],
@@ -18,7 +18,7 @@ const rows: Record<string, unknown> = {
 vi.mock('convex/react', () => ({ useQuery: (query: never) => rows[getFunctionName(query)] }));
 vi.mock('../../hooks/useLanguage', () => ({ useLanguage: () => ({ currentLanguage: 'de' }) }));
 
-it('shows objects in the order the curator listed them, then unlisted members', () => {
+it('shows objects of an exhibition in the listed order, then the others', () => {
   const { result } = renderHook(() => useContent(), { wrapper: ContentProvider });
   expect(result.current.getArtifactsByExhibition('room').map(item => item.id)).toEqual(['third', 'first', 'unlisted']);
 });

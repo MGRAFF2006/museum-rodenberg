@@ -1,289 +1,91 @@
-import { query, mutation, type MutationCtx } from "./_generated/server";
-import { ConvexError, v } from "convex/values";
+import { query, mutation, type QueryCtx } from "./_generated/server";
+import { v } from "convex/values";
+import type { Doc, Id } from "./_generated/dataModel";
 import { requireServerSecret } from "./auth";
+import { artifactTexts, listed, mediaOf, removeAll, requireCurrent, requireNewOrCurrent, saveMedia, saveTexts } from "./content";
 import { validateContentInput } from "./contentValidation";
+import { artifactFields, artifactTextFields, expectedVersion, saveOptions } from "./fields";
+
+const bySlug = (ctx: QueryCtx, slug: string) =>
+  ctx.db.query("artifacts").withIndex("by_slug", (q) => q.eq("slug", slug)).first();
+
+const textsOf = (ctx: QueryCtx, id: Id<"artifacts">) =>
+  ctx.db.query("artifact_translations").withIndex("by_artifact", (q) => q.eq("artifactId", id)).collect();
+
+/** Old objects may only appear in the list of an exhibition. Their next save stores it on the object. */
+const exhibitionOf = (artifact: Doc<"artifacts">, exhibitions: Doc<"exhibitions">[]) =>
+  artifact.exhibitionSlug ??
+  exhibitions.find((exhibition) => exhibition.artifactSlugs?.includes(artifact.slug))?.slug;
 
 // ── Queries ──────────────────────────────────────────────────────
 
-/** List artifacts with only the requested language (+ de fallback).
- *  Reads only those languages through the translation language index.
- *  Omits detailedContent from translations (only needed on detail pages). */
+/** All artifacts in the requested language, with German as fallback and without long texts. */
 export const listForLanguage = query({
   args: { language: v.string() },
   handler: async (ctx, args) => {
-    const langs = new Set([args.language, "de"]);
-
-    const [artifacts, allTranslations, allMedia] = await Promise.all([
+    const [artifacts, exhibitions, texts] = await Promise.all([
       ctx.db.query("artifacts").collect(),
-      Promise.all(
-        [...langs].map((language) =>
-          ctx.db
-            .query("artifact_translations")
-            .withIndex("by_language", (q) => q.eq("language", language))
-            .collect()
-        )
-      ).then((rows) => rows.flat().sort((a, b) =>
-        // Match the original full-table creation order when merging language ranges.
-        a._creationTime - b._creationTime || (a._id < b._id ? -1 : a._id > b._id ? 1 : 0)
-      )),
-      ctx.db
-        .query("media")
-        .withIndex("by_parent", (q) => q.eq("parentType", "artifact"))
-        .collect(),
+      ctx.db.query("exhibitions").collect(),
+      artifactTexts(ctx, args.language),
     ]);
-
-    // Build lookup maps for the requested language and German fallback
-    const translationsByArtId = new Map<string, typeof allTranslations>();
-    for (const t of allTranslations) {
-      const key = t.artifactId;
-      const arr = translationsByArtId.get(key) ?? [];
-      // Strip detailedContent to reduce payload (only needed on detail pages)
-      const rest = { ...t };
-      delete rest.detailedContent;
-      arr.push(rest as typeof t);
-      translationsByArtId.set(key, arr);
-    }
-    const mediaBySlug = new Map<string, typeof allMedia>();
-    for (const m of allMedia) {
-      const arr = mediaBySlug.get(m.parentSlug) ?? [];
-      arr.push(m);
-      mediaBySlug.set(m.parentSlug, arr);
-    }
-
-    return artifacts.map((art) => ({
-      ...art,
-      translations: translationsByArtId.get(art._id) ?? [],
-      media: mediaBySlug.get(art.slug) ?? [],
-    }));
+    const placed = artifacts.map((artifact) => ({ ...artifact, exhibitionSlug: exhibitionOf(artifact, exhibitions) }));
+    return listed(ctx, "artifact", placed, texts, (text) => text.artifactId);
   },
 });
 
-/** Get a single artifact by slug, with translations and media. */
+/** One artifact with all languages, long texts and media. */
 export const getBySlug = query({
   args: { slug: v.string() },
   handler: async (ctx, args) => {
-    const artifact = await ctx.db
-      .query("artifacts")
-      .withIndex("by_slug", (q) => q.eq("slug", args.slug))
-      .first();
+    const artifact = await bySlug(ctx, args.slug);
     if (!artifact) return null;
-
-    const translations = await ctx.db
-      .query("artifact_translations")
-      .withIndex("by_artifact", (q) => q.eq("artifactId", artifact._id))
-      .collect();
-    const mediaItems = await ctx.db
-      .query("media")
-      .withIndex("by_parent", (q) =>
-        q.eq("parentType", "artifact").eq("parentSlug", artifact.slug)
-      )
-      .collect();
-    return { ...artifact, revision: artifact.revision ?? 0, translations, media: mediaItems };
+    return {
+      ...artifact,
+      exhibitionSlug: exhibitionOf(artifact, await ctx.db.query("exhibitions").collect()),
+      revision: artifact.revision ?? 0,
+      translations: await textsOf(ctx, artifact._id),
+      media: await mediaOf(ctx, "artifact", artifact.slug),
+    };
   },
 });
 
 // ── Mutations ────────────────────────────────────────────────────
 
-async function syncExhibitionMembership(
-  ctx: MutationCtx,
-  slug: string,
-  exhibitionSlug?: string
-) {
-  // Scan all lists so moves and repeated deletes also repair stale memberships.
-  const exhibitions = await ctx.db.query("exhibitions").collect();
-  for (const exhibition of exhibitions) {
-    const listed = exhibition.artifactSlugs.includes(slug);
-    if (exhibition.slug === exhibitionSlug) {
-      if (!listed) {
-        await ctx.db.patch(exhibition._id, {
-          artifactSlugs: [...exhibition.artifactSlugs, slug],
-          revision: (exhibition.revision ?? 0) + 1,
-        });
-      }
-    } else if (listed) {
-      await ctx.db.patch(exhibition._id, {
-        artifactSlugs: exhibition.artifactSlugs.filter((s) => s !== slug),
-        revision: (exhibition.revision ?? 0) + 1,
-      });
-    }
-  }
-}
-
 /** Create or update an artifact. */
 export const save = mutation({
-  args: { serverSecret: v.optional(v.string()),
-    slug: v.string(),
-    expectedRevision: v.optional(v.number()),
-    expectedDocumentId: v.optional(v.string()),
-    qrCode: v.string(),
-    exhibitionSlug: v.optional(v.string()),
-    image: v.string(),
-    materials: v.optional(v.array(v.string())),
-    dimensions: v.optional(v.string()),
-    provenance: v.optional(v.string()),
-    tags: v.optional(v.array(v.string())),
-    enabledAttributes: v.optional(v.array(v.string())),
-    createOnly: v.optional(v.boolean()),
-    replaceTranslations: v.optional(v.boolean()),
-    removeLanguages: v.optional(v.array(v.string())),
-    // Translations as an array
-    translations: v.array(
-      v.object({
-        language: v.string(),
-        title: v.string(),
-        period: v.optional(v.string()),
-        artist: v.optional(v.string()),
-        description: v.string(),
-        significance: v.optional(v.string()),
-        detailedContent: v.optional(v.string()),
-      })
-    ),
-    // Media items
-    mediaItems: v.optional(
-      v.array(
-        v.object({
-          mediaType: v.union(
-            v.literal("image"),
-            v.literal("video"),
-            v.literal("audio")
-          ),
-          url: v.string(),
-          title: v.optional(v.string()),
-          description: v.optional(v.string()),
-          sortOrder: v.number(),
-        })
-      )
-    ),
-  },
-  handler: async (ctx, { serverSecret, createOnly, replaceTranslations, removeLanguages, ...args }) => {
+  args: { ...saveOptions, ...artifactFields, translations: v.array(v.object(artifactTextFields)) },
+  handler: async (ctx, args) => {
+    const {
+      serverSecret, createOnly, replaceTranslations, removeLanguages,
+      expectedRevision, expectedDocumentId, translations, mediaItems, ...fields
+    } = args;
     requireServerSecret(serverSecret);
-    validateContentInput(args.slug, args.translations);
-    const { translations, mediaItems, expectedRevision, expectedDocumentId, ...artifactData } = args;
-    if (artifactData.exhibitionSlug === "") artifactData.exhibitionSlug = undefined;
+    validateContentInput(args.slug, translations);
 
-    // Check if artifact already exists
-    const existing = await ctx.db
-      .query("artifacts")
-      .withIndex("by_slug", (q) => q.eq("slug", args.slug))
-      .first();
-
-    const exhibitionChanged = args.exhibitionSlug !== undefined &&
-      artifactData.exhibitionSlug !== (existing?.exhibitionSlug || undefined);
+    const existing = await bySlug(ctx, args.slug);
     if (createOnly && existing) throw new Error("An artifact with this ID already exists");
-    if (existing
-      ? expectedRevision !== (existing.revision ?? 0) || expectedDocumentId !== existing._id
-      : expectedRevision !== undefined || expectedDocumentId !== undefined) {
-      throw new ConvexError({ code: "STALE_CONTENT" });
-    }
-    const revision = existing ? (existing.revision ?? 0) + 1 : 0;
-    let artifactId;
-    if (existing) {
-      await ctx.db.patch(existing._id, { ...artifactData, revision });
-      artifactId = existing._id;
-    } else {
-      artifactId = await ctx.db.insert("artifacts", { ...artifactData, revision });
-    }
+    requireNewOrCurrent(existing, { expectedRevision, expectedDocumentId });
 
-    if (exhibitionChanged) {
-      await syncExhibitionMembership(ctx, args.slug, args.exhibitionSlug || undefined);
-    }
+    if (existing) await ctx.db.patch(existing._id, { ...fields, revision: (existing.revision ?? 0) + 1 });
+    const artifactId = existing?._id ?? await ctx.db.insert("artifacts", { ...fields, revision: 0 });
 
-    // Upsert translations
-    for (const t of translations) {
-      const existingT = await ctx.db
-        .query("artifact_translations")
-        .withIndex("by_artifact_lang", (q) =>
-          q.eq("artifactId", artifactId).eq("language", t.language)
-        )
-        .first();
-      if (existingT) {
-        await ctx.db.patch(existingT._id, { ...t, artifactId });
-      } else {
-        await ctx.db.insert("artifact_translations", {
-          ...t,
-          artifactId,
-        });
-      }
-    }
-
-    if (replaceTranslations || removeLanguages?.length) {
-      const languages = new Set(translations.map((t) => t.language));
-      const removed = new Set(removeLanguages);
-      const stored = await ctx.db
-        .query("artifact_translations")
-        .withIndex("by_artifact", (q) => q.eq("artifactId", artifactId))
-        .collect();
-      for (const translation of stored) {
-        if (!languages.has(translation.language) && (replaceTranslations || removed.has(translation.language))) {
-          await ctx.db.delete(translation._id);
-        }
-      }
-    }
-
-    // Omission preserves media; a supplied array replaces it, including [].
-    if (mediaItems !== undefined) {
-      const existingMedia = await ctx.db
-        .query("media")
-        .withIndex("by_parent", (q) =>
-          q.eq("parentType", "artifact").eq("parentSlug", args.slug)
-        )
-        .collect();
-      for (const m of existingMedia) {
-        await ctx.db.delete(m._id);
-      }
-      for (const m of mediaItems) {
-        await ctx.db.insert("media", {
-          parentType: "artifact",
-          parentSlug: args.slug,
-          ...m,
-        });
-      }
-    }
-
+    await saveTexts(ctx, await textsOf(ctx, artifactId), translations, { replaceTranslations, removeLanguages },
+      (text) => ctx.db.insert("artifact_translations", { ...text, artifactId }));
+    await saveMedia(ctx, "artifact", args.slug, mediaItems);
     return artifactId;
   },
 });
 
-/** Delete an artifact and its translations/media. */
+/** Delete an artifact with its texts and media. */
 export const remove = mutation({
-  args: {
-    serverSecret: v.optional(v.string()),
-    slug: v.string(),
-    expectedRevision: v.optional(v.number()),
-    expectedDocumentId: v.optional(v.string()),
-  },
-  handler: async (ctx, { serverSecret, ...args }) => {
+  args: { ...expectedVersion, serverSecret: v.optional(v.string()), slug: v.string() },
+  handler: async (ctx, { serverSecret, slug, ...expected }) => {
     requireServerSecret(serverSecret);
-    const artifact = await ctx.db
-      .query("artifacts")
-      .withIndex("by_slug", (q) => q.eq("slug", args.slug))
-      .first();
-    if (!artifact || args.expectedRevision !== (artifact.revision ?? 0) ||
-      args.expectedDocumentId !== artifact._id) {
-      throw new ConvexError({ code: "STALE_CONTENT" });
-    }
-    await syncExhibitionMembership(ctx, args.slug);
+    const artifact = await bySlug(ctx, slug);
+    requireCurrent(artifact, expected);
 
-    // Delete translations
-    const translations = await ctx.db
-      .query("artifact_translations")
-      .withIndex("by_artifact", (q) => q.eq("artifactId", artifact._id))
-      .collect();
-    for (const t of translations) {
-      await ctx.db.delete(t._id);
-    }
-
-    // Delete media
-    const media = await ctx.db
-      .query("media")
-      .withIndex("by_parent", (q) =>
-        q.eq("parentType", "artifact").eq("parentSlug", args.slug)
-      )
-      .collect();
-    for (const m of media) {
-      await ctx.db.delete(m._id);
-    }
-
+    await removeAll(ctx, await textsOf(ctx, artifact._id));
+    await removeAll(ctx, await mediaOf(ctx, "artifact", slug));
     await ctx.db.delete(artifact._id);
   },
 });

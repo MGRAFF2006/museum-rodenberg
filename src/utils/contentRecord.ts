@@ -72,8 +72,6 @@ export const exhibitionSaveArgs = (record: EntityRecord, slug: string): SaveArgs
   curator: record.curator || '',
   organizer: record.organizer || '',
   sponsor: record.sponsor || '',
-  isFeatured: record.isFeatured || false,
-  artifactSlugs: record.artifacts || [],
   translations: translationsOf(record, ['subtitle']),
 });
 

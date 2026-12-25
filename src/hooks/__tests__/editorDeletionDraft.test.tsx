@@ -16,8 +16,8 @@ vi.mock('../../components/Admin/AssetSelector', () => ({ AssetSelector: () => nu
 vi.mock('../../components/Admin/VisualEditor', () => ({ VisualEditor: () => null }));
 
 function record(revision?: number, documentId = 'original-document') {
-  return { _id: documentId, slug: 'Legacy_Object', revision, qrCode: 'qr', image: '', isFeatured: false,
-    artifactSlugs: [], enabledAttributes: [], media: [],
+  return { _id: documentId, slug: 'Legacy_Object', revision, qrCode: 'qr', image: '',
+    enabledAttributes: [], media: [],
     translations: [{ language: 'de', title: 'Initial title', description: 'Story' }],
   };
 }

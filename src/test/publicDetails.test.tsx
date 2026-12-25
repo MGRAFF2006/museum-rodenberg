@@ -37,7 +37,7 @@ beforeEach(() => {
   mobile = true;
   record = {
     _id: 'stored-item', slug: 'stored-item', qrCode: 'ITEM', image: 'image-asset',
-    isFeatured: false, artifactSlugs: [], enabledAttributes: ['description', 'detailedContent'],
+    enabledAttributes: ['description', 'detailedContent'],
     translations: [
       { language: 'de', title: 'Deutscher Titel', description: 'Beschreibung', detailedContent: 'Deutsche Details' },
       { language: 'en', title: 'English title', description: 'Description', detailedContent: 'English details' },

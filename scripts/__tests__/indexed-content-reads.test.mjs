@@ -13,7 +13,7 @@ function load(name, server = {}) {
   }).outputText;
   runInNewContext(compiled, {
     exports,
-    require: (name) => name === 'convex/values' ? { v: validators } : {
+    require: (name) => name === 'convex/values' ? { v: validators } : !name.includes('_generated') && name.startsWith('./') ? load(name.slice(2), server) : {
       query: (definition) => definition.handler,
       mutation: (definition) => definition.handler,
       ...server,
@@ -99,6 +99,7 @@ function database() {
 // Reference the former full-table join and language filter, independently of the new indexes.
 async function previousList(ctx, kind, language) {
   const records = await ctx.db.query(`${kind}s`).collect();
+  if (kind === 'artifact') await ctx.db.query('exhibitions').collect(); // for objects only listed there
   const translations = await ctx.db.query(`${kind}_translations`).collect();
   const media = await ctx.db.query('media').withIndex('by_parent', (q) => q.eq('parentType', kind)).collect();
   return records.map((record) => ({ ...record,
@@ -119,8 +120,9 @@ for (const [kind, queries] of [['artifact', artifacts], ['exhibition', exhibitio
       const previous = database();
       const result = await queries.listForLanguage(current, { language });
       assert.deepEqual(plain(result), plain(await previousList(previous, kind, language)));
-      assert.equal(previous.reads.rows, 4500);
-      assert.equal(current.reads.rows, language === 'en' ? 2000 : 1500);
+      const items = kind === 'artifact' ? 1000 : 500;
+      assert.equal(previous.reads.rows, 4000 + items);
+      assert.equal(current.reads.rows, items + (language === 'en' ? 1500 : 1000));
       assert.equal(current.reads.calls.filter((call) => call.table === `${kind}_translations`).length, language === 'de' ? 1 : 2);
       assert.ok(result.every((row) => row.translations.every((translation) => !('detailedContent' in translation))));
     });

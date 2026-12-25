@@ -17,8 +17,8 @@ vi.mock('../../components/Admin/AssetSelector', () => ({ AssetSelector: () => nu
 vi.mock('../../components/Admin/VisualEditor', () => ({ VisualEditor: () => null }));
 
 function fixture(revision?: number) {
-  return { _id: 'object', slug: 'object', revision, qrCode: 'qr', image: '', isFeatured: false,
-    artifactSlugs: [], enabledAttributes: [], media: [],
+  return { _id: 'object', slug: 'object', revision, qrCode: 'qr', image: '',
+    enabledAttributes: [], media: [],
     translations: [{ language: 'de', title: 'Initial title', description: 'Story' }],
   };
 }

@@ -20,7 +20,7 @@ vi.mock('../VisualEditor', () => ({ VisualEditor: () => null }));
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.query.mockReturnValue({
-    _id: 'object', slug: 'object', qrCode: 'qr', image: '', isFeatured: false, artifactSlugs: [], media: [],
+    _id: 'object', slug: 'object', qrCode: 'qr', image: '', media: [],
     enabledAttributes: ['materials', 'tags'], materials: ['paper'], tags: ['history'],
     translations: [{ language: 'de', title: 'Object', description: 'Story' }],
   });

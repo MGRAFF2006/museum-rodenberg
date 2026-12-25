@@ -15,7 +15,7 @@ function fixture(kind: Kind) {
   const rows: Record<string, Record<string, unknown>[]> = {
     [table]: [{ _id: 'item-id', slug: 'item', qrCode: 'ITEM', image: '',
       ...(kind === 'artifact' ? { dimensions: '10 cm', provenance: 'Old owner', exhibitionSlug: 'parent' } :
-        { dateRange: '1900', location: 'Old room', curator: 'Old curator', organizer: 'Old organizer', sponsor: 'Old sponsor', artifactSlugs: [], isFeatured: false }) }],
+        { dateRange: '1900', location: 'Old room', curator: 'Old curator', organizer: 'Old organizer', sponsor: 'Old sponsor' }) }],
     [translationTable]: [
       { _id: 'de-row', [parentId]: 'item-id', language: 'de', title: 'Titel', description: 'Beschreibung', detailedContent: 'Old details',
         ...(kind === 'artifact' ? { period: '1900', artist: 'Old artist', significance: 'Old significance' } : { subtitle: 'Old subtitle' }) },
@@ -54,7 +54,6 @@ function fixture(kind: Kind) {
     },
   };
   const args = { serverSecret: credential, expectedRevision: 0, expectedDocumentId: 'item-id', slug: 'item', qrCode: 'ITEM', image: '',
-    ...(kind === 'exhibition' ? { isFeatured: false, artifactSlugs: [] } : {}),
     translations: [{ language: 'de', title: 'Titel', description: 'Beschreibung' }], mediaItems: [] };
   const save = (changes: Record<string, unknown>) => handler(kind)({ db }, JSON.parse(JSON.stringify({ ...args, ...changes })));
   return { rows, table, translationTable, save };
@@ -110,10 +109,10 @@ describe.each(['artifact', 'exhibition'] as const)('%s editor save contract', ki
   });
 });
 
-it('normalizes an explicitly empty artifact parent to a deleted optional field while omission preserves it', async () => {
+it('stores an explicitly empty artifact parent while omission preserves it', async () => {
   const { rows, save } = fixture('artifact');
   await save({ exhibitionSlug: undefined });
   expect(rows.artifacts[0].exhibitionSlug).toBe('parent');
   await save({ exhibitionSlug: '', expectedRevision: 1 });
-  expect(rows.artifacts[0]).not.toHaveProperty('exhibitionSlug');
+  expect(rows.artifacts[0].exhibitionSlug).toBe('');
 });

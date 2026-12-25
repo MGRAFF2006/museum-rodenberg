@@ -128,7 +128,6 @@ export interface EntityRecord {
   curator?: string;
   organizer?: string;
   sponsor?: string;
-  isFeatured?: boolean;
   artifacts?: string[];
   [key: string]: unknown;
 }

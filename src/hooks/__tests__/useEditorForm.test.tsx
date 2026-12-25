@@ -4,7 +4,7 @@ import { LANGUAGES } from '../../utils/contentRecord';
 import { useEditorForm, type EditorConfig } from '../useEditorForm';
 import { ArtifactEditor } from '../../components/Admin/ArtifactEditor';
 import { ExhibitionEditor } from '../../components/Admin/ExhibitionEditor';
-import { convexArtifactToRaw, convexExhibitionToRaw, type ConvexArtifact, type ConvexExhibition } from '../../utils/convexConverters';
+import { convexArtifactToRaw, type ConvexArtifact, type ConvexExhibition } from '../../utils/convexConverters';
 import type { EntityRecord } from '../../types';
 
 const mocks = vi.hoisted(() => ({
@@ -35,7 +35,6 @@ vi.mock('../../components/Admin/VisualEditor', () => ({ VisualEditor: ({ content
 function fixture(slug: string): ConvexExhibition & ConvexArtifact {
   return {
     _id: slug, slug, qrCode: `qr-${slug}`, image: 'thumbnail',
-    isFeatured: true, artifactSlugs: ['artifact'],
     enabledAttributes: ['description', 'detailedContent'],
     translations: LANGUAGES.map(language => ({
       language, title: `${slug}-${language}`, description: `![Photo](content-${slug})`,
@@ -171,7 +170,6 @@ for (const [name, Editor] of [['artifact', ArtifactEditor], ['exhibition', Exhib
         slug: 'first',
         translations: LANGUAGES.map(language => expect.objectContaining({ language, title: `first-${language}`, detailedContent: `Details first-${language}` })),
         mediaItems: fixture('first').media,
-        ...(name === 'exhibition' ? { isFeatured: true } : {}),
       }));
     });
 
@@ -185,11 +183,7 @@ for (const [name, Editor] of [['artifact', ArtifactEditor], ['exhibition', Exhib
   });
 }
 
-it.each([true, false])('preserves exhibition isFeatured=%s in raw editor data', isFeatured => {
-  expect(convexExhibitionToRaw({ ...fixture('first'), isFeatured }).isFeatured).toBe(isFeatured);
-});
-
- it('prevents saving a draft while translation is still running', async () => {
+it('prevents saving a draft while translation is still running', async () => {
   mocks.translating = true;
   const { result, rerender } = renderHook(() => useEditorForm({ ...baseConfig, id: 'new' }));
   await act(() => result.current.handleSave());
