@@ -189,5 +189,16 @@
   "printLabelsText": "Jedes Etikett öffnet seine Seite direkt mit der Handykamera. Die Codes führen zu",
   "selectAll": "Alle auswählen",
   "selectNone": "Keine auswählen",
-  "print": "Drucken"
+  "print": "Drucken",
+  "share": "Teilen",
+  "linkCopied": "Link kopiert",
+  "copyLink": "Link kopieren:",
+  "remember": "Merken",
+  "shortlist": "Merkliste",
+  "sharedShortlist": "Geteilte Merkliste",
+  "shortlistEmpty": "Hier ist noch nichts. Tippen Sie bei einem Exponat auf „Merken“.",
+  "clearShortlist": "Liste leeren",
+  "clearShortlistConfirm": "Alle Exponate von der Merkliste entfernen?",
+  "adoptShortlist": "In meine Merkliste übernehmen",
+  "showGerman": "Deutschen Text danebenstellen"
 }

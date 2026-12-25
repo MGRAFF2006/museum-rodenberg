@@ -119,5 +119,16 @@
   "ttsError": "Voorlezen mislukt",
   "ttsNoVoices": "Geen stemmen beschikbaar op dit apparaat",
   "video": "Video",
-  "qrScanImage": "Kies een foto van een QR-code"
+  "qrScanImage": "Kies een foto van een QR-code",
+  "share": "Delen",
+  "linkCopied": "Link gekopieerd",
+  "copyLink": "Link kopiëren:",
+  "remember": "Bewaren",
+  "shortlist": "Mijn lijst",
+  "sharedShortlist": "Gedeelde lijst",
+  "shortlistEmpty": "Hier staat nog niets. Tik bij een object op ‘Bewaren’.",
+  "clearShortlist": "Lijst leegmaken",
+  "clearShortlistConfirm": "Alle objecten uit je lijst verwijderen?",
+  "adoptShortlist": "Aan mijn lijst toevoegen",
+  "showGerman": "Duitse tekst ernaast tonen"
 }

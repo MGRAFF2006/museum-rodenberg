@@ -65,6 +65,8 @@ export interface Exhibition {
   translations?: Translations;
   isTranslationMissing?: boolean;
   fallbackFields?: string[];
+  /** German original of the texts that are shown translated. */
+  german?: Record<string, string>;
   _hashes?: Record<string, string>;
   [key: string]: unknown;
 }
@@ -92,6 +94,8 @@ export interface Artifact {
   translations?: Translations;
   isTranslationMissing?: boolean;
   fallbackFields?: string[];
+  /** German original of the texts that are shown translated. */
+  german?: Record<string, string>;
   _hashes?: Record<string, string>;
   [key: string]: unknown;
 }

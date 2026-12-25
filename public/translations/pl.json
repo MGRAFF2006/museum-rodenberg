@@ -119,5 +119,16 @@
   "ttsError": "Odczyt na głos nie powiódł się",
   "ttsNoVoices": "Brak głosów na tym urządzeniu",
   "video": "Wideo",
-  "qrScanImage": "Wybierz zdjęcie kodu QR"
+  "qrScanImage": "Wybierz zdjęcie kodu QR",
+  "share": "Udostępnij",
+  "linkCopied": "Link skopiowany",
+  "copyLink": "Skopiuj link:",
+  "remember": "Zapamiętaj",
+  "shortlist": "Moja lista",
+  "sharedShortlist": "Udostępniona lista",
+  "shortlistEmpty": "Nic tu jeszcze nie ma. Dotknij „Zapamiętaj” przy eksponacie.",
+  "clearShortlist": "Wyczyść listę",
+  "clearShortlistConfirm": "Usunąć wszystkie eksponaty z listy?",
+  "adoptShortlist": "Dodaj do mojej listy",
+  "showGerman": "Pokaż też tekst niemiecki"
 }

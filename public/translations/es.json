@@ -119,5 +119,16 @@
   "ttsError": "Error en la lectura en voz alta",
   "ttsNoVoices": "No hay voces disponibles en este dispositivo",
   "video": "Vídeo",
-  "qrScanImage": "Elegir una foto de un código QR"
+  "qrScanImage": "Elegir una foto de un código QR",
+  "share": "Compartir",
+  "linkCopied": "Enlace copiado",
+  "copyLink": "Copiar enlace:",
+  "remember": "Guardar",
+  "shortlist": "Mi lista",
+  "sharedShortlist": "Lista compartida",
+  "shortlistEmpty": "Aquí no hay nada todavía. Toca «Guardar» en un objeto.",
+  "clearShortlist": "Vaciar lista",
+  "clearShortlistConfirm": "¿Quitar todos los objetos de tu lista?",
+  "adoptShortlist": "Añadir a mi lista",
+  "showGerman": "Mostrar también el texto alemán"
 }

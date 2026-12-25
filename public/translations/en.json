@@ -165,5 +165,16 @@
   "printLabelsText": "Each label opens its page straight from a phone camera. The codes lead to",
   "selectAll": "Select all",
   "selectNone": "Select none",
-  "print": "Print"
+  "print": "Print",
+  "share": "Share",
+  "linkCopied": "Link copied",
+  "copyLink": "Copy link:",
+  "remember": "Remember",
+  "shortlist": "My list",
+  "sharedShortlist": "Shared list",
+  "shortlistEmpty": "Nothing here yet. Tap “Remember” on an artifact.",
+  "clearShortlist": "Clear list",
+  "clearShortlistConfirm": "Remove all artifacts from your list?",
+  "adoptShortlist": "Add to my list",
+  "showGerman": "Show German text alongside"
 }
