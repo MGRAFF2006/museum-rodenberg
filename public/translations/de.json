@@ -184,5 +184,10 @@
   "bulkTranslateStopped": "Die Übersetzung wurde abgebrochen, weil der Übersetzungsdienst nicht antwortet. Bereits gespeicherte Übersetzungen bleiben erhalten.",
   "stopTranslation": "Übersetzung anhalten",
   "noArtifactsInSelection": "In dieser Auswahl gibt es keine Exponate.",
-  "add": "Hinzufügen"
+  "add": "Hinzufügen",
+  "printLabels": "QR-Etiketten drucken",
+  "printLabelsText": "Jedes Etikett öffnet seine Seite direkt mit der Handykamera. Die Codes führen zu",
+  "selectAll": "Alle auswählen",
+  "selectNone": "Keine auswählen",
+  "print": "Drucken"
 }

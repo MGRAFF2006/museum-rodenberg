@@ -34,6 +34,7 @@ it('opens the same artifact by its printed URL and legacy key, and keeps exhibit
   expect(find(`${origin}/artifact/map-1800`)).toMatchObject({ type: 'artifact', item: { id: 'map-1800' } });
   expect(find(`${origin}/artifact/map-1800/?from=label#map`)).toEqual(find('MAP_1800'));
   expect(find('MAP_1800')).toMatchObject({ type: 'artifact', item: { id: 'map-1800' } });
+  expect(find(`${origin}/exhibition/town`)).toEqual(find('STÄDTE'));
   expect(find('STÄDTE')).toMatchObject({ type: 'exhibition', item: { id: 'town' } });
 });
 
@@ -41,7 +42,7 @@ it.each([
   `${origin}/artifact/unknown`,
   `${origin}/artifact/MAP_1800`,
   `${origin}/artifact/map-1800/details`,
-  `${origin}/exhibition/town`,
+  `${origin}/exhibition/map-1800`,
   'https://other.example/artifact/map-1800',
   `${otherPort.origin}/artifact/map-1800`,
   `${window.location.protocol}//user@${window.location.host}/artifact/map-1800`,

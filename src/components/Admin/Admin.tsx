@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useBlocker } from 'react-router-dom';
 import { useLanguage } from '../../hooks/useLanguage';
 import { AdminLogin } from './AdminLogin';
+import { LabelSheet } from './LabelSheet';
 import { LoginDialog } from './LoginDialog';
 import { AdminDashboard } from './AdminDashboard';
 import { ExhibitionEditor } from './ExhibitionEditor';
@@ -12,6 +13,7 @@ export const Admin: React.FC = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [editingType, setEditingType] = useState<'exhibition' | 'artifact' | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [isPrinting, setIsPrinting] = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [answerLoginPrompt, setAnswerLoginPrompt] = useState<((loggedIn: boolean) => void) | null>(null);
   const { t } = useLanguage();
@@ -96,6 +98,8 @@ export const Admin: React.FC = () => {
     );
   }
 
+  if (isPrinting) return <LabelSheet onBack={() => setIsPrinting(false)} />;
+
   const openEditor = (type: 'exhibition' | 'artifact', id: string) => {
     if (!mayLeave()) return;
     setEditingType(type);
@@ -106,6 +110,7 @@ export const Admin: React.FC = () => {
     <>
       <AdminDashboard
         onLogout={handleLogout}
+        onPrintLabels={() => { if (mayLeave()) setIsPrinting(true); }}
         onEditExhibition={id => openEditor('exhibition', id)}
         onEditArtifact={id => openEditor('artifact', id)}
         onAddExhibition={() => openEditor('exhibition', 'new')}

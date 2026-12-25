@@ -160,5 +160,10 @@
   "bulkTranslateStopped": "The translation was stopped because the translation service does not respond. Translations saved so far are kept.",
   "stopTranslation": "Stop translation",
   "noArtifactsInSelection": "There are no exhibits in this selection.",
-  "add": "Add"
+  "add": "Add",
+  "printLabels": "Print QR labels",
+  "printLabelsText": "Each label opens its page straight from a phone camera. The codes lead to",
+  "selectAll": "Select all",
+  "selectNone": "Select none",
+  "print": "Print"
 }

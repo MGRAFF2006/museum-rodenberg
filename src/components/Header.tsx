@@ -20,7 +20,7 @@ export const Header: React.FC<HeaderProps> = ({
 }) => {
   const { currentLanguage, t, changeLanguage } = useLanguage();
   return (
-    <header className="bg-white border-b border-neutral-200 sticky top-0 z-50 shadow-sm">
+    <header className="print:hidden bg-white border-b border-neutral-200 sticky top-0 z-50 shadow-sm">
       <div className="container-max max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16 md:h-20">
           {/* Logo and Title */}
