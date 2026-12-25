@@ -36,7 +36,7 @@ function QuestionDialog({ text, action, answer }: { text: string; action: string
       <div ref={ref} role="alertdialog" aria-modal="true" aria-labelledby={textId} tabIndex={-1} className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl outline-none">
         <p id={textId} className="mb-6 text-neutral-900">{text}</p>
         <div className="flex flex-wrap justify-end gap-3">
-          <button onClick={() => answer(false)} className="btn btn-secondary bg-neutral-100 hover:bg-neutral-200">{t('cancel')}</button>
+          <button onClick={() => answer(false)} className="btn bg-neutral-100 hover:bg-neutral-200">{t('cancel')}</button>
           <button onClick={() => answer(true)} className="btn btn-primary">{action}</button>
         </div>
       </div>

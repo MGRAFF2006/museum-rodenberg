@@ -37,7 +37,7 @@ export const BilingualText: React.FC<BilingualTextProps> = ({ content, language,
       <button
         onClick={() => setBilingual(!showGerman)}
         aria-pressed={showGerman}
-        className={`mb-4 px-3 py-1.5 rounded-md border border-primary-600 text-body-sm font-medium transition-colors focus-ring-sm ${showGerman ? 'bg-primary-700 text-white' : 'text-primary-700 hover:bg-primary-50'}`}
+        className={`mb-4 px-3 py-1.5 rounded-md border border-primary-600 text-body-sm font-medium transition-colors focus-ring-sm ${showGerman ? 'bg-primary-700 text-on-primary' : 'text-primary-700 hover:bg-primary-50'}`}
       >
         {t('showGerman')}
       </button>

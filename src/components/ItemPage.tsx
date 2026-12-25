@@ -88,7 +88,7 @@ export const ItemPage: React.FC<ItemPageProps> = ({
 
       <div className="relative min-h-[16rem] md:min-h-[24rem] overflow-hidden bg-neutral-200">
         <img src={item.image} alt={item.title} lang={languageOf('title')} className="w-full h-full object-cover absolute inset-0" />
-        <div className="absolute inset-0 bg-black bg-opacity-50 flex items-end">
+        <div className="on-dark absolute inset-0 bg-black/50 flex items-end">
           <div className="container-max max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-6 md:pb-8 pt-16 md:pt-24 w-full">
             <div className="flex flex-col md:flex-row items-start md:items-end justify-between gap-4">
               <div className="flex-1">
@@ -217,7 +217,7 @@ function MediaPreview({ gallery, onOpen }: { gallery: RequiredMedia; onOpen: (se
           </button>
         ))}
         {gallery.videos.slice(0, 4).map(({ url, title }, index) => (
-          <button key={`video-${index}`} type="button" className={`${tile} bg-neutral-900`} aria-label={title || t('video')} onClick={() => onOpen({ type: 'video', url })}>
+          <button key={`video-${index}`} type="button" className={`${tile} bg-black`} aria-label={title || t('video')} onClick={() => onOpen({ type: 'video', url })}>
             <video src={url} className="absolute inset-0 w-full h-full object-cover opacity-40 group-hover:opacity-60 transition-opacity" />
             <Play className="h-10 w-10 text-white z-10" />
             <span className={`${caption} text-white bg-black/50 z-10`}>{title || t('video')}</span>

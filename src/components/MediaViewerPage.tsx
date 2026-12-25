@@ -29,7 +29,7 @@ export const MediaViewerPage: React.FC<MediaViewerPageProps> = ({ images, videos
         </div>
       </div>
 
-      <div className="bg-gradient-to-r from-primary-800 to-primary-600 text-white">
+      <div className="on-dark bg-gradient-to-r from-primary-800 to-primary-600 text-white">
         <div className="max-w-4xl mx-auto px-4 py-6">
           <h1 className="text-2xl md:text-3xl font-bold">{t('media')}</h1>
         </div>

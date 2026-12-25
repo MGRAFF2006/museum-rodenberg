@@ -27,7 +27,7 @@ export const HomePage: React.FC<HomePageProps> = ({
   return (
     <div className="bg-neutral-50 min-h-screen">
       {/* Hero Section */}
-      <div className="hero-section py-12 md:py-16 lg:py-20">
+      <div className="hero-section on-dark py-12 md:py-16 lg:py-20">
         <div className="hero-overlay absolute inset-0" />
         <div className="container-max max-w-7xl px-4 sm:px-6 lg:px-8 relative z-10 text-center">
           <div className="mb-4 flex justify-center">

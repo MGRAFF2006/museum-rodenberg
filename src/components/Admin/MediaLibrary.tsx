@@ -105,7 +105,7 @@ export const MediaLibrary: React.FC = () => {
             };
             input.click();
           }}
-          className="btn btn-secondary btn-sm bg-neutral-100 hover:bg-neutral-200"
+          className="btn btn-sm bg-neutral-100 hover:bg-neutral-200"
         >
           {t('uploadNew')}
         </button>

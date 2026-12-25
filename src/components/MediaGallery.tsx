@@ -70,7 +70,7 @@ export function MediaGallery({ media, initialTab = 'images', openedUrl }: MediaG
 
       {activeTab === 'images' && media.images.length > 0 && (
         <div className="space-y-4">
-          <div className="bg-neutral-900 rounded-lg overflow-hidden flex items-center justify-center min-h-[300px]">
+          <div className="bg-black rounded-lg overflow-hidden flex items-center justify-center min-h-[300px]">
             <img
               src={media.images[selectedImage]}
               alt={imageLabel(media.images[selectedImage], selectedImage)}

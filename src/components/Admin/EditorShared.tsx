@@ -29,13 +29,13 @@ export const EditorToolbar: React.FC<{ editor: Editor; onBack: () => void }> = (
   const icon = (Icon: typeof Save, isWorking = false) => isWorking
     ? <Loader2 className="h-4 w-4 mr-2 animate-spin" />
     : <Icon className="h-4 w-4 mr-2" />;
-  const translateStyle = 'btn btn-secondary flex items-center bg-white border border-neutral-300 hover:bg-neutral-50';
+  const translateStyle = 'btn flex items-center bg-white border border-neutral-300 hover:bg-neutral-50';
   return (
     <div className="flex flex-wrap justify-between items-center gap-4 mb-8">
       <BackButton onBack={onBack} disabled={isSaving} />
       <div className="flex flex-wrap gap-2">
         {!editor.isNew && (
-          <button onClick={editor.handleDelete} disabled={isBusy} className="btn btn-secondary flex items-center bg-white border border-red-200 text-red-600 hover:bg-red-50 mr-4">
+          <button onClick={editor.handleDelete} disabled={isBusy} className="btn flex items-center bg-white border border-red-200 text-red-600 hover:bg-red-50 mr-4">
             {icon(Trash2)}{t('delete')}
           </button>
         )}

@@ -175,7 +175,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({ url, title }) => {
           <button
             onClick={togglePlay}
             aria-label={isPlaying ? t('pauseAudio') : t('playAudio')}
-            className="p-4 bg-primary-600 text-white rounded-full hover:bg-primary-700 transition-all shadow-lg active:scale-95 flex items-center justify-center hover:shadow-primary-200"
+            className="p-4 bg-primary-600 text-on-primary rounded-full hover:bg-primary-700 transition-all shadow-lg active:scale-95 flex items-center justify-center"
           >
             {isPlaying ? <Pause className="h-6 w-6" /> : <Play className="h-6 w-6 fill-current translate-x-0.5" />}
           </button>

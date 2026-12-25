@@ -222,7 +222,7 @@ export const AccessibilityPanel: React.FC = () => {
                 <div className="pt-4 divider">
                   <button
                     onClick={handleReset}
-                    className="w-full btn btn-secondary mt-4"
+                    className="w-full btn mt-4"
                   >
                     <RotateCcw className="h-4 w-4 mr-2" />
                     {t('reset')}

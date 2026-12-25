@@ -42,7 +42,7 @@ export const DetailedContentModal: React.FC<DetailedContentModalProps> = ({
             {hasMedia(gallery) && (
               <button
                 onClick={() => open()}
-                className="flex items-center px-3 py-2 bg-primary-800 text-white rounded-lg hover:bg-primary-700 transition-colors text-sm"
+                className="flex items-center px-3 py-2 bg-primary-800 text-on-primary rounded-lg hover:bg-primary-700 transition-colors text-sm"
               >
                 <Play className="h-4 w-4 mr-2" />
                 {t('media')}
