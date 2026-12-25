@@ -38,7 +38,7 @@ const item = (url: string) => ({ url, title: 'Media item', description: '' });
 function gallery(mode: 'modal' | 'page', media: RequiredMedia, url?: string, tab?: 'images' | 'videos' | 'audio') {
   return mode === 'page'
     ? <MediaViewerPage {...media} onBack={() => {}} initialTab={tab} initialUrl={url} />
-    : <MediaViewer {...media} isOpen onClose={() => {}} initialItem={url ? { type: tab === 'videos' ? 'video' : tab === 'audio' ? 'audio' : 'image', url } : undefined} />;
+    : <MediaViewer {...media} onClose={() => {}} initialItem={url ? { type: tab === 'videos' ? 'video' : tab === 'audio' ? 'audio' : 'image', url } : undefined} />;
 }
 function Location({ next }: { next?: string }) {
   const location = useLocation();
@@ -151,7 +151,7 @@ describe.each(['artifact', 'exhibition'] as const)('%s media routes', (type) => 
 });
 
 it('opens Markdown-only media inside desktop detailed content', () => {
-  render(<DetailedContentModal language="de" isOpen onClose={() => {}} title="Details" content="![Detail image](/detail-only.jpg)" />);
+  render(<DetailedContentModal language="de" onClose={() => {}} title="Details" content="![Detail image](/detail-only.jpg)" />);
   fireEvent.click(screen.getByAltText('Detail image'));
   expect(screen.getByAltText('image 1')).toHaveAttribute('src', '/detail-only.jpg');
 });
@@ -181,7 +181,7 @@ it('does not show hidden media through a saved link', async () => {
   expect(document.querySelector('img')).toBeNull();
 });
 it('shows all article images in the desktop detailed gallery before selecting an individual embed', () => {
-  render(<DetailedContentModal language="de" isOpen onClose={() => {}} title="Details" content="![First](/first.jpg) ![Second](/second.jpg)" />);
+  render(<DetailedContentModal language="de" onClose={() => {}} title="Details" content="![First](/first.jpg) ![Second](/second.jpg)" />);
   fireEvent.click(screen.getAllByRole('button', { name: 'media' })[0]);
   expect(screen.getByRole('button', { name: 'image 2' }).querySelector('img')).toHaveAttribute('src', '/second.jpg');
 });
@@ -204,7 +204,7 @@ it('opens the tapped picture under the address the text shows it with', async ()
 });
 
 it('returns the focus to the picture that opened the viewer', () => {
-  render(<DetailedContentModal language="de" isOpen onClose={() => {}} title="Details" content="![First](/first.jpg) ![Second](/über.jpg)" />);
+  render(<DetailedContentModal language="de" onClose={() => {}} title="Details" content="![First](/first.jpg) ![Second](/über.jpg)" />);
   const picture = screen.getByRole('button', { name: 'Second' });
   picture.focus();
   fireEvent.click(picture);

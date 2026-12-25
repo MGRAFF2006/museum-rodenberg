@@ -168,3 +168,12 @@ describe.each(['artifact', 'exhibition'] as const)('%s public detailed content',
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 });
+
+it('lists the facts of an artifact and leads back to its exhibition', async () => {
+  Object.assign(record, { exhibitionSlug: 'stored-item', enabledAttributes: undefined, materials: ['Holz', 'Eisen'], dimensions: '3 m', provenance: '' });
+  render(publicPage('/artifact/stored-item'));
+  expect(await screen.findByText('Holz, Eisen')).toHaveAttribute('lang', 'de');
+  expect(screen.getByText('3 m')).toBeVisible();
+  expect(screen.queryByText('provenance')).not.toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'backTo English title' })).toHaveAttribute('href', '/exhibition/stored-item');
+});
