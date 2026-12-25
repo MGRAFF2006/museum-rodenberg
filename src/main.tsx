@@ -31,7 +31,8 @@ createRoot(document.getElementById('root')!).render(
         <LanguageProvider>
           <ContentProvider>
             <TextToSpeechProvider>
-              <RouterProvider router={router} />
+              {/* The search field shows the query from the address, so typing must update it at once. */}
+              <RouterProvider router={router} useTransitions={false} />
             </TextToSpeechProvider>
           </ContentProvider>
         </LanguageProvider>

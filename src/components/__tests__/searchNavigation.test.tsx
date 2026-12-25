@@ -14,7 +14,7 @@ function History() {
 }
 afterEach(cleanup);
 it('replaces typing updates once and returns to the page before search with one Back', () => {
-  render(<MemoryRouter initialEntries={['/previous', '/']} initialIndex={1}><App /><History /></MemoryRouter>);
+  render(<MemoryRouter useTransitions={false} initialEntries={['/previous', '/']} initialIndex={1}><App /><History /></MemoryRouter>);
   const input = screen.getByLabelText('Search fixture');
   fireEvent.change(input, { target: { value: 'C' } });
   fireEvent.change(input, { target: { value: 'Co & berg' } });
@@ -25,7 +25,7 @@ it('replaces typing updates once and returns to the page before search with one 
   expect(screen.getByRole('status', { name: 'Location fixture' })).toHaveTextContent('/previous');
 });
 it('clears empty search without adding another history entry', () => {
-  render(<MemoryRouter initialEntries={['/previous', '/search?q=hello']} initialIndex={1}><App /><History /></MemoryRouter>);
+  render(<MemoryRouter useTransitions={false} initialEntries={['/previous', '/search?q=hello']} initialIndex={1}><App /><History /></MemoryRouter>);
   fireEvent.change(screen.getByLabelText('Search fixture'), { target: { value: '  ' } });
   expect(screen.getByRole('status', { name: 'Location fixture' }).textContent).toBe('/');
   fireEvent.click(screen.getByText('Back fixture'));
@@ -33,7 +33,7 @@ it('clears empty search without adding another history entry', () => {
 });
 
 it('clears a search query on an initial home URL without retaining a stale controlled value', () => {
-  render(<MemoryRouter initialEntries={['/previous', '/?q=hello']} initialIndex={1}><App /><History /></MemoryRouter>);
+  render(<MemoryRouter useTransitions={false} initialEntries={['/previous', '/?q=hello']} initialIndex={1}><App /><History /></MemoryRouter>);
   const input = screen.getByLabelText('Search fixture');
   expect(input).toHaveValue('hello');
   fireEvent.change(input, { target: { value: '' } });

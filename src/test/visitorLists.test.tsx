@@ -31,7 +31,7 @@ const artifacts = [
 
 const Address = () => { const { pathname, search } = useLocation(); return <output data-testid="address">{pathname + search}</output>; };
 const open = (path: string) => render(
-  <MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+  <MemoryRouter initialEntries={[path]}>
     <ContentProvider><App /><Address /></ContentProvider>
   </MemoryRouter>
 );
