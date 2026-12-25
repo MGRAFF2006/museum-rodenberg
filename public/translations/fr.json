@@ -119,5 +119,22 @@
   "ttsError": "La lecture vocale a échoué",
   "ttsNoVoices": "Aucune voix disponible sur cet appareil",
   "video": "Vidéo",
-  "qrScanImage": "Choisir une photo d’un code QR"
+  "qrScanImage": "Choisir une photo d’un code QR",
+  "share": "Partager",
+  "linkCopied": "Lien copié",
+  "copyLink": "Copier le lien :",
+  "remember": "Retenir",
+  "shortlist": "Ma liste",
+  "sharedShortlist": "Liste partagée",
+  "shortlistEmpty": "Rien ici pour l’instant. Touchez « Retenir » sur un objet.",
+  "clearShortlist": "Vider la liste",
+  "clearShortlistConfirm": "Retirer tous les objets de votre liste ?",
+  "adoptShortlist": "Ajouter à ma liste",
+  "showGerman": "Afficher aussi le texte allemand",
+  "skipBack": "Reculer de 5 secondes",
+  "skipForward": "Avancer de 5 secondes",
+  "playbackSpeed": "Vitesse",
+  "playbackPosition": "Position dans l’enregistrement",
+  "volume": "Volume",
+  "mute": "Couper le son"
 }

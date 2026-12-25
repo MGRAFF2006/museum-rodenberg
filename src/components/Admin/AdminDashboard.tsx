@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Plus, Edit2, LogOut, Image as ImageIcon, FileText, Languages, Loader2 } from 'lucide-react';
+import { Plus, Edit2, LogOut, Image as ImageIcon, FileText, Languages, Loader2, QrCode } from 'lucide-react';
 
 import { useBulkTranslation } from '../../hooks/useBulkTranslation';
 import { useContentData } from '../../hooks/useContentData';
@@ -8,6 +8,7 @@ import { MediaLibrary } from './MediaLibrary';
 
 interface AdminDashboardProps {
   onLogout: () => void;
+  onPrintLabels: () => void;
   onEditExhibition: (id: string) => void;
   onEditArtifact: (id: string) => void;
   onAddExhibition: () => void;
@@ -18,6 +19,7 @@ interface AdminDashboardProps {
 
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   onLogout,
+  onPrintLabels,
   onEditExhibition,
   onEditArtifact,
   onAddExhibition,
@@ -71,6 +73,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <Languages className="h-4 w-4 mr-2" />
             )}
             {t('translateAll')}
+          </button>
+          <button
+            onClick={onPrintLabels}
+            className="mt-2 flex items-center text-sm text-primary-600 hover:text-primary-700"
+          >
+            <QrCode className="h-4 w-4 mr-2" />
+            {t('printLabels')}
           </button>
         </div>
         <button

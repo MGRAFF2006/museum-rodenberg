@@ -155,16 +155,18 @@ export const ContentProvider: React.FC<{ children: ReactNode }> = ({ children })
       if (url.origin !== window.location.origin || url.username || url.password) return unknown;
 
       // Resolve only a collection record. The router never receives the scanned URL.
-      const match = /^\/artifact\/([A-Za-z0-9_-]+)\/?$/.exec(url.pathname);
-      const artifact = match && getArtifactById(match[1]);
-      return artifact ? { type: 'artifact', item: artifact } : unknown;
+      const [, type, id] = /^\/(artifact|exhibition)\/([A-Za-z0-9_-]+)\/?$/.exec(url.pathname) ?? [];
+      const artifact = type === 'artifact' && getArtifactById(id);
+      if (artifact) return { type: 'artifact', item: artifact };
+      const exhibition = type === 'exhibition' && getExhibitionById(id);
+      return exhibition ? { type: 'exhibition', item: exhibition } : unknown;
     }
 
     const artifact = artifacts.find(a => a.qrCode === qrCode);
     if (artifact) return { type: 'artifact', item: artifact };
     const exhibition = exhibitions.find(e => e.qrCode === qrCode);
     return exhibition ? { type: 'exhibition', item: exhibition } : unknown;
-  }, [artifacts, exhibitions, getArtifactById]);
+  }, [artifacts, exhibitions, getArtifactById, getExhibitionById]);
 
   // getRaw* returns language-filtered data (current lang + de).
   // Admin editors that need all languages use useQuery(api.*.getBySlug) directly.

@@ -1,10 +1,21 @@
 # Review implementation backlog
 
-Updated 2026-10-08. Finding statuses reflect the current merges; detailed validation evidence retains its dated 2026-10-06 snapshot. The original 111 findings and seven opportunities retain all 118 stable IDs. The complete F01–F103 inventory and final opportunities O01–O07 are recovered and cross-referenced below. At the feedback snapshot, 36 campaign PRs are merged and 26 implementation PRs are open and ready for review. **Resolved in repository** means the complete mapped code fix is merged; it does not assert deployment or production verification. Open PRs remain **actionable pending review/merge**. Partial findings remain actionable even when their covered portion is merged. **Requiring a decision** records a named editorial/product decision; **blocked** names an unavailable verification prerequisite. “Unprepared” means actionable work remains outside this publication batch.
+Updated 2026-12-25. Finding statuses reflect the current merges; detailed validation evidence retains its dated 2026-10-06 snapshot. The original 111 findings and seven opportunities retain all 118 stable IDs. The complete F01–F103 inventory and final opportunities O01–O07 are recovered and cross-referenced below. At the feedback snapshot, 36 campaign PRs are merged and 26 implementation PRs are open and ready for review. **Resolved in repository** means the complete mapped code fix is merged; it does not assert deployment or production verification. Open PRs remain **actionable pending review/merge**. Partial findings remain actionable even when their covered portion is merged. **Requiring a decision** records a named editorial/product decision; **blocked** names an unavailable verification prerequisite. “Unprepared” means actionable work remains outside this publication batch.
 
 At the 2026-10-06 snapshot, the user had merged the completed PRs; the agent had not merged PRs or deployed to production. Snapshot main was `c09904a`. Publication uses forward merges when bringing dependencies into prepared branches; shared history is preserved. GitHub authentication, including workflow scope, is restored; the earlier workflow-push authorization blocker is cleared.
 
 **2026-10-08 merge update:** All 25 ready implementation PRs from the remaining batch are merged in dependency order, with their hosted code checks passing. This documentation PR records the outcome. [#60](https://github.com/MGRAFF2006/museum-rodenberg/pull/60) remains open until an export of actual deployed data passes the QR identity preflight; its integrated code passes hosted lint/type checks, tests and build. The latest observed main [schema deployment](https://github.com/MGRAFF2006/museum-rodenberg/actions/runs/37756296413) failed with `deployment connection failed`, after lint/type checks, tests and build passed. Production deployment remains unverified.
+
+**2026-12-25 update:** [#76](https://github.com/MGRAFF2006/museum-rodenberg/pull/76), [#77](https://github.com/MGRAFF2006/museum-rodenberg/pull/77), [#78](https://github.com/MGRAFF2006/museum-rodenberg/pull/78) and [#79](https://github.com/MGRAFF2006/museum-rodenberg/pull/79) settle every remaining actionable finding and opportunity except those below. Nothing was deployed.
+
+| Open | Waits for |
+| --- | --- |
+| B20, [#60](https://github.com/MGRAFF2006/museum-rodenberg/pull/60) unique QR codes | A read-only preflight against an export of the deployed data |
+| T02/F59 stored translation freshness | A schema field, and a decision on what curators see for outdated translations |
+| F84 seed translations, N01/O02 routes, N05 comparison, N06 credits, O03 school companion | Texts, selections or fields from a curator |
+| F98 service image versions | The versions that actually run on the server |
+| Convex client update (advisory in `ws`) | An update together with the deployed Convex backend |
+| `react-router` 7 (advisory in version 6) | A separate migration |
 
 ## Findings and opportunities
 
@@ -21,8 +32,8 @@ At the 2026-10-06 snapshot, the user had merged the completed PRs; the agent had
 | B09 | Upload write completion and error cleanup | resolved in repository | [#10](https://github.com/MGRAFF2006/museum-rodenberg/pull/10), [#21](https://github.com/MGRAFF2006/museum-rodenberg/pull/21); Upload implementation merged; controlled adapter error handling is merged in #21. |
 | B10 | Nameless multipart upload crashes | resolved in repository | [#10](https://github.com/MGRAFF2006/museum-rodenberg/pull/10), [#21](https://github.com/MGRAFF2006/museum-rodenberg/pull/21); Crash handling merged; controlled HTTP rejection is merged in #21. |
 | B11 | Upload and development body resource limits | resolved in repository | [#3](https://github.com/MGRAFF2006/museum-rodenberg/pull/3), [#10](https://github.com/MGRAFF2006/museum-rodenberg/pull/10), [#21](https://github.com/MGRAFF2006/museum-rodenberg/pull/21); Merged on 2026-10-08; complete mapped code fix is in the repository. |
-| B12 | File and metadata deletion cannot be retried | actionable | [#47](https://github.com/MGRAFF2006/museum-rodenberg/pull/47); Server retry covered; client registration-failure/metadata cleanup dimension remains actionable. |
-| B13 | Referenced media can be deleted | actionable | Unprepared: authoritative reference protection must precede filesystem deletion; no client-only race-prone guard. |
+| B12 | File and metadata deletion cannot be retried | resolved in repository | [#78](https://github.com/MGRAFF2006/museum-rodenberg/pull/78); merged with the 2026-12-25 update. The server removes the entry and then the file in one request, and puts the entry back when the file cannot be deleted. Remaining: if the server stops or loses the database between these steps, the file can stay without an entry. |
+| B13 | Referenced media can be deleted | resolved in repository | [#78](https://github.com/MGRAFF2006/museum-rodenberg/pull/78); merged with the 2026-12-25 update. The backend checks the use and removes the library entry in one step. Remaining: someone who picked the file just before that can still save a link to it. |
 | B14 | Directories validate as media files | resolved in repository | [#47](https://github.com/MGRAFF2006/museum-rodenberg/pull/47); Merged; code fix is in the repository. |
 | B15 | Optional fields cannot be cleared | resolved in repository | [#27](https://github.com/MGRAFF2006/museum-rodenberg/pull/27); Merged on 2026-10-08; complete mapped code fix is in the repository. |
 | B16 | Omitted translations remain stored | resolved in repository | [#27](https://github.com/MGRAFF2006/museum-rodenberg/pull/27), [#58](https://github.com/MGRAFF2006/museum-rodenberg/pull/58); Merged on 2026-10-08; complete mapped code fix is in the repository. |
@@ -41,7 +52,7 @@ At the 2026-10-06 snapshot, the user had merged the completed PRs; the agent had
 | B29 | Missing uploads return cached SPA HTML | resolved in repository | [#6](https://github.com/MGRAFF2006/museum-rodenberg/pull/6); Merged; code fix is in the repository. |
 | B30 | HTML entry point is cached | resolved in repository | [#6](https://github.com/MGRAFF2006/museum-rodenberg/pull/6); Merged; code fix is in the repository. |
 | B31 | Mutable upload URLs keep stale cached bytes | resolved in repository | [#10](https://github.com/MGRAFF2006/museum-rodenberg/pull/10); Merged; code fix is in the repository. |
-| B32 | Expired session does not reauthenticate editor | actionable | [#3](https://github.com/MGRAFF2006/museum-rodenberg/pull/3); Partial: invalid tokens are cleared; reactive editor reauthentication remains unprepared. |
+| B32 | Expired session does not reauthenticate editor | resolved in repository | [#78](https://github.com/MGRAFF2006/museum-rodenberg/pull/78); merged with the 2026-12-25 update. |
 | B33 | Advertised migration action is a stub | resolved in repository | [#53](https://github.com/MGRAFF2006/museum-rodenberg/pull/53); Merged on 2026-10-08; complete mapped code fix is in the repository. |
 | A01 | Editor misses asynchronously loaded records | resolved in repository | [#4](https://github.com/MGRAFF2006/museum-rodenberg/pull/4); Merged; code fix is in the repository. |
 | A02 | New editor attribute defaults are incomplete | resolved in repository | [#4](https://github.com/MGRAFF2006/museum-rodenberg/pull/4); Covered by merged #4; duplicate defaults branch deliberately not published. |
@@ -49,18 +60,18 @@ At the 2026-10-06 snapshot, the user had merged the completed PRs; the agent had
 | A04 | Translated metadata inputs are not persisted | resolved in repository | [#46](https://github.com/MGRAFF2006/museum-rodenberg/pull/46); Approved: metadata stays global; unsupported translation inputs removed; no migration. |
 | A05 | Global artist input is ignored | resolved in repository | [#46](https://github.com/MGRAFF2006/museum-rodenberg/pull/46); Merged; code fix is in the repository. |
 | A06 | Editing clears featured flag | resolved in repository | [#4](https://github.com/MGRAFF2006/museum-rodenberg/pull/4); Merged; code fix is in the repository. |
-| A07 | Bulk translation uses incomplete listing data | actionable | Unprepared: fetch full records and explicit entity type before bulk translation. |
+| A07 | Bulk translation uses incomplete listing data | resolved in repository | [#78](https://github.com/MGRAFF2006/museum-rodenberg/pull/78); merged with the 2026-12-25 update. |
 | A08 | Empty or unsafe content identity can be saved | resolved in repository | [#17](https://github.com/MGRAFF2006/museum-rodenberg/pull/17), [#27](https://github.com/MGRAFF2006/museum-rodenberg/pull/27), [#42](https://github.com/MGRAFF2006/museum-rodenberg/pull/42); Creation identity validated, create-only collision guard, existing mixed-case save identity preserved. |
 | A09 | Asset IDs bypass file validation | resolved in repository | [#44](https://github.com/MGRAFF2006/museum-rodenberg/pull/44); Merged; code fix is in the repository. |
 | A10 | Saving during translation publishes partial work | resolved in repository | [#37](https://github.com/MGRAFF2006/museum-rodenberg/pull/37); Merged; code fix is in the repository. |
-| A11 | Navigation silently discards unsaved drafts | actionable | Unprepared; recheck code and existing PRs before implementation. |
+| A11 | Navigation silently discards unsaved drafts | resolved in repository | [#78](https://github.com/MGRAFF2006/museum-rodenberg/pull/78); merged with the 2026-12-25 update. |
 | A12 | Clipboard reports success on failure | resolved in repository | [#49](https://github.com/MGRAFF2006/museum-rodenberg/pull/49); Merged; code fix is in the repository. |
 | A13 | Visual editor audio links serialize incorrectly | resolved in repository | [#36](https://github.com/MGRAFF2006/museum-rodenberg/pull/36); Merged; code fix is in the repository. |
-| A14 | Underline serializes as literal HTML | actionable | [#36](https://github.com/MGRAFF2006/museum-rodenberg/pull/36); New/resaved editor output covered; compatibility for already published literal underline HTML remains unprepared. |
+| A14 | Underline serializes as literal HTML | resolved in repository | [#77](https://github.com/MGRAFF2006/museum-rodenberg/pull/77); merged with the 2026-12-25 update. |
 | A15 | Visual editor previews unresolved asset IDs | resolved in repository | [#36](https://github.com/MGRAFF2006/museum-rodenberg/pull/36); Merged; code fix is in the repository. |
-| T01 | Translation freshness shared across languages | actionable | Unprepared: per-language freshness rather than one field hash shared by all destinations. |
-| T02 | Translation hashes are not persisted | actionable | Unprepared: agree persisted hash representation with T01 before editing schema/writers. |
-| T03 | Generator marks failed translations current | actionable | Unprepared: advance generator freshness only after successful translation. |
+| T01 | Translation freshness shared across languages | resolved in repository | [#78](https://github.com/MGRAFF2006/museum-rodenberg/pull/78); merged with the 2026-12-25 update. |
+| T02 | Translation hashes are not persisted | requiring a decision | Freshness lasts for one editing session. Storing it needs a new schema field and a decision on what a curator sees for outdated translations. |
+| T03 | Generator marks failed translations current | resolved in repository | [#78](https://github.com/MGRAFF2006/museum-rodenberg/pull/78); merged with the 2026-12-25 update. |
 | T04 | Generator translates Markdown destinations | resolved in repository | [#61](https://github.com/MGRAFF2006/museum-rodenberg/pull/61); Merged on 2026-10-08; complete mapped code fix is in the repository. |
 | T05 | Translation generator updates seeds rather than live content | unsupported as a runtime defect | Generator intentionally edits seed JSON; #53 clarifies seed versus runtime data. Live admin bulk translation is A07/F27; no silent reseeding. |
 | V01 | Public detailed content is unavailable | resolved in repository | [#5](https://github.com/MGRAFF2006/museum-rodenberg/pull/5); Merged; code fix is in the repository. |
@@ -72,9 +83,9 @@ At the 2026-10-06 snapshot, the user had merged the completed PRs; the agent had
 | V07 | Gallery selection is stale after content changes | resolved in repository | [#22](https://github.com/MGRAFF2006/museum-rodenberg/pull/22); Merged; code fix is in the repository. |
 | V08 | Language responses race | resolved in repository | [#18](https://github.com/MGRAFF2006/museum-rodenberg/pull/18); Merged; code fix is in the repository. |
 | V09 | Failed language fetch retains previous labels | resolved in repository | [#18](https://github.com/MGRAFF2006/museum-rodenberg/pull/18); Merged; code fix is in the repository. |
-| V10 | Cards ignore disabled attributes | actionable | Unprepared; recheck code and existing PRs before implementation. |
-| V11 | Sponsor is never rendered | actionable | Unprepared; recheck code and existing PRs before implementation. |
-| V12 | Loading content is reported missing | actionable | Unprepared; recheck code and existing PRs before implementation. |
+| V10 | Cards ignore disabled attributes | resolved in repository | [#77](https://github.com/MGRAFF2006/museum-rodenberg/pull/77); merged with the 2026-12-25 update. |
+| V11 | Sponsor is never rendered | resolved in repository | [#77](https://github.com/MGRAFF2006/museum-rodenberg/pull/77); merged with the 2026-12-25 update. |
+| V12 | Loading content is reported missing | resolved in repository | [#77](https://github.com/MGRAFF2006/museum-rodenberg/pull/77); merged with the 2026-12-25 update. |
 | V13 | Search updates duplicate browser history | resolved in repository | [#30](https://github.com/MGRAFF2006/museum-rodenberg/pull/30); Merged on 2026-10-08; complete mapped code fix is in the repository. |
 | V14 | Search query whitespace is not trimmed | resolved in repository | [#30](https://github.com/MGRAFF2006/museum-rodenberg/pull/30); Merged on 2026-10-08; complete mapped code fix is in the repository. |
 | V15 | Speech error prevents retry | resolved in repository | [#45](https://github.com/MGRAFF2006/museum-rodenberg/pull/45); Merged; code fix is in the repository. |
@@ -85,26 +96,26 @@ At the 2026-10-06 snapshot, the user had merged the completed PRs; the agent had
 | V20 | QR camera restarts on callback changes | resolved in repository | [#29](https://github.com/MGRAFF2006/museum-rodenberg/pull/29); Merged; code fix is in the repository. |
 | V21 | QR cleanup races subsequent camera initialization | resolved in repository | [#29](https://github.com/MGRAFF2006/museum-rodenberg/pull/29); Merged; code fix is in the repository. |
 | V22 | Routine scan misses flood console | resolved in repository | [#29](https://github.com/MGRAFF2006/museum-rodenberg/pull/29); Merged; code fix is in the repository. |
-| V23 | Clickable content is inaccessible by keyboard | actionable | [#28](https://github.com/MGRAFF2006/museum-rodenberg/pull/28), [#38](https://github.com/MGRAFF2006/museum-rodenberg/pull/38); Partial: cards and Markdown media actions covered; remaining clickable images/controls need keyboard semantics. |
-| V24 | Dialogs lack focus and keyboard behavior | actionable | Unprepared: modal focus/escape/trap behavior; real browser and assistive-technology checks required. |
-| V25 | Controls lack accessible names and states | actionable | [#48](https://github.com/MGRAFF2006/museum-rodenberg/pull/48); Partial: native audio play/pause labels covered; audit remaining control names/states. |
+| V23 | Clickable content is inaccessible by keyboard | resolved in repository | [#77](https://github.com/MGRAFF2006/museum-rodenberg/pull/77); merged with the 2026-12-25 update. |
+| V24 | Dialogs lack focus and keyboard behavior | resolved in repository | [#77](https://github.com/MGRAFF2006/museum-rodenberg/pull/77); merged with the 2026-12-25 update. |
+| V25 | Controls lack accessible names and states | resolved in repository | [#77](https://github.com/MGRAFF2006/museum-rodenberg/pull/77); merged with the 2026-12-25 update. |
 | V26 | Document language remains English | resolved in repository | [#18](https://github.com/MGRAFF2006/museum-rodenberg/pull/18); Merged; code fix is in the repository. |
-| V27 | Translation dictionaries omit navigation keys | actionable | Unprepared; recheck code and existing PRs before implementation. |
-| V28 | Visitor interface includes hardcoded language strings | actionable | Unprepared; recheck code and existing PRs before implementation. |
-| V29 | Mobile menu lacks scrolling | actionable | Unprepared; recheck code and existing PRs before implementation. |
-| V30 | Links have no visible focus indicator | actionable | Unprepared; recheck code and existing PRs before implementation. |
-| V31 | Selected controls have insufficient contrast | actionable | Unprepared; recheck code and existing PRs before implementation. |
+| V27 | Translation dictionaries omit navigation keys | resolved in repository | [#77](https://github.com/MGRAFF2006/museum-rodenberg/pull/77); merged with the 2026-12-25 update. |
+| V28 | Visitor interface includes hardcoded language strings | resolved in repository | [#77](https://github.com/MGRAFF2006/museum-rodenberg/pull/77); merged with the 2026-12-25 update. |
+| V29 | Mobile menu lacks scrolling | resolved in repository | [#77](https://github.com/MGRAFF2006/museum-rodenberg/pull/77); merged with the 2026-12-25 update. |
+| V30 | Links have no visible focus indicator | resolved in repository | [#77](https://github.com/MGRAFF2006/museum-rodenberg/pull/77); merged with the 2026-12-25 update. |
+| V31 | Selected controls have insufficient contrast | resolved in repository | [#79](https://github.com/MGRAFF2006/museum-rodenberg/pull/79); merged with the 2026-12-25 update. |
 | V32 | Markdown URLs containing parentheses are truncated | resolved in repository | [#61](https://github.com/MGRAFF2006/museum-rodenberg/pull/61); Merged on 2026-10-08; complete mapped code fix is in the repository. |
 | V33 | Media extension detection ignores query and fragment | resolved in repository | [#28](https://github.com/MGRAFF2006/museum-rodenberg/pull/28); Merged; code fix is in the repository. |
 | V34 | Video sources always advertise MP4 | resolved in repository | [#23](https://github.com/MGRAFF2006/museum-rodenberg/pull/23); Merged; code fix is in the repository. |
-| V35 | Hash test does not assert its stated contract | actionable | Unprepared; recheck code and existing PRs before implementation. |
-| V36 | Duplicate prop contracts drift | actionable | Unprepared; recheck code and existing PRs before implementation. |
+| V35 | Hash test does not assert its stated contract | resolved in repository | [#78](https://github.com/MGRAFF2006/museum-rodenberg/pull/78); merged with the 2026-12-25 update. |
+| V36 | Duplicate prop contracts drift | resolved in repository | [#78](https://github.com/MGRAFF2006/museum-rodenberg/pull/78); merged with the 2026-12-25 update. |
 | V37 | TranslationWarning conditionally calls a hook | resolved in repository | [#31](https://github.com/MGRAFF2006/museum-rodenberg/pull/31); Merged; code fix is in the repository. |
 | O01 | Root typecheck checks no source files | resolved in repository | [#14](https://github.com/MGRAFF2006/museum-rodenberg/pull/14); Merged on 2026-10-08; complete mapped code fix is in the repository. |
 | O02 | Backup reports success despite failed exports | resolved in repository | [#11](https://github.com/MGRAFF2006/museum-rodenberg/pull/11); Merged after the verified isolated recovery drill; complete mapped code fix is in the repository. |
 | O03 | Backup restore instructions accept an incompatible format | resolved in repository | [#11](https://github.com/MGRAFF2006/museum-rodenberg/pull/11); Merged after the verified isolated recovery drill; complete mapped code fix is in the repository. |
 | O04 | Backups omit uploaded media bytes | resolved in repository | [#11](https://github.com/MGRAFF2006/museum-rodenberg/pull/11); Merged after the verified isolated recovery drill; complete mapped code fix is in the repository. |
-| O05 | Backup queries do not form a consistent snapshot | actionable | [#11](https://github.com/MGRAFF2006/museum-rodenberg/pull/11); Database snapshot covered; filesystem consistency still requires a write freeze, not an atomic cross-system guarantee. |
+| O05 | Backup queries do not form a consistent snapshot | resolved in repository | Database snapshot covered by #11. The remaining pause for uploads during a backup is an operating rule in `docs/backups.md`, not code. |
 | O06 | Schema push ignores documented flags/environment | resolved in repository | [#15](https://github.com/MGRAFF2006/museum-rodenberg/pull/15); Merged; code fix is in the repository. Historical production deployment failure remains unexplained; secret-safe diagnostic follow-up #64 is open. |
 | O07 | Schema push can overwrite local frontend configuration | resolved in repository | [#15](https://github.com/MGRAFF2006/museum-rodenberg/pull/15); Merged; code fix is in the repository. |
 | O08 | Compose frontend targets localhost on visitor devices | resolved in repository | [#19](https://github.com/MGRAFF2006/museum-rodenberg/pull/19); Merged; code fix is in the repository. |
@@ -122,12 +133,12 @@ At the 2026-10-06 snapshot, the user had merged the completed PRs; the agent had
 | O20 | Fresh setup omits content seeding | resolved in repository | [#53](https://github.com/MGRAFF2006/museum-rodenberg/pull/53); Merged on 2026-10-08; complete mapped code fix is in the repository. |
 | O21 | Compose accepts a published default admin password | resolved in repository | [#19](https://github.com/MGRAFF2006/museum-rodenberg/pull/19); Merged; code fix is in the repository. |
 | N01 | Curated short visit routes | requiring a decision (deferred by user) | User deferred until a curator supplies route content, audience and duration. |
-| N02 | Printable object label sheets | actionable | Clear optional candidate: print existing object QR labels; unprepared in this publication batch. |
-| N03 | Side-by-side bilingual reading | actionable | Clear optional candidate: German alongside chosen language; unprepared in this publication batch. |
-| N04 | Personal visitor shortlist | actionable | Clear optional candidate: local visitor shortlist with shareable IDs; unprepared in this publication batch. |
+| N02 | Printable object label sheets | resolved in repository | [#79](https://github.com/MGRAFF2006/museum-rodenberg/pull/79); merged with the 2026-12-25 update. |
+| N03 | Side-by-side bilingual reading | resolved in repository | [#79](https://github.com/MGRAFF2006/museum-rodenberg/pull/79); merged with the 2026-12-25 update. |
+| N04 | Personal visitor shortlist | resolved in repository | [#79](https://github.com/MGRAFF2006/museum-rodenberg/pull/79); merged with the 2026-12-25 update. |
 | N05 | Two-object teaching comparison | requiring a decision (deferred by user) | User deferred pending educator demand. |
 | N06 | Media source and credit metadata | requiring a decision (deferred by user) | User deferred pending agreed source/credit fields. |
-| N07 | Tag browsing facets | actionable | Clear optional candidate: browse existing tags; unprepared in this publication batch. |
+| N07 | Tag browsing facets | resolved in repository | [#79](https://github.com/MGRAFF2006/museum-rodenberg/pull/79); merged with the 2026-12-25 update. |
 
 ## Final-review acceptance inventory and cross-references
 
@@ -151,8 +162,8 @@ Recovered from the concurrent published backlog. These F01–F103 rows own the f
 | F14 | Dependency advisory debt | legacy:O11 | resolved in repository | Existing PR [#25](https://github.com/MGRAFF2006/museum-rodenberg/pull/25) patches Vite source-map advisory; [#39](https://github.com/MGRAFF2006/museum-rodenberg/pull/39) editor advisory; remaining dependency advisories still need reachability review |
 | F15 | Optional fields and removed translations cannot clear | B15, B16 | resolved in repository | PR [#27](https://github.com/MGRAFF2006/museum-rodenberg/pull/27) explicit clearing + PR [#58](https://github.com/MGRAFF2006/museum-rodenberg/pull/58), now on #42, omission-safe loaded-language removals/details (25 tests); old nullable alternative superseded |
 | F16 | Artifact membership inconsistencies | B17 | resolved in repository | [#8](https://github.com/MGRAFF2006/museum-rodenberg/pull/8) now stacks on [#62](https://github.com/MGRAFF2006/museum-rodenberg/pull/62); revision-aware membership helpers and guarded deletion. 81 tests pass; combined stack 136. |
-| F17 | Used assets can be deleted | B13 | actionable | actionable; usage guard across registered IDs and URLs |
-| F18 | File/metadata partial failure not retryable | B12 | actionable | PR [#47](https://github.com/MGRAFF2006/museum-rodenberg/pull/47) makes file deletion retryable and rejects directories (18 tests); metadata/UI completion remains actionable |
+| F17 | Used assets can be deleted | B13 | resolved in repository | [#78](https://github.com/MGRAFF2006/museum-rodenberg/pull/78); merged with the 2026-12-25 update. The backend checks the use and removes the library entry in one step. Remaining: someone who picked the file just before that can still save a link to it. |
+| F18 | File/metadata partial failure not retryable | B12 | resolved in repository | [#78](https://github.com/MGRAFF2006/museum-rodenberg/pull/78); merged with the 2026-12-25 update. The server removes the entry and then the file in one request, and puts the entry back when the file cannot be deleted. Remaining: if the server stops or loses the database between these steps, the file can stay without an entry. |
 | F19 | Omitted media erases existing gallery | — | resolved in repository | PR [#43](https://github.com/MGRAFF2006/museum-rodenberg/pull/43) on [#42](https://github.com/MGRAFF2006/museum-rodenberg/pull/42); omitted media preserved, explicit [] clears, six contract regressions; base updated to current save contract |
 | F20 | Async editor hydration missing | A01 | resolved in repository | PR [#4](https://github.com/MGRAFF2006/museum-rodenberg/pull/4) |
 | F21 | Blank new image rows cannot update/remove | A03 | resolved in repository | Existing PR [#35](https://github.com/MGRAFF2006/museum-rodenberg/pull/35) fixes blank-row editing; PR [#52](https://github.com/MGRAFF2006/museum-rodenberg/pull/52) filters blank media on save (five tests); original gallery branch superseded |
@@ -160,40 +171,40 @@ Recovered from the concurrent published backlog. These F01–F103 rows own the f
 | F23 | Picker lacks upload bearer | B05 | resolved in repository | PR [#3](https://github.com/MGRAFF2006/museum-rodenberg/pull/3) |
 | F24 | Upload-image alias routes to 404 | B06 | resolved in repository | PR [#3](https://github.com/MGRAFF2006/museum-rodenberg/pull/3) |
 | F25 | Asset IDs bypass validation | A09 | resolved in repository | PR [#44](https://github.com/MGRAFF2006/museum-rodenberg/pull/44); six ID/path/registry/error regression cases |
-| F26 | Translation freshness shared across languages | T01 | actionable | actionable; target-specific freshness |
-| F27 | Bulk translation omits detailed text/artist | A07 | actionable | actionable; full-record bulk source and aligned fields |
+| F26 | Translation freshness shared across languages | T01 | resolved in repository | [#78](https://github.com/MGRAFF2006/museum-rodenberg/pull/78); merged with the 2026-12-25 update. |
+| F27 | Bulk translation omits detailed text/artist | A07 | resolved in repository | [#78](https://github.com/MGRAFF2006/museum-rodenberg/pull/78); merged with the 2026-12-25 update. |
 | F28 | Visible metadata controls do not persist | A04, A05 | resolved in repository | Approved global metadata behavior in [#46](https://github.com/MGRAFF2006/museum-rodenberg/pull/46) on [#4](https://github.com/MGRAFF2006/museum-rodenberg/pull/4); 13 metadata/hydration tests pass; artist, period, descriptions and details remain translated. |
-| F29 | Save/delete races translation | — | actionable | Existing PR [#37](https://github.com/MGRAFF2006/museum-rodenberg/pull/37) blocks saves during translation; delete/navigation serialization still actionable |
+| F29 | Save/delete races translation | — | resolved in repository | [#78](https://github.com/MGRAFF2006/museum-rodenberg/pull/78); merged with the 2026-12-25 update. |
 | F30 | Stale full-record saves overwrite newer edits | B21 | resolved in repository | [#42](https://github.com/MGRAFF2006/museum-rodenberg/pull/42) on [#27](https://github.com/MGRAFF2006/museum-rodenberg/pull/27) preserves strict captured revision/document ID; 61 tests pass. New deletion dimension [#62](https://github.com/MGRAFF2006/museum-rodenberg/pull/62); [#8](https://github.com/MGRAFF2006/museum-rodenberg/pull/8)/#12 on [#62](https://github.com/MGRAFF2006/museum-rodenberg/pull/62) retain indirect version increments. Combined [#4](https://github.com/MGRAFF2006/museum-rodenberg/pull/4)/#8/#12/#42/#60/#62 passes 136 tests. |
-| F31 | Unsaved editor navigation loses draft | A11 | actionable | actionable; dirty-navigation guard |
-| F32 | Media operations advance on failed outcomes | B32 | actionable | actionable; PR [#3](https://github.com/MGRAFF2006/museum-rodenberg/pull/3) covers picker partly, remaining library/reauth state |
+| F31 | Unsaved editor navigation loses draft | A11 | resolved in repository | [#78](https://github.com/MGRAFF2006/museum-rodenberg/pull/78); merged with the 2026-12-25 update. |
+| F32 | Media operations advance on failed outcomes | B32 | resolved in repository | [#78](https://github.com/MGRAFF2006/museum-rodenberg/pull/78); merged with the 2026-12-25 update. |
 | F33 | Translation URL placeholder corruption | B23, B24, B25 | resolved in repository | Existing PR [#13](https://github.com/MGRAFF2006/museum-rodenberg/pull/13) + PR [#56](https://github.com/MGRAFF2006/museum-rodenberg/pull/56) literal-placeholder collision supplement (six tests); own full alternative superseded |
 | F34 | Translation timeout/cancellation/retry errors | B26, B27 | resolved in repository | Existing PR [#16](https://github.com/MGRAFF2006/museum-rodenberg/pull/16) deadlines/retries + PR [#59](https://github.com/MGRAFF2006/museum-rodenberg/pull/59) permanent/malformed-response classification (36 tests); own full alternative superseded |
 | F35 | Out-of-order language responses overwrite state | V08 | resolved in repository | Existing PR [#18](https://github.com/MGRAFF2006/museum-rodenberg/pull/18); duplicate language branch superseded |
 | F36 | Failed language retains previous dictionary | V09 | resolved in repository | Existing PR [#18](https://github.com/MGRAFF2006/museum-rodenberg/pull/18); duplicate language branch superseded |
-| F37 | Generator marks failed translations fresh | T03 | actionable | actionable; failed-target cache policy |
+| F37 | Generator marks failed translations fresh | T03 | resolved in repository | [#78](https://github.com/MGRAFF2006/museum-rodenberg/pull/78); merged with the 2026-12-25 update. |
 | F38 | Missing mobile media parameter opens blank tab | V03 | resolved in repository | Existing PR [#22](https://github.com/MGRAFF2006/museum-rodenberg/pull/22); duplicate media-selection branch superseded |
 | F39 | Audio/video-only gallery starts empty | V05 | resolved in repository | Existing PR [#22](https://github.com/MGRAFF2006/museum-rodenberg/pull/22) chooses populated gallery tab |
 | F40 | Mobile gallery loses clicked item | V04 | resolved in repository | Existing PR [#22](https://github.com/MGRAFF2006/museum-rodenberg/pull/22) preserves type/URL route query |
 | F41 | Markdown custom media protocols stripped | V02 | resolved in repository | Existing PR [#28](https://github.com/MGRAFF2006/museum-rodenberg/pull/28); duplicate Markdown branch superseded; wrapper actions cover part of F46 |
 | F42 | Speech error permanently blocks retry | V15 | resolved in repository | PR [#45](https://github.com/MGRAFF2006/museum-rodenberg/pull/45); six native-engine event/provider/button cases |
 | F43 | Audio playback rejection ignored | V16 | resolved in repository | PR [#48](https://github.com/MGRAFF2006/museum-rodenberg/pull/48); four native media promise/event cases; real browser playback remains unverified |
-| F44 | Cards/search ignore disabled attributes | V10 | actionable | actionable; consistent presentation policy |
-| F45 | Loading/unavailability presented as missing content | V12 | actionable | actionable; genuine data-state distinctions |
-| F46 | Visitor actions inaccessible by keyboard | V23 | actionable | Existing [#38](https://github.com/MGRAFF2006/museum-rodenberg/pull/38) cards, [#28](https://github.com/MGRAFF2006/museum-rodenberg/pull/28) Markdown wrappers; remaining gallery/image action keyboard behavior actionable |
-| F47 | Overlays lack dialog focus/Escape semantics | V24 | actionable | actionable; shared native dialog behavior |
-| F48 | Controls missing accessible names/states | V25 | actionable | actionable; named form and media controls |
+| F44 | Cards/search ignore disabled attributes | V10 | resolved in repository | [#77](https://github.com/MGRAFF2006/museum-rodenberg/pull/77); merged with the 2026-12-25 update. |
+| F45 | Loading/unavailability presented as missing content | V12 | resolved in repository | [#77](https://github.com/MGRAFF2006/museum-rodenberg/pull/77); merged with the 2026-12-25 update. |
+| F46 | Visitor actions inaccessible by keyboard | V23 | resolved in repository | [#77](https://github.com/MGRAFF2006/museum-rodenberg/pull/77); merged with the 2026-12-25 update. |
+| F47 | Overlays lack dialog focus/Escape semantics | V24 | resolved in repository | [#77](https://github.com/MGRAFF2006/museum-rodenberg/pull/77); merged with the 2026-12-25 update. |
+| F48 | Controls missing accessible names/states | V25 | resolved in repository | [#77](https://github.com/MGRAFF2006/museum-rodenberg/pull/77); merged with the 2026-12-25 update. |
 | F49 | Document language remains English | V26 | resolved in repository | Existing PR [#18](https://github.com/MGRAFF2006/museum-rodenberg/pull/18) includes document language; duplicate language branch superseded |
 | F50 | CI typecheck processes zero files; lint absent | legacy:O01, legacy:O16 | resolved in repository | Existing PR [#14](https://github.com/MGRAFF2006/museum-rodenberg/pull/14) independently passes three projects and rejects source-error probe; [#34](https://github.com/MGRAFF2006/museum-rodenberg/pull/34) lint gate now stacks on #14, which stacks on [#26](https://github.com/MGRAFF2006/museum-rodenberg/pull/26); merged [#31](https://github.com/MGRAFF2006/museum-rodenberg/pull/31) retained; actual source assertions retained |
 | F51 | Node requirement conflicts with tooling | legacy:O10 | resolved in repository | Existing PR [#24](https://github.com/MGRAFF2006/museum-rodenberg/pull/24) Node >=22.13/runtime alignment; actual container startup unverified |
 | F52 | Browser backend URL baked as localhost | legacy:O08 | resolved in repository | Existing PR [#19](https://github.com/MGRAFF2006/museum-rodenberg/pull/19) relative backend resolution; second-device access unverified |
 | F53 | Compose setup modifies host checkout | legacy:O09 | resolved in repository | Existing PR [#19](https://github.com/MGRAFF2006/museum-rodenberg/pull/19) isolates setup copy/dependency volume; containers unverified |
-| F54 | Backups lack consistent database snapshot | legacy:O05 | actionable | Ready PR [#11](https://github.com/MGRAFF2006/museum-rodenberg/pull/11) native DB snapshot + disk archive; external curator/import/upload write pause required |
-| F55 | Stored artifact display order ignored | — | actionable | actionable; ordered membership projection |
+| F54 | Backups lack consistent database snapshot | legacy:O05 | resolved in repository | Database snapshot covered by #11. The remaining pause for uploads during a backup is an operating rule in `docs/backups.md`, not code. |
+| F55 | Stored artifact display order ignored | — | resolved in repository | [#77](https://github.com/MGRAFF2006/museum-rodenberg/pull/77); merged with the 2026-12-25 update. |
 | F56 | Featured flag and setting disagree | B19, A06 | resolved in repository | [#12](https://github.com/MGRAFF2006/museum-rodenberg/pull/12) on [#62](https://github.com/MGRAFF2006/museum-rodenberg/pull/62) plus [#4](https://github.com/MGRAFF2006/museum-rodenberg/pull/4) loaded featured conversion; 79 tests pass including changed flag revisions and no-op preservation. |
 | F57 | Featured deletion selects deleted replacement | B18 | resolved in repository | [#12](https://github.com/MGRAFF2006/museum-rodenberg/pull/12) on [#62](https://github.com/MGRAFF2006/museum-rodenberg/pull/62) selects fallback after removal, bumps changed flags/detached children and rejects stale deletion; 79 tests pass. |
 | F58 | Editor image previews use unresolved IDs | A15 | resolved in repository | Existing PR [#36](https://github.com/MGRAFF2006/museum-rodenberg/pull/36) image preview resolves registry IDs without altering stored identity |
-| F59 | Translation hashes not persisted | T02 | actionable | actionable; optional target-specific schema contract |
+| F59 | Translation hashes not persisted | T02 | requiring a decision | Needs a new schema field and a decision on what a curator sees for outdated translations; see T02. |
 | F60 | Tags/materials cannot be authored | — | resolved in repository | PR [#50](https://github.com/MGRAFF2006/museum-rodenberg/pull/50); three tags/materials editing/clearing cases; dictionary keys additive |
 | F61 | New record visibility defaults incorrect | A02 | resolved in repository | PR [#4](https://github.com/MGRAFF2006/museum-rodenberg/pull/4), including regression |
 | F62 | Clipboard falsely reports success | A12 | resolved in repository | PR [#49](https://github.com/MGRAFF2006/museum-rodenberg/pull/49); delayed clipboard success/rejection/no-API cases |
@@ -201,50 +212,50 @@ Recovered from the concurrent published backlog. These F01–F103 rows own the f
 | F64 | Search pushes duplicate history | V13 | resolved in repository | Existing PR [#30](https://github.com/MGRAFF2006/museum-rodenberg/pull/30) enhanced by first-entry push/subsequent-edit replacement (19 search/router tests); duplicate search branch superseded |
 | F65 | Padded query fails matches | V14 | resolved in repository | Existing PR [#30](https://github.com/MGRAFF2006/museum-rodenberg/pull/30); whitespace normalization |
 | F66 | StrictMode resets accessibility settings | V17 | resolved in repository | Existing PR [#20](https://github.com/MGRAFF2006/museum-rodenberg/pull/20) on [#18](https://github.com/MGRAFF2006/museum-rodenberg/pull/18); duplicate preference branch superseded |
-| F67 | Detailed fallback has no read-more entry | — | actionable | PR [#5](https://github.com/MGRAFF2006/museum-rodenberg/pull/5); merged; independent fallback verification remains |
+| F67 | Detailed fallback has no read-more entry | — | resolved in repository | Checked on 2026-12-25: the German detailed text opens from the item page in every language (tests in `src/test/publicDetails.test.tsx`). |
 | F68 | Description visibility hides detailed entry | — | resolved in repository | PR [#5](https://github.com/MGRAFF2006/museum-rodenberg/pull/5) |
-| F69 | Underline escapes as literal HTML | A14 | actionable | Existing PR [#36](https://github.com/MGRAFF2006/museum-rodenberg/pull/36) removes unsupported underline action and preserves words; legacy published markup remains unmigrated |
-| F70 | Links lack visible focus | V30 | actionable | actionable; retain native visible focus |
-| F71 | Used translation keys absent | V27 | actionable | actionable; source and target key coverage |
-| F72 | Hardcoded visitor labels | V28 | actionable | actionable; localized labels and provider-independent recovery |
-| F73 | Gallery image alternative text discarded | — | actionable | actionable; registry metadata reaches rendered images |
+| F69 | Underline escapes as literal HTML | A14 | resolved in repository | [#77](https://github.com/MGRAFF2006/museum-rodenberg/pull/77); merged with the 2026-12-25 update. |
+| F70 | Links lack visible focus | V30 | resolved in repository | [#77](https://github.com/MGRAFF2006/museum-rodenberg/pull/77); merged with the 2026-12-25 update. |
+| F71 | Used translation keys absent | V27 | resolved in repository | [#77](https://github.com/MGRAFF2006/museum-rodenberg/pull/77); merged with the 2026-12-25 update. |
+| F72 | Hardcoded visitor labels | V28 | resolved in repository | [#77](https://github.com/MGRAFF2006/museum-rodenberg/pull/77); merged with the 2026-12-25 update. |
+| F73 | Gallery image alternative text discarded | — | resolved in repository | [#77](https://github.com/MGRAFF2006/museum-rodenberg/pull/77); merged with the 2026-12-25 update. |
 | F74 | Live gallery invalidates selection | V07 | resolved in repository | Existing PR [#22](https://github.com/MGRAFF2006/museum-rodenberg/pull/22) selection follows identity on reorder/removal |
 | F75 | Speech outlives dismissed source | — | resolved in repository | PR [#45](https://github.com/MGRAFF2006/museum-rodenberg/pull/45) cancels owner-bound source on dismissal/content/language change |
 | F76 | Malformed stored speech preferences | — | resolved in repository | Existing PR [#20](https://github.com/MGRAFF2006/museum-rodenberg/pull/20) validates saved speech settings; duplicate preference branch superseded |
 | F77 | Denied storage breaks optional preferences | V18, V19 | resolved in repository | Existing PR [#20](https://github.com/MGRAFF2006/museum-rodenberg/pull/20) covers language/speech/accessibility denied storage |
 | F78 | QR async cleanup races replacement | V20, V21 | resolved in repository | Existing PR [#29](https://github.com/MGRAFF2006/museum-rodenberg/pull/29) lifecycle; real camera/permission behavior unverified |
-| F79 | Mobile menu cannot scroll | V29 | actionable | actionable; bounded scroll region |
+| F79 | Mobile menu cannot scroll | V29 | resolved in repository | [#77](https://github.com/MGRAFF2006/museum-rodenberg/pull/77); merged with the 2026-12-25 update. |
 | F80 | Mobile WebM falsely declared MP4 | V34 | resolved in repository | Existing PR [#23](https://github.com/MGRAFF2006/museum-rodenberg/pull/23); duplicate source-type change superseded |
-| F81 | Navigation scroll reset/restoration absent | — | actionable | actionable risk; real-browser reproduction required |
-| F82 | High-contrast selected controls lose contrast | V31 | actionable | actionable; paired surface/text policy |
-| F83 | Partial translation suppresses fallback | — | actionable | actionable; field-level completeness |
+| F81 | Navigation scroll reset/restoration absent | — | resolved in repository | Checked on 2026-12-25: not reproducible in Chrome. |
+| F82 | High-contrast selected controls lose contrast | V31 | resolved in repository | [#79](https://github.com/MGRAFF2006/museum-rodenberg/pull/79); merged with the 2026-12-25 update. |
+| F83 | Partial translation suppresses fallback | — | resolved in repository | [#77](https://github.com/MGRAFF2006/museum-rodenberg/pull/77); merged with the 2026-12-25 update. |
 | F84 | Seed museum translations incomplete | — | requiring a decision | requiring a decision; curated content needs bilingual editorial approval |
-| F85 | Seed audio syntax unrecognized | — | actionable | actionable; correct committed asset reference |
+| F85 | Seed audio syntax unrecognized | — | resolved in repository | [#77](https://github.com/MGRAFF2006/museum-rodenberg/pull/77); merged with the 2026-12-25 update. |
 | F86 | URL query/fragment breaks media detection | V33 | resolved in repository | Existing PR [#28](https://github.com/MGRAFF2006/museum-rodenberg/pull/28) pathname classifier handles query/fragment |
 | F87 | Root HTML has wrong cache policy | B30 | resolved in repository | PR [#6](https://github.com/MGRAFF2006/museum-rodenberg/pull/6) |
 | F88 | Missing uploads/API return cacheable SPA HTML | B29 | resolved in repository | PR [#6](https://github.com/MGRAFF2006/museum-rodenberg/pull/6) |
 | F89 | Lint command crashes | legacy:O19 | resolved in repository | Existing PR [#26](https://github.com/MGRAFF2006/museum-rodenberg/pull/26) repairs rule loading; source lint enforcement [#34](https://github.com/MGRAFF2006/museum-rodenberg/pull/34) remains separate |
 | F90 | Fresh setup never imports museum seeds | legacy:O20 | resolved in repository | [#53](https://github.com/MGRAFF2006/museum-rodenberg/pull/53) on [#42](https://github.com/MGRAFF2006/museum-rodenberg/pull/42), with [#3](https://github.com/MGRAFF2006/museum-rodenberg/pull/3) authorization inherited; four actual CLI/stub tests pass. Explicit seeding documented; no live import run. |
 | F91 | README promises nonexistent JSON fallback | — | resolved in repository | [#53](https://github.com/MGRAFF2006/museum-rodenberg/pull/53) corrects the README: seed JSON is not automatic runtime fallback. No fallback architecture added. |
-| F92 | Translation CLI failure exits successfully | — | actionable | actionable; nonzero exit on incomplete generation |
-| F93 | Removed source leaves stale targets | — | actionable | actionable; source-removal propagation |
+| F92 | Translation CLI failure exits successfully | — | resolved in repository | [#78](https://github.com/MGRAFF2006/museum-rodenberg/pull/78); merged with the 2026-12-25 update. |
+| F93 | Removed source leaves stale targets | — | resolved in repository | [#78](https://github.com/MGRAFF2006/museum-rodenberg/pull/78); merged with the 2026-12-25 update. |
 | F94 | Migration documentation points to stub | B33 | resolved in repository | [#53](https://github.com/MGRAFF2006/museum-rodenberg/pull/53) makes the stub fail with the actual .mjs command; four CLI/stub tests plus Convex TypeScript pass. |
 | F95 | Schema helper rejects documented flags | legacy:O06 | resolved in repository | Existing PR [#15](https://github.com/MGRAFF2006/museum-rodenberg/pull/15); 20 isolated wrapper tests independently rerun; duplicate schema helper superseded Historical production deployment failure remains unexplained; secret-safe diagnostic follow-up #64 is open. |
 | F96 | Schema helper matches brittle credential patterns | legacy:O06 | resolved in repository | Existing PR [#15](https://github.com/MGRAFF2006/museum-rodenberg/pull/15); explicit named credentials/precedence; backend typechecking now mandatory Historical production deployment failure remains unexplained; secret-safe diagnostic follow-up #64 is open. |
 | F97 | Older CI run can deploy last | legacy:O18 | resolved in repository | Existing PR [#32](https://github.com/MGRAFF2006/museum-rodenberg/pull/32) serialization/stale-head guard; hosted scheduling not verified |
 | F98 | Mutable latest service tags | — | requiring a decision | requiring a decision; verify/pin actual deployed service versions without pulling production |
-| F99 | Entrypoint ignores failed seed initialization | — | actionable | actionable; deliberate startup failure |
+| F99 | Entrypoint ignores failed seed initialization | — | resolved in repository | [#78](https://github.com/MGRAFF2006/museum-rodenberg/pull/78); merged with the 2026-12-25 update. |
 | F100 | Development supervisor loses child failure | legacy:O15 | resolved in repository | [#57](https://github.com/MGRAFF2006/museum-rodenberg/pull/57) actual-script first-exit supervision and peer cleanup; eight isolated subprocess tests plus Bash syntax pass. |
-| F101 | Missing manifest/favicons | — | actionable | actionable; existing vector asset export/reference |
+| F101 | Missing manifest/favicons | — | resolved in repository | [#77](https://github.com/MGRAFF2006/museum-rodenberg/pull/77); merged with the 2026-12-25 update. |
 | F102 | README license disagrees with LICENSE | legacy:O14 | resolved in repository | PR [#40](https://github.com/MGRAFF2006/museum-rodenberg/pull/40) README matches existing GPLv2 LICENSE |
-| F103 | Tests miss consequential boundaries | V35 | actionable | Regressions accompany focused PRs; existing PR [#33](https://github.com/MGRAFF2006/museum-rodenberg/pull/33) discovers native suites; meaningful translation-hash oracle still actionable |
+| F103 | Tests miss consequential boundaries | V35 | resolved in repository | [#78](https://github.com/MGRAFF2006/museum-rodenberg/pull/78); merged with the 2026-12-25 update. |
 
 ## Additional verified boundaries
 
 | ID | Behavior | Status |
 | --- | --- | --- |
-| O04-TAR01 / PR11-R1 | Inherited archive options can omit source media or delete it while backing up; cleared for tar subprocess in #11, two regressions added | actionable, fixed in open ready PR; real isolated recovery drill passed |
-| B21-D01 | New confirmed dimension: an old Delete action can remove a recreated same-slug record, #62 | actionable, PR open |
+| O04-TAR01 / PR11-R1 | Inherited archive options can omit source media or delete it while backing up; cleared for tar subprocess in #11, two regressions added | resolved in repository; real isolated recovery drill passed |
+| B21-D01 | New confirmed dimension: an old Delete action can remove a recreated same-slug record, #62 | resolved in repository |
 
 ## Final-review opportunities
 
@@ -252,13 +263,13 @@ O01/N02, O02/N01, O04/N04 and O07/N07 are aliases. O03/O05/O06 are distinct cand
 
 | Final opportunity ID | Opportunity | Preserved aliases | Status | Smallest candidate / prerequisite |
 | --- | --- | --- | --- | --- |
-| opportunity:O01 | Printable labels | N02 | actionable | Print selected existing object titles/QR identifiers; no paid service |
+| opportunity:O01 | Printable labels | N02 | resolved in repository | [#79](https://github.com/MGRAFF2006/museum-rodenberg/pull/79); merged with the 2026-12-25 update. |
 | opportunity:O02 | Curated short trails | N01 | requiring a decision (deferred by user) | User deferred until curator supplies route, audience and duration; same candidate as N01. |
 | opportunity:O03 | Printable school/group companion | — | requiring a decision | Teacher/curator supplies prompts and selection; no invented historical claims |
-| opportunity:O04 | Private local visit shortlist | N04 | actionable | Save/remove existing IDs locally, clear list, graceful storage failure; no accounts |
-| opportunity:O05 | Share links with explicit language | — | actionable | Unpublished prototype on superseded language base; needs forward integration with #18 and fresh clipboard/language URL tests before publication. |
-| opportunity:O06 | Side-by-side editorial translation review | — | actionable | Source/target comparison first; reviewed-state persistence needs separate agreement |
-| opportunity:O07 | Discovery through existing tags | N07 | actionable | Simple theme links/filter; no recommendation engine |
+| opportunity:O04 | Private local visit shortlist | N04 | resolved in repository | [#79](https://github.com/MGRAFF2006/museum-rodenberg/pull/79); merged with the 2026-12-25 update. |
+| opportunity:O05 | Share links with explicit language | — | resolved in repository | [#79](https://github.com/MGRAFF2006/museum-rodenberg/pull/79); merged with the 2026-12-25 update. |
+| opportunity:O06 | Side-by-side editorial translation review | — | resolved in repository | [#78](https://github.com/MGRAFF2006/museum-rodenberg/pull/78); merged with the 2026-12-25 update. |
+| opportunity:O07 | Discovery through existing tags | N07 | resolved in repository | [#79](https://github.com/MGRAFF2006/museum-rodenberg/pull/79); merged with the 2026-12-25 update. |
 
 ## Published PR inventory and verification
 

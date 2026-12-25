@@ -14,6 +14,9 @@ The application is a React and TypeScript frontend backed by a self-hosted Conve
 - German, English, French, Spanish, Italian, Dutch, and Polish interfaces
 - Full-text collection search and QR-code lookup
 - Accessibility controls and text-to-speech support
+- Themes built from the curators' tags, a personal list of remembered objects and links that keep the chosen language
+- German originals beside translated texts, for visitors and in the editor
+- Printable QR labels
 - Password-protected administration and a visual content editor
 - Convex-backed content with local JSON seed data
 - Docker Compose profiles for Convex, the app, the Convex dashboard, and LibreTranslate
@@ -52,19 +55,18 @@ The Vite application is available at <http://localhost:5173>. Use `npm run dev:f
 
 Never commit `.env` or `.env.local`, and replace the example admin password before deploying.
 
-## Printing artifact QR labels
+## Printing QR labels
 
-Open the artifact on the HTTPS site visitors use and encode its full address,
-for example `https://museum.example/artifact/stadtplan-1800`. Replace
-`https://museum.example` with your visitor site's origin. The last segment is
-the artifact ID. A phone camera can open the link directly. The in-app scanner
-accepts it only on the same scheme, host and port and for a known artifact.
-Existing artifact and exhibition keys still work in the scanner.
+Open the admin area on the HTTPS address visitors use and choose **QR-Etiketten
+drucken**. Each label holds the full address of its exhibition or artifact on
+that site, for example `https://museum.example/artifact/stadtplan-1800`, so a
+phone camera opens it directly. Print at 100 % on A4; the dashed lines are for
+cutting. Labels stop working when the site moves or an ID changes.
 
-To check a fresh seed, open **Rodenberg im Wandel der Zeit** and select the
-town plan. Its URL and the legacy key `STADTPLAN_1800` should open the same
-artifact. If camera access is denied, use **Choose a picture of a QR code**
-in the scanner and select a photo or screenshot of the label.
+The in-app scanner accepts these addresses only for its own scheme, host and
+port and for known entries. Older labels with an artifact or exhibition key
+still work there. Without camera access, visitors can choose a picture of the
+label instead.
 
 ## Checks
 

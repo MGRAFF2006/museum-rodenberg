@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { X, BookOpen, Play } from 'lucide-react';
-import { MarkdownRenderer } from './MarkdownRenderer';
+import { BilingualText } from './BilingualText';
 import { MediaViewer } from './MediaViewer';
 import { TextToSpeechButton } from './TextToSpeechButton';
 import { useLanguage, type Language } from '../hooks/useLanguage';
@@ -15,6 +15,7 @@ interface DetailedContentModalProps {
   content: string;
   /** Language the content is written in; may differ from the interface. */
   language: Language;
+  german?: string;
   titleLanguage?: Language;
   media?: {
     images: string[];
@@ -29,6 +30,7 @@ export const DetailedContentModal: React.FC<DetailedContentModalProps> = ({
   title,
   content,
   language,
+  german,
   titleLanguage,
   media,
 }) => {
@@ -93,11 +95,8 @@ export const DetailedContentModal: React.FC<DetailedContentModalProps> = ({
 
         {/* Content */}
         <div className="flex-1 overflow-y-auto">
-          <div className="p-4 md:p-6" lang={language}>
-            <MarkdownRenderer 
-              content={content} 
-              onMediaClick={handleMediaClick}
-            />
+          <div className="p-4 md:p-6">
+            <BilingualText content={content} language={language} german={german} onMediaClick={handleMediaClick} />
           </div>
         </div>
       </div>

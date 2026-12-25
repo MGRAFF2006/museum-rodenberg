@@ -32,8 +32,10 @@ export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }
   const [selectedLoading, setSelectedLoading] = useState(false);
 
   useEffect(() => {
-    const savedLanguage = readPreference('museum-language') as Language;
-    if (savedLanguage && ['de', 'en', 'fr', 'es', 'it', 'nl', 'pl'].includes(savedLanguage)) setCurrentLanguage(savedLanguage);
+    // A shared link opens in its own language, without changing what this visitor chose before.
+    const wanted = [new URLSearchParams(window.location.search).get('lang'), readPreference('museum-language')]
+      .find(language => language && ['de', 'en', 'fr', 'es', 'it', 'nl', 'pl'].includes(language));
+    if (wanted) setCurrentLanguage(wanted as Language);
   }, []);
 
   useEffect(() => {
@@ -93,6 +95,12 @@ export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }
   const changeLanguage = (language: Language) => {
     setCurrentLanguage(language);
     writePreference('museum-language', language);
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('lang')) {
+      // The visitor's choice now counts, also after a reload.
+      url.searchParams.delete('lang');
+      window.history.replaceState(window.history.state, '', url);
+    }
   };
   const t = useCallback((key: string): string => {
     return (dictionary.language === currentLanguage ? dictionary.values[key] : undefined) || fallbackTranslations[key] || (fallbackLoading ? undefined : BUILT_IN_TEXTS[key]) || key;

@@ -1,13 +1,15 @@
 import React from 'react';
-import { Search, Home, Menu, QrCode } from 'lucide-react';
+import { Bookmark, Search, Home, Menu, QrCode } from 'lucide-react';
 import { LanguageSelector } from './LanguageSelector';
 import { useLanguage } from '../hooks/useLanguage';
+import { useShortlist } from '../utils/shortlist';
 
 interface HeaderProps {
   onSearchChange: (query: string) => void;
   onHomeClick: () => void;
   onMenuToggle: () => void;
   onQRScanToggle: () => void;
+  onShortlistClick: () => void;
   searchQuery: string;
 }
 
@@ -16,11 +18,13 @@ export const Header: React.FC<HeaderProps> = ({
   onHomeClick, 
   onMenuToggle, 
   onQRScanToggle,
+  onShortlistClick,
   searchQuery
 }) => {
   const { currentLanguage, t, changeLanguage } = useLanguage();
+  const shortlist = useShortlist();
   return (
-    <header className="bg-white border-b border-neutral-200 sticky top-0 z-50 shadow-sm">
+    <header className="print:hidden bg-white border-b border-neutral-200 sticky top-0 z-50 shadow-sm">
       <div className="container-max max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16 md:h-20">
           {/* Logo and Title */}
@@ -70,6 +74,18 @@ export const Header: React.FC<HeaderProps> = ({
             >
               <QrCode className="h-6 w-6" />
             </button>
+
+            {shortlist.length > 0 && (
+              <button
+                onClick={onShortlistClick}
+                className="p-2 rounded-md flex items-center text-neutral-600 hover:text-primary-700 hover:bg-neutral-100 transition-colors focus-ring-sm"
+                title={t('shortlist')}
+                aria-label={`${t('shortlist')} (${shortlist.length})`}
+              >
+                <Bookmark className="h-6 w-6" />
+                <span className="text-body-sm font-medium">{shortlist.length}</span>
+              </button>
+            )}
             
             <LanguageSelector
               currentLanguage={currentLanguage}

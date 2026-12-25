@@ -1,6 +1,6 @@
 import React from 'react';
 import { ArrowLeft, BookOpen } from 'lucide-react';
-import { MarkdownRenderer } from './MarkdownRenderer';
+import { BilingualText } from './BilingualText';
 import { TranslationWarning } from './TranslationWarning';
 import { TextToSpeechButton } from './TextToSpeechButton';
 import { useLanguage, type Language } from '../hooks/useLanguage';
@@ -12,6 +12,7 @@ interface DetailedContentPageProps {
   content: string;
   /** Language the content is written in; may differ from the interface. */
   language: Language;
+  german?: string;
   titleLanguage: Language;
   onBack: () => void;
   onMediaClick?: (type: 'image' | 'video' | 'audio', url: string, title?: string) => void;
@@ -21,6 +22,7 @@ export const DetailedContentPage: React.FC<DetailedContentPageProps> = ({
   title,
   content,
   language,
+  german,
   titleLanguage,
   onBack,
   onMediaClick,
@@ -61,11 +63,8 @@ export const DetailedContentPage: React.FC<DetailedContentPageProps> = ({
       {/* Content */}
       <div className="max-w-4xl mx-auto px-4 py-8">
         <TranslationWarning isMissing={language !== currentLanguage || titleLanguage !== currentLanguage} />
-        <div className="bg-white rounded-lg shadow-lg p-4 md:p-6" lang={language}>
-          <MarkdownRenderer 
-            content={content} 
-            onMediaClick={onMediaClick}
-          />
+        <div className="bg-white rounded-lg shadow-lg p-4 md:p-6">
+          <BilingualText content={content} language={language} german={german} onMediaClick={onMediaClick} />
         </div>
         
         {/* Bottom spacing for mobile */}

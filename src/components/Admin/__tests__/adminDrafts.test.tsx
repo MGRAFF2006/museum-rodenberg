@@ -6,14 +6,16 @@ import { authFetch, getToken, setToken } from '../../../utils/auth';
 
 vi.mock('../../../hooks/useLanguage', () => ({ useLanguage: () => ({ t: (key: string) => key }) }));
 vi.mock('../AdminDashboard', () => ({
-  AdminDashboard: ({ onEditArtifact, onLogout, onBusyChange }: {
-    onEditArtifact: (id: string) => void; onLogout: () => void; onBusyChange: (busy: boolean) => void;
+  AdminDashboard: ({ onEditArtifact, onLogout, onBusyChange, onPrintLabels }: {
+    onEditArtifact: (id: string) => void; onLogout: () => void; onBusyChange: (busy: boolean) => void; onPrintLabels: () => void;
   }) => <>
+    <button onClick={onPrintLabels}>labels</button>
     <button onClick={() => onEditArtifact('hammer')}>open</button>
     <button onClick={() => onBusyChange(true)}>translate</button>
     <button onClick={onLogout}>logout</button>
   </>,
 }));
+vi.mock('../LabelSheet', () => ({ LabelSheet: () => <p>label sheet</p> }));
 vi.mock('../ExhibitionEditor', () => ({ ExhibitionEditor: () => null }));
 vi.mock('../ArtifactEditor', () => ({
   ArtifactEditor: ({ onBack, onUnsavedChange }: { onBack: (saved?: boolean) => void; onUnsavedChange: (unsaved: boolean) => void }) => <>
@@ -141,4 +143,16 @@ it('opens no session when the login answers after the page was left', async () =
   await act(async () => { finishLogin(new Response(JSON.stringify({ token: 'late' }))); });
   expect((await request).status).toBe(401);
   expect(getToken()).toBeNull();
+});
+
+it('asks for a login above the labels when a request from the dashboard fails late', async () => {
+  const router = createMemoryRouter([{ path: '/admin', element: <Admin /> }], { initialEntries: ['/admin'] });
+  render(<RouterProvider router={router} />);
+  fireEvent.click(await screen.findByText('labels'));
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 401 })));
+  const request = authFetch('/api/content-write', { method: 'POST' });
+  await screen.findByRole('dialog', { name: 'sessionExpired' });
+  expect(screen.getByText('label sheet')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'cancel' }));
+  expect((await request).status).toBe(401);
 });

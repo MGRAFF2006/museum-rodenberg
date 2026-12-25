@@ -1,16 +1,18 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Calendar, MapPin, User, Tag as TagIcon, Play, BookOpen, Sparkles, Building2, HeartHandshake } from 'lucide-react';
+import { ArrowLeft, Calendar, MapPin, User, Play, BookOpen, Sparkles, Building2, HeartHandshake } from 'lucide-react';
 import { ArtifactCard } from './ArtifactCard';
 import { MediaViewer } from './MediaViewer';
 import { DetailedContentModal } from './DetailedContentModal';
+import { ShareButton } from './ShareButton';
 import { TextToSpeechButton } from './TextToSpeechButton';
+import { ThemeLink } from './ThemeLink';
 import { useIsMobile } from '../hooks/useIsMobile';
 import { useLanguage } from '../hooks/useLanguage';
 import { useImageLabel } from '../hooks/useImageLabel';
 import { usePageTitle } from '../hooks/usePageTitle';
 
 import { Exhibition, Artifact, MediaItem, RequiredMedia } from '../types';
-import { MarkdownRenderer } from './MarkdownRenderer';
+import { BilingualText } from './BilingualText';
 import { TranslationWarning } from './TranslationWarning';
 import { stripMarkdown } from '../utils/markdownUtils';
 import { fieldLanguage } from '../utils/translationUtils';
@@ -73,7 +75,7 @@ export const ExhibitionDetail: React.FC<ExhibitionDetailProps> = ({
     <div className="bg-neutral-50 min-h-screen">
       {/* Navigation Bar */}
       <div className="bg-white border-b border-neutral-200 sticky top-0 z-10">
-        <div className="container-max max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="container-max max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-between gap-x-4">
           <button
             onClick={onBack}
             className="flex items-center py-4 text-primary-600 hover:text-primary-700 transition-colors focus-ring-sm"
@@ -84,6 +86,9 @@ export const ExhibitionDetail: React.FC<ExhibitionDetailProps> = ({
               {t('backToExhibitions')}
             </span>
           </button>
+          <div className="flex items-center gap-4">
+            <ShareButton path={`/exhibition/${exhibition.id}`} title={exhibition.title} />
+          </div>
         </div>
       </div>
 
@@ -134,8 +139,8 @@ export const ExhibitionDetail: React.FC<ExhibitionDetailProps> = ({
                         size="md"
                       />
                     </div>
-                    <div className="mb-4" lang={languageOf('description')}>
-                      <MarkdownRenderer content={exhibition.description} onMediaClick={handleMediaClick} />
+                    <div className="mb-4">
+                      <BilingualText content={exhibition.description} language={languageOf('description')} german={exhibition.german?.description} onMediaClick={handleMediaClick} />
                     </div>
                   </>
                 )}
@@ -360,12 +365,7 @@ export const ExhibitionDetail: React.FC<ExhibitionDetailProps> = ({
                   </h4>
 
                   <div className="flex flex-wrap gap-2">
-                    {exhibition.tags.map((tag) => (
-                      <span key={tag} lang={languageOf('tags')} className="tag">
-                        <TagIcon className="h-3 w-3 mr-1" />
-                        {tag}
-                      </span>
-                    ))}
+                    {exhibition.tags.map(tag => <ThemeLink key={tag} theme={tag} />)}
                   </div>
                 </div>
               )}
@@ -397,6 +397,7 @@ export const ExhibitionDetail: React.FC<ExhibitionDetailProps> = ({
           title={exhibition.title}
           content={detailedContent || ''}
           language={languageOf('detailedContent')}
+          german={exhibition.detailedContent?.de}
           titleLanguage={languageOf('title')}
           media={exhibition.media as RequiredMedia}
         />

@@ -16,10 +16,12 @@ import { useLanguage } from './hooks/useLanguage';
 import { useContentData } from './hooks/useContentData';
 import { useSearch } from './hooks/useSearch';
 import type { Artifact, Exhibition } from './types';
+import { hasTheme, sharedThemes } from './components/ThemeLink';
 import { getMediaGallery, mediaViewerSearch } from './utils/mediaGallery';
 
 // Lazy-loaded routes (not needed on initial page load)
 const SearchResults = lazy(() => import('./components/SearchResults').then(m => ({ default: m.SearchResults })));
+const ShortlistPage = lazy(() => import('./components/ShortlistPage').then(m => ({ default: m.ShortlistPage })));
 const QRScanner = lazy(() => import('./components/QRScanner').then(m => ({ default: m.QRScanner })));
 const DetailedContentPage = lazy(() => import('./components/DetailedContentPage').then(m => ({ default: m.DetailedContentPage })));
 const MediaViewerPage = lazy(() => import('./components/MediaViewerPage').then(m => ({ default: m.MediaViewerPage })));
@@ -54,7 +56,11 @@ function App() {
     isLoading,
   } = useContentData();
 
-  const searchResults = useSearch(searchQuery, exhibitions, artifacts);
+  const textResults = useSearch(searchQuery, exhibitions, artifacts);
+  const theme = searchParams.get('theme');
+  const searchResults = theme
+    ? { exhibitions: exhibitions.filter(hasTheme(theme)), artifacts: artifacts.filter(hasTheme(theme)) }
+    : textResults;
 
   // QR Code handling
   const handleQRScan = (qrCode: string) => {
@@ -87,6 +93,7 @@ function App() {
         onHomeClick={() => navigate('/')}
         onQRScanToggle={() => setIsQRScannerOpen(!isQRScannerOpen)}
         onMenuToggle={() => setIsMobileMenuOpen(true)}
+        onShortlistClick={() => navigate('/shortlist')}
       />
       
       <MobileMenu
@@ -120,6 +127,7 @@ function App() {
           element={
             <HomePage
               exhibitions={exhibitions}
+              themes={sharedThemes([...exhibitions, ...artifacts])}
               featuredId={featuredExhibitionId}
               onExhibitionClick={(id) => navigate(`/exhibition/${id}`)}
             />
@@ -150,7 +158,8 @@ function App() {
           path="/search"
           element={isLoading ? <LazyFallback /> : (
             <SearchResults
-              query={searchQuery}
+              query={theme ?? searchQuery}
+              isTheme={!!theme}
               exhibitions={searchResults.exhibitions}
               artifacts={searchResults.artifacts}
               onExhibitionClick={(id) => navigate(`/exhibition/${id}`)}
@@ -200,6 +209,8 @@ function App() {
           }
         />
         
+        <Route path="/shortlist" element={isLoading ? <LazyFallback /> : <ShortlistPage />} />
+
         <Route path="/admin" element={<Admin />} />
         
         <Route
@@ -306,6 +317,7 @@ function DetailedContentRoute({ type, navigate }: DetailedContentRouteProps) {
       title={item.title}
       content={content}
       language={fieldLanguage(item, 'detailedContent', currentLanguage)}
+      german={item.detailedContent?.de}
       titleLanguage={fieldLanguage(item, 'title', currentLanguage)}
       onBack={() => navigate(`/${type}/${id}`)}
       onMediaClick={(mediaType, url) => {

@@ -14,6 +14,7 @@ interface ContentRecord {
   detailedContent?: Record<string, string>;
   isTranslationMissing?: boolean;
   fallbackFields?: string[];
+  german?: Record<string, string>;
   [key: string]: unknown;
 }
 
@@ -35,6 +36,7 @@ const hasText = (value: unknown): value is string => typeof value === 'string' &
  * Builds the content a visitor sees: fields the curator switched off are removed, and
  * every field without a translation falls back to German on its own.
  * `fallbackFields` names the texts that are shown in the fallback language.
+ * `german` holds the original of the texts that are shown translated.
  */
 export const getTranslatedContent = (
   content: ContentRecord | null | undefined,
@@ -69,6 +71,11 @@ export const getTranslatedContent = (
   // Names and plain years are the same in every language, so they need no notice.
   merged.isTranslationMissing = merged.fallbackFields.some(field =>
     field !== 'artist' && (field !== 'period' || /\p{L}/u.test(String(merged[field]))));
+
+  // The original of `detailedContent` is already part of it.
+  merged.german = language === fallbackLanguage ? {} : Object.fromEntries(['description', 'significance']
+    .filter(field => hasText(merged[field]) && !isFallback(field) && hasText(fallback[field]))
+    .map(field => [field, resolveAsset ? resolveMarkdownAssets(fallback[field] as string, resolveAsset) : fallback[field] as string]));
 
   return resolveAllAssets(merged, resolveAsset);
 };

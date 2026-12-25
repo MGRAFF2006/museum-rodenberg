@@ -51,7 +51,7 @@ export const ExhibitionCard: React.FC<ExhibitionCardProps> = ({
             {exhibition.title}
           </h3>
           {exhibition.subtitle && (
-            <p lang={languageOf('subtitle')} className="text-body-sm font-semibold text-accent-600">
+            <p lang={languageOf('subtitle')} className="text-body-sm font-semibold text-accent-700">
               {exhibition.subtitle}
             </p>
           )}
