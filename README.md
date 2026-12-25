@@ -63,8 +63,8 @@ Existing artifact and exhibition keys still work in the scanner.
 
 To check a fresh seed, open **Rodenberg im Wandel der Zeit** and select the
 town plan. Its URL and the legacy key `STADTPLAN_1800` should open the same
-artifact. If camera access is denied, choose **Scan an Image File** in the
-scanner and select a photo or screenshot of the label.
+artifact. If camera access is denied, use **Choose a picture of a QR code**
+in the scanner and select a photo or screenshot of the label.
 
 ## Checks
 
