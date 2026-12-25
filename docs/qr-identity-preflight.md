@@ -1,7 +1,10 @@
 # QR identity preflight
 
 Nonblank QR values identify one artifact or exhibition across both collections.
-Matching stays exact and case sensitive, as in the existing lookup. Empty or
+Matching stays exact and case sensitive, as in the existing lookup. Web
+addresses are the exception: the scanner opens an address of this site, such as
+the one on a printed label, by its path and never compares it with stored
+values. So do not store an address as a QR value. Empty or
 whitespace-only values carry no QR identity and do not resolve a scan.
 
 Both save mutations check both indexed QR ranges before making any writes. A
