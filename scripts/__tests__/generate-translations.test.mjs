@@ -85,6 +85,17 @@ test('keeps translations written by hand and ignores hashes shared by all langua
   assert.deepEqual(await read(`${DICTIONARY}/fr.json`), {});
 });
 
+test('keeps a generated translation that was corrected by hand', async () => {
+  await generate();
+  await write(`${DICTIONARY}/en.json`, { close: 'Shut' });
+  for (const texts of [{ close: 'Schließen' }, { close: 'Zumachen' }, {}]) {
+    await setTexts(texts);
+    assert.equal(await generate(), 0);
+    assert.deepEqual(await read(`${DICTIONARY}/en.json`), { close: 'Shut' });
+  }
+  assert.deepEqual(await read(`${DICTIONARY}/fr.json`), {});
+});
+
 test('fails when one language fails, and repeats only that one next time', async () => {
   await generate();
   await setTexts({ close: 'Zumachen' });

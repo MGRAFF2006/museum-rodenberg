@@ -46,6 +46,14 @@ export const useAssets = () => {
     if (!response.ok) throw new Error(`Failed to delete file: ${response.status}`);
   };
 
+  /** Files without a library entry could never be found or removed again. */
+  const removeUnregistered = async (files: Asset[]) => {
+    // An entry can exist although the answer got lost, so ask before deleting anything.
+    const entries = await convex.query(api.assets.list);
+    const known = new Set(entries.map(({ assetId }) => assetId));
+    await Promise.allSettled(files.filter(({ id }) => !known.has(id)).map(deleteFile));
+  };
+
   /** Upload files and register them in the library. Throws unless every file is usable. */
   const uploadAssets = async (files: Iterable<File>): Promise<Asset[]> => {
     const formData = new FormData();
@@ -61,8 +69,7 @@ export const useAssets = () => {
         registered++;
       }
     } catch (error) {
-      // Files without a library entry could never be found or removed again.
-      await Promise.allSettled(assets.slice(registered).map(deleteFile));
+      removeUnregistered(assets.slice(registered)).catch(cause => console.error('Unregistered files were kept:', cause));
       throw error;
     }
     return assets;

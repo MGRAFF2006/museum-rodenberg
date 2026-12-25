@@ -106,3 +106,22 @@ it('asks for a login again after the page was left while the dialog was open', a
   fireEvent.click(await screen.findByRole('button', { name: 'cancel' }));
   expect((await second).status).toBe(401);
 });
+
+it('keeps the next login dialog when a cancelled login answers late', async () => {
+  await openEditor(true);
+  let finishLogin: (response: Response) => void = () => {};
+  vi.stubGlobal('fetch', vi.fn((url: string) => url === '/api/login'
+    ? new Promise<Response>(resolve => { finishLogin = resolve; })
+    : Promise.resolve(new Response(null, { status: 401 }))));
+  const first = authFetch('/api/content-write', { method: 'POST' });
+  fireEvent.change(await screen.findByLabelText('password'), { target: { value: 'secret' } });
+  fireEvent.click(screen.getByRole('button', { name: 'login' }));
+  fireEvent.click(screen.getByRole('button', { name: 'cancel' }));
+  expect((await first).status).toBe(401);
+
+  const second = authFetch('/api/content-write', { method: 'POST' });
+  await screen.findByRole('dialog', { name: 'sessionExpired' });
+  await act(async () => { finishLogin(new Response(JSON.stringify({ token: 'late' }))); });
+  fireEvent.click(screen.getByRole('button', { name: 'cancel' }));
+  expect((await second).status).toBe(401);
+});

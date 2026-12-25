@@ -21,10 +21,12 @@ export const Admin: React.FC = () => {
     let giveUp = () => {};
     setLoginPrompt(() => new Promise(resolve => {
       giveUp = () => resolve(false);
-      setAnswerLoginPrompt(() => (loggedIn: boolean) => {
-        setAnswerLoginPrompt(null);
+      const answer = (loggedIn: boolean) => {
+        // A slow login may answer after its dialog was cancelled and another one opened.
+        setAnswerLoginPrompt((current: ((loggedIn: boolean) => void) | null) => current === answer ? null : current);
         resolve(loggedIn);
-      });
+      };
+      setAnswerLoginPrompt(() => answer);
     }));
     return () => {
       setLoginPrompt(undefined);

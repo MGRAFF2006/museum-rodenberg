@@ -89,30 +89,34 @@ let failuresInARow = 0;
 
 /**
  * Brings one translated text up to date and returns whether anything changed.
- * `hashes` remembers, per language, which German text a translation was made from:
- * - a translation without a hash was written by hand: it is never changed or removed, and a
- *   later change of its German text is only reported,
- * - after a failure the old hash stays, so that the next run tries again,
- * - a translation whose German source is gone is removed as well.
+ * `hashes` remembers, per language, the German text and the translation made from it:
+ * - a generated translation is replaced when its German text changes and removed with it,
+ * - after a failure the old entry stays, so that the next run tries again,
+ * - a translation that was written or corrected by hand is never changed or removed; a later
+ *   change of its German text is only reported.
  */
 async function sync({ label, source, target, hashes, key, language, translate }) {
-  const byHand = hashes[key]?.startsWith(BY_HAND);
-  if (!source?.trim()) {
-    if (!hashes[key] || byHand) return false;
+  const known = hashes[key];
+  const german = source?.trim() ? getHash(source) : '';
+  const entry = () => `${german}.${getHash(target[key])}`;
+  const isUntouched = target[key] && known?.endsWith(`.${getHash(target[key])}`);
+  const byHand = target[key] && (!isUntouched || known.startsWith(BY_HAND));
+  if (!german) {
+    if (!known || byHand) return false;
     delete target[key];
     delete hashes[key];
     return true;
   }
-  const hash = getHash(source);
-  if (target[key] && hashes[key] === hash) return false;
-  if (target[key] && !hashes[key]) {
-    hashes[key] = BY_HAND + hash;
+  if (byHand) {
+    if (known === BY_HAND + entry()) return false;
+    if (isUntouched) {
+      console.warn(`  ${label} [${language}] was written by hand and its German text has changed; please check it`);
+      return false;
+    }
+    hashes[key] = BY_HAND + entry();
     return true;
   }
-  if (target[key] && byHand) {
-    if (hashes[key] !== BY_HAND + hash) console.warn(`  ${label} [${language}] was written by hand and its German text has changed; please check it`);
-    return false;
-  }
+  if (target[key] && known === entry()) return false;
   try {
     target[key] = await translate(source, language);
     failuresInARow = 0;
@@ -123,7 +127,7 @@ async function sync({ label, source, target, hashes, key, language, translate })
     if (++failuresInARow >= MAX_FAILURES_IN_A_ROW) throw new Error('The translation service does not work; stopped.');
     return false;
   }
-  hashes[key] = hash;
+  hashes[key] = entry();
   return true;
 }
 
