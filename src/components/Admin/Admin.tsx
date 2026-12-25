@@ -98,7 +98,14 @@ export const Admin: React.FC = () => {
     );
   }
 
-  if (isPrinting) return <LabelSheet onBack={() => setIsPrinting(false)} />;
+  if (isPrinting) {
+    return (
+      <>
+        <LabelSheet onBack={() => setIsPrinting(false)} />
+        {loginDialog}
+      </>
+    );
+  }
 
   const openEditor = (type: 'exhibition' | 'artifact', id: string) => {
     if (!mayLeave()) return;
