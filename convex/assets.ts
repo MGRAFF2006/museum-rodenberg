@@ -37,15 +37,17 @@ export const save = mutation({
       v.literal("video"),
       v.literal("other")
     ),
+    /** Puts back a removed entry without touching one that was saved since. */
+    onlyIfMissing: v.optional(v.boolean()),
   },
-  handler: async (ctx, { serverSecret, ...args }) => {
+  handler: async (ctx, { serverSecret, onlyIfMissing, ...args }) => {
     requireServerSecret(serverSecret);
     const existing = await ctx.db
       .query("assets")
       .withIndex("by_assetId", (q) => q.eq("assetId", args.assetId))
       .first();
     if (existing) {
-      await ctx.db.patch(existing._id, args);
+      if (!onlyIfMissing) await ctx.db.patch(existing._id, args);
       return existing._id;
     } else {
       return await ctx.db.insert("assets", args);

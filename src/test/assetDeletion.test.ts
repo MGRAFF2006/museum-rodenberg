@@ -34,6 +34,7 @@ const calls = () => mutation.mock.calls.map(([reference, args]) => [getFunctionN
 const removal = ['assets:remove', { assetId: 'karte', serverSecret: 'fixture-credential' }];
 
 it('deletes the file once its entry is removed', async () => {
+  vi.mocked(deleteImage).mockReturnValue({ status: 200, body: { success: true } });
   mutation.mockResolvedValue({ _id: 'assets:1', _creationTime: 1, ...asset });
   expect((await removeAsset()).status).toBe(200);
   expect(calls()).toEqual([removal]);
@@ -49,11 +50,14 @@ it.each([
   expect(deleteImage).not.toHaveBeenCalled();
 });
 
-it('puts the entry back when the file cannot be deleted', async () => {
+it.each([
+  ['cannot be deleted', () => { throw new Error('Denied'); }],
+  ['has a rejected path', () => ({ status: 400, body: { error: 'Invalid path' } })],
+])('puts the entry back when the file %s', async (_case, result) => {
   mutation.mockResolvedValueOnce({ _id: 'assets:1', _creationTime: 1, ...asset });
-  vi.mocked(deleteImage).mockImplementation(() => { throw new Error('Denied'); });
+  vi.mocked(deleteImage).mockImplementation(result);
   expect((await removeAsset()).status).toBe(502);
-  expect(calls()).toEqual([removal, ['assets:save', { ...asset, serverSecret: 'fixture-credential' }]]);
+  expect(calls()).toEqual([removal, ['assets:save', { ...asset, onlyIfMissing: true, serverSecret: 'fixture-credential' }]]);
 });
 
 it('accepts that somebody else was faster', async () => {

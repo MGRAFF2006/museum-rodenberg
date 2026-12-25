@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { remove } from '../../convex/assets';
+import { remove, save } from '../../convex/assets';
 import { handler, memoryDatabase } from './helpers/convexMemory';
 
 beforeEach(() => vi.stubEnv('CONVEX_WRITE_SECRET', 'fixture-credential'));
@@ -39,4 +39,17 @@ it('deletes an unused asset although texts contain its name or a longer ID', asy
   const memory = database({ image: 'karte_2', media: 'karte_2', text: 'Die karte hängt links. ![x](karte_2) ![y](alte_karte)' });
   await removeAsset(memory);
   expect(memory.tables.assets).toHaveLength(0);
+});
+
+it('puts a removed entry back without overwriting a newer one', async () => {
+  const memory = database({});
+  const { assetId, name, alt, url, type } = asset;
+  const putBack = () => handler(save)({ db: memory.db }, { serverSecret: 'fixture-credential', assetId, name, alt, url, type, onlyIfMissing: true });
+  await removeAsset(memory);
+  await putBack();
+  expect(memory.tables.assets).toEqual([expect.objectContaining({ assetId, alt: '' })]);
+  expect(memory.tables.assets[0]).not.toHaveProperty('onlyIfMissing');
+  memory.tables.assets[0].alt = 'Neuer Text';
+  await putBack();
+  expect(memory.tables.assets).toEqual([expect.objectContaining({ alt: 'Neuer Text' })]);
 });

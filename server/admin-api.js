@@ -13,9 +13,10 @@ const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
 /** The file goes after its library entry, because only the database can tell that nothing shows it. */
 async function deleteAssetFile(rootDir, { assetId, name, alt, url, type }, write) {
   try {
-    deleteImage(rootDir, url);
+    const { status, body } = deleteImage(rootDir, url);
+    if (status !== 200) throw new Error(body.error);
   } catch (error) {
-    await write('assets:save', { assetId, name, alt, url, type }); // Lets the curator try again.
+    await write('assets:save', { assetId, name, alt, url, type, onlyIfMissing: true }); // Lets the curator try again.
     throw error;
   }
 }
