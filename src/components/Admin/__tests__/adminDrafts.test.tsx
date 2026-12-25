@@ -126,3 +126,19 @@ it('ignores the late answer to a cancelled login', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'cancel' }));
   expect((await second).status).toBe(401);
 });
+
+it('opens no session when the login answers after the page was left', async () => {
+  confirm.mockReturnValue(true);
+  const router = await openEditor(true);
+  let finishLogin: (response: Response) => void = () => {};
+  vi.stubGlobal('fetch', vi.fn((url: string) => url === '/api/login'
+    ? new Promise<Response>(resolve => { finishLogin = resolve; })
+    : Promise.resolve(new Response(null, { status: 401 }))));
+  const request = authFetch('/api/content-write', { method: 'POST' });
+  fireEvent.change(await screen.findByLabelText('password'), { target: { value: 'secret' } });
+  fireEvent.click(screen.getByRole('button', { name: 'login' }));
+  await act(async () => { await router.navigate('/'); });
+  await act(async () => { finishLogin(new Response(JSON.stringify({ token: 'late' }))); });
+  expect((await request).status).toBe(401);
+  expect(getToken()).toBeNull();
+});

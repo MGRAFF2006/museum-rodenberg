@@ -28,6 +28,7 @@ export const Admin: React.FC = () => {
     }));
     return () => {
       setLoginPrompt(undefined);
+      cancelLogin(); // Its answer must not open a session after leaving.
       giveUp(); // Requests must not wait for a dialog that is gone.
     };
   }, []);

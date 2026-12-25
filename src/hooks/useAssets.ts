@@ -1,4 +1,4 @@
-import { useProtectedMutation } from './useProtectedMutation';
+import { AssetInUseError, useProtectedMutation } from './useProtectedMutation';
 import { useCallback } from 'react';
 import { useQuery } from 'convex/react';
 import { api } from '../../convex/_generated/api';
@@ -59,12 +59,13 @@ export const useAssets = () => {
   };
 
   const deleteAsset = async (asset: Asset) => {
-    // The entry goes first: only the backend can check and remove in one step that nothing shows it.
-    await removeAssetMutation({ assetId: asset.id });
     try {
+      // The entry goes first: only the backend can check and remove in one step that nothing shows it.
+      await removeAssetMutation({ assetId: asset.id });
       await deleteFile(asset);
     } catch (error) {
-      await saveAsset(asset); // Back into the library, so that the curator can try again.
+      // After any other failure the entry may be gone. Put it back, so that the curator can try again.
+      if (!(error instanceof AssetInUseError)) await saveAsset(asset);
       throw error;
     }
   };
