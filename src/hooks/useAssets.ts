@@ -1,4 +1,4 @@
-import { AssetInUseError, useProtectedMutation } from './useProtectedMutation';
+import { useProtectedMutation } from './useProtectedMutation';
 import { useCallback } from 'react';
 import { useQuery } from 'convex/react';
 import { api } from '../../convex/_generated/api';
@@ -40,11 +40,6 @@ export const useAssets = () => {
     type: asset.type,
   });
 
-  const deleteFile = async (asset: Asset) => {
-    const response = await authFetch(`/api/delete-image?path=${encodeURIComponent(asset.url)}`, { method: 'DELETE' });
-    if (!response.ok) throw new Error(`Failed to delete file: ${response.status}`);
-  };
-
   /** Upload files and register them in the library. Throws unless every file is usable. */
   const uploadAssets = async (files: Iterable<File>): Promise<Asset[]> => {
     const formData = new FormData();
@@ -58,17 +53,8 @@ export const useAssets = () => {
     return assets;
   };
 
-  const deleteAsset = async (asset: Asset) => {
-    try {
-      // The entry goes first: only the backend can check and remove in one step that nothing shows it.
-      await removeAssetMutation({ assetId: asset.id });
-      await deleteFile(asset);
-    } catch (error) {
-      // After any other failure the entry may be gone. Put it back, so that the curator can try again.
-      if (!(error instanceof AssetInUseError)) await saveAsset(asset);
-      throw error;
-    }
-  };
+  /** Deletes the entry and its file, unless something still shows it. */
+  const deleteAsset = (asset: Asset) => removeAssetMutation({ assetId: asset.id });
 
   const resolveAsset = (idOrUrl: string): Asset | undefined => {
     if (assetsMap[idOrUrl]) return assetsMap[idOrUrl];

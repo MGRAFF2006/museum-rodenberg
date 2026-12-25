@@ -10,6 +10,16 @@ const CONTENT_WRITES = new Set([
 ]);
 const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
 
+/** The file goes after its library entry, because only the database can tell that nothing shows it. */
+async function deleteAssetFile(rootDir, { assetId, name, alt, url, type }, write) {
+  try {
+    deleteImage(rootDir, url);
+  } catch (error) {
+    await write('assets:save', { assetId, name, alt, url, type }); // Lets the curator try again.
+    throw error;
+  }
+}
+
 /** The same password, session checks, and protected routes in production and Vite. */
 export function createAdminApi(rootDir, env) {
   const router = express();
@@ -78,10 +88,12 @@ export function createAdminApi(rootDir, env) {
     if (!client || !env.CONVEX_WRITE_SECRET) {
       return res.status(503).json({ error: 'Content writes are not configured' });
     }
+    const write = (name, values) => client.mutation(makeFunctionReference(name), {
+      ...values, serverSecret: env.CONVEX_WRITE_SECRET,
+    });
     try {
-      const result = await client.mutation(makeFunctionReference(operation), {
-        ...args, serverSecret: env.CONVEX_WRITE_SECRET,
-      });
+      const result = await write(operation, args);
+      if (operation === 'assets:remove' && result) await deleteAssetFile(rootDir, result, write);
       res.json({ result: result ?? null });
     } catch (error) {
       if (error?.data?.code === 'STALE_CONTENT') {
@@ -114,10 +126,6 @@ export function createAdminApi(rootDir, env) {
   });
   router.get('/list-uploads', (_req, res) => {
     const result = listUploads(rootDir);
-    res.status(result.status).json(result.body);
-  });
-  router.delete('/delete-image', (req, res) => {
-    const result = deleteImage(rootDir, req.query.path);
     res.status(result.status).json(result.body);
   });
   router.use((err, _req, res, _next) => {

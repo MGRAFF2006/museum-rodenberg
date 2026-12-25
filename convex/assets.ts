@@ -102,5 +102,6 @@ export const remove = mutation({
       if (usedBy.length > 0) throw new ConvexError({ code: "ASSET_IN_USE", usedBy });
       await ctx.db.delete(existing._id);
     }
+    return existing; // The server deletes the file that belongs to it.
   },
 });
