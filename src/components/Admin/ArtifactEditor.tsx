@@ -152,7 +152,7 @@ export const ArtifactEditor: React.FC<ArtifactEditorProps> = ({ id, onBack, onUn
         </div>
 
         <MediaSection
-          formData={formData} contentMedia={contentMedia} addLabel={t('addArtifact')}
+          formData={formData} contentMedia={contentMedia}
           onAdd={addMediaItem} onRemove={removeMediaItem} onChange={handleMediaChange} t={t}
         />
 
@@ -160,19 +160,19 @@ export const ArtifactEditor: React.FC<ArtifactEditorProps> = ({ id, onBack, onUn
         <div className="mt-8">
           <LanguageTabs activeLang={activeLang} onTabChange={setActiveLang} />
           <div className="space-y-4">
-            <TranslatableTextField label={t('title')} lang={activeLang} value={formData.translations?.[activeLang]?.title || ''} onChange={(v) => handleTranslationChange(activeLang, 'title', v)} />
+            <TranslatableTextField label={t('title')} lang={activeLang} value={formData.translations?.[activeLang]?.title || ''} german={formData.translations?.de?.title} onChange={(v) => handleTranslationChange(activeLang, 'title', v)} />
             {formData.enabledAttributes?.includes('artist') && (
-              <TranslatableTextField label={t('artistCreator')} lang={activeLang} value={formData.translations?.[activeLang]?.artist || ''} onChange={(v) => handleTranslationChange(activeLang, 'artist', v)} />
+              <TranslatableTextField label={t('artistCreator')} lang={activeLang} value={formData.translations?.[activeLang]?.artist || ''} german={formData.translations?.de?.artist} onChange={(v) => handleTranslationChange(activeLang, 'artist', v)} />
             )}
             {formData.enabledAttributes?.includes('period') && (
-              <TranslatableTextField label={t('period')} lang={activeLang} value={formData.translations?.[activeLang]?.period || ''} onChange={(v) => handleTranslationChange(activeLang, 'period', v)} />
+              <TranslatableTextField label={t('period')} lang={activeLang} value={formData.translations?.[activeLang]?.period || ''} german={formData.translations?.de?.period} onChange={(v) => handleTranslationChange(activeLang, 'period', v)} />
             )}
-            <TranslatableMarkdownField id={id} label={t('description')} lang={activeLang} value={formData.translations?.[activeLang]?.description || ''} onChange={(v) => handleTranslationChange(activeLang, 'description', v)} editorKeySuffix="description" />
+            <TranslatableMarkdownField id={id} label={t('description')} lang={activeLang} value={formData.translations?.[activeLang]?.description || ''} german={formData.translations?.de?.description} onChange={(v) => handleTranslationChange(activeLang, 'description', v)} editorKeySuffix="description" />
             {formData.enabledAttributes?.includes('significance') && (
-              <TranslatableMarkdownField id={id} label={t('historicalSignificance')} lang={activeLang} value={formData.translations?.[activeLang]?.significance || ''} onChange={(v) => handleTranslationChange(activeLang, 'significance', v)} editorKeySuffix="significance" />
+              <TranslatableMarkdownField id={id} label={t('historicalSignificance')} lang={activeLang} value={formData.translations?.[activeLang]?.significance || ''} german={formData.translations?.de?.significance} onChange={(v) => handleTranslationChange(activeLang, 'significance', v)} editorKeySuffix="significance" />
             )}
             {formData.enabledAttributes?.includes('detailedContent') && (
-              <TranslatableMarkdownField id={id} label={t('details')} lang={activeLang} value={formData.detailedContent?.[activeLang] || ''} onChange={(v) => handleDetailedContentChange(activeLang, v)} editorKeySuffix="detailed" />
+              <TranslatableMarkdownField id={id} label={t('details')} lang={activeLang} value={formData.detailedContent?.[activeLang] || ''} german={formData.detailedContent?.de} onChange={(v) => handleDetailedContentChange(activeLang, v)} editorKeySuffix="detailed" />
             )}
           </div>
         </div>

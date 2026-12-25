@@ -183,5 +183,6 @@
   "bulkTranslateFailed": "Nicht aktualisiert:",
   "bulkTranslateStopped": "Die Übersetzung wurde abgebrochen, weil der Übersetzungsdienst nicht antwortet. Bereits gespeicherte Übersetzungen bleiben erhalten.",
   "stopTranslation": "Übersetzung anhalten",
-  "noArtifactsInSelection": "In dieser Auswahl gibt es keine Exponate."
+  "noArtifactsInSelection": "In dieser Auswahl gibt es keine Exponate.",
+  "add": "Hinzufügen"
 }
