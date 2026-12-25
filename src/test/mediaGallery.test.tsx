@@ -185,15 +185,19 @@ it('shows all article images in the desktop detailed gallery before selecting an
   expect(screen.getByRole('button', { name: 'image 2' }).querySelector('img')).toHaveAttribute('src', '/second.jpg');
 });
 
-it('opens the tapped picture of a text when its name has an umlaut or a space', async () => {
-  record.description = '![First](/a%2Füber.png)\n\n![Second](/a/über.png)\n\n![Third](</drei [a] 100%.png>)';
-  delete record.media;
-  for (const [name, src] of [['Second', '/a/über.png'], ['Third', '/drei [a] 100%.png']]) {
+it('opens the tapped picture under the address the text shows it with', async () => {
+  const files = ['/a%2Füber.png', '/a%252Füber.png', '/a/über.png', '/drei [a] 100%.png'];
+  record.description = files.map(file => `![${file}](<${file}>)`).join('\n\n');
+  // The editor also copies pictures of a text into the media list.
+  record.media = { images: files, videos: [], audio: [] };
+  for (const file of files) {
     const view = render(page('/artifact/object'));
-    fireEvent.click(await screen.findByAltText(name));
+    const picture = await screen.findByAltText(file);
+    const src = picture.getAttribute('src');
+    fireEvent.click(picture);
     expect(await screen.findByRole('heading', { name: 'media', level: 1 })).toBeInTheDocument();
     expect(document.querySelector('img')).toHaveAttribute('src', src);
-    expect(screen.getAllByRole('button', { name: /^image \d/ })).toHaveLength(3);
+    expect(screen.getAllByRole('button', { name: /^image \d/ })).toHaveLength(files.length);
     view.unmount();
   }
 });
