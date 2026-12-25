@@ -3,6 +3,7 @@ import { ExhibitionCard } from './ExhibitionCard';
 import { BookOpen, Star, Sparkles } from 'lucide-react';
 import { Exhibition } from '../types';
 import { useLanguage } from '../hooks/useLanguage';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 interface HomePageProps {
   exhibitions: Exhibition[];
@@ -17,6 +18,7 @@ export const HomePage: React.FC<HomePageProps> = ({
   onExhibitionClick,
 }) => {
   const { t } = useLanguage();
+  usePageTitle();
   const featuredExhibition = exhibitions.find(ex => ex.id === featuredId);
 
   return (

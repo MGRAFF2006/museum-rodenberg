@@ -39,7 +39,7 @@ export const Header: React.FC<HeaderProps> = ({
             >
               <Home className="h-8 w-8" />
               <div className="hidden sm:block">
-                <h1 className="text-heading font-serif font-bold text-neutral-900">Museum Rodenberg</h1>
+                <p className="text-heading font-serif font-bold text-neutral-900">Museum Rodenberg</p>
                 <p className="text-caption text-neutral-500">{t('museumHeaderSubtitle')}</p>
               </div>
             </button>

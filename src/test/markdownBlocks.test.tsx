@@ -88,7 +88,7 @@ it('keeps task markers, hard breaks and icon-only gallery buttons next to media'
   const boxes = container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]');
   expect([...boxes].map((box) => box.checked)).toEqual([true, false]);
   expect(container.querySelector('br')).not.toBeNull();
-  fireEvent.click(container.querySelector('button')!);
+  fireEvent.click([...container.querySelectorAll('button')].find((button) => !button.querySelector('img'))!);
   expect(onMediaClick).toHaveBeenCalledWith('audio', '/guide.mp3', '');
 });
 

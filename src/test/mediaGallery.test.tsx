@@ -6,6 +6,7 @@ import { MediaViewer } from '../components/MediaViewer';
 import { MediaViewerPage } from '../components/MediaViewerPage';
 import { DetailedContentModal } from '../components/DetailedContentModal';
 import type { Artifact, Exhibition, RequiredMedia } from '../types';
+import { getMediaGallery } from '../utils/mediaGallery';
 
 let mobile = true;
 let record: Artifact & Exhibition;
@@ -63,7 +64,7 @@ describe.each(['modal', 'page'] as const)('%s media selection', (mode) => {
 
   it('keeps the selected image after reorder and chooses the first remaining image after removal', () => {
     const view = render(gallery(mode, { ...blank, images: ['/first.jpg', '/second.jpg'] }));
-    fireEvent.click(screen.getByAltText('Thumbnail 2'));
+    fireEvent.click(screen.getByRole('button', { name: 'image 2' }));
     expect(view.container.querySelector('img')).toHaveAttribute('src', '/second.jpg');
     view.rerender(gallery(mode, { ...blank, images: ['/second.jpg', '/first.jpg'] }));
     expect(view.container.querySelector('img')).toHaveAttribute('src', '/second.jpg');
@@ -81,12 +82,18 @@ describe.each(['modal', 'page'] as const)('%s media selection', (mode) => {
     expect(view.container.querySelector('img')).toHaveAttribute('src', '/only.jpg');
   });
 
-  it('opens a selected Markdown-only item without modifying its published gallery', () => {
-    const media = { ...blank, images: ['/gallery.jpg'] };
-    const view = render(gallery(mode, media, '/description.jpg', 'images'));
-    expect(view.container.querySelector('img')).toHaveAttribute('src', '/description.jpg');
-    expect(media.images).toEqual(['/gallery.jpg']);
-  });
+});
+
+it('opens a picture clicked in a text without modifying the published gallery', () => {
+  const media = { ...blank, images: ['/gallery.jpg'] };
+  const view = render(gallery('modal', media, '/description.jpg', 'images'));
+  expect(view.container.querySelector('img')).toHaveAttribute('src', '/description.jpg');
+  expect(media.images).toEqual(['/gallery.jpg']);
+});
+
+it('ignores a linked picture that is not in the gallery', () => {
+  const view = render(gallery('page', { ...blank, images: ['/gallery.jpg'] }, '/hidden.jpg', 'images'));
+  expect([...view.container.querySelectorAll('img')].map(image => image.getAttribute('src'))).toEqual(['/gallery.jpg']);
 });
 
 it.each([null, 'invalid', 'videos'])('falls back to available images for tab=%s', (tab) => {
@@ -102,7 +109,7 @@ describe.each(['artifact', 'exhibition'] as const)('%s media routes', (type) => 
 
   it('preserves the clicked mobile gallery image in route parameters', async () => {
     render(page(`/${type}/object`));
-    fireEvent.click(await screen.findByAltText('Media 2'));
+    fireEvent.click(await screen.findByRole('button', { name: 'image 2' }));
     expect(await screen.findByAltText('image 2')).toHaveAttribute('src', '/second.jpg');
     const query = new URLSearchParams(screen.getByTestId('location').textContent!.split('?')[1]);
     expect(query.get('tab')).toBe('images');
@@ -116,7 +123,7 @@ describe.each(['artifact', 'exhibition'] as const)('%s media routes', (type) => 
     delete record.media;
     render(page(`/${type}/object`));
     fireEvent.click(await screen.findByAltText('Description picture'));
-    expect(await screen.findByAltText(isMobile ? 'image 1' : 'images 1')).toHaveAttribute('src', url);
+    expect(await screen.findByAltText('image 1')).toHaveAttribute('src', url);
     if (isMobile) {
       const query = new URLSearchParams(screen.getByTestId('location').textContent!.split('?')[1]);
       expect(query.get('url')).toBe(url);
@@ -125,7 +132,7 @@ describe.each(['artifact', 'exhibition'] as const)('%s media routes', (type) => 
 
   it('selects a remaining image when reactive gallery data removes the old selection', async () => {
     const view = render(page(`/${type}/object/media`));
-    fireEvent.click(await screen.findByAltText('Thumbnail 2'));
+    fireEvent.click(await screen.findByRole('button', { name: 'image 2' }));
     record = { ...record, media: { images: ['/replacement.jpg'] } };
     view.rerender(page(`/${type}/object/media`));
     expect(await screen.findByAltText('image 1')).toHaveAttribute('src', '/replacement.jpg');
@@ -144,9 +151,9 @@ describe.each(['artifact', 'exhibition'] as const)('%s media routes', (type) => 
 });
 
 it('opens Markdown-only media inside desktop detailed content', () => {
-  render(<DetailedContentModal isOpen onClose={() => {}} title="Details" content="![Detail image](/detail-only.jpg)" />);
+  render(<DetailedContentModal language="de" isOpen onClose={() => {}} title="Details" content="![Detail image](/detail-only.jpg)" />);
   fireEvent.click(screen.getByAltText('Detail image'));
-  expect(screen.getByAltText('images 1')).toHaveAttribute('src', '/detail-only.jpg');
+  expect(screen.getByAltText('image 1')).toHaveAttribute('src', '/detail-only.jpg');
 });
 
 it.each(['artifact', 'exhibition'] as const)('enumerates all article-only media on the %s route without a selection query', async type => {
@@ -155,7 +162,7 @@ it.each(['artifact', 'exhibition'] as const)('enumerates all article-only media 
   record.detailedContent = { de: '![Article picture](/article.jpg)' };
   render(page(`/${type}/object/media`));
   expect(await screen.findByAltText('image 1')).toHaveAttribute('src', '/description.jpg');
-  fireEvent.click(screen.getByAltText('Thumbnail 2'));
+  fireEvent.click(screen.getByRole('button', { name: 'image 2' }));
   expect(screen.getByAltText('image 2')).toHaveAttribute('src', '/article.jpg');
 });
 it('excludes hidden attribute media from the route gallery', async () => {
@@ -164,10 +171,52 @@ it('excludes hidden attribute media from the route gallery', async () => {
   record.detailedContent = { de: '![Hidden article](/hidden-article.jpg)' };
   render(page('/artifact/object/media'));
   await screen.findByAltText('image 1');
-  expect(screen.queryByAltText('Thumbnail 3')).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'image 3' })).not.toBeInTheDocument();
+});
+it('does not show hidden media through a saved link', async () => {
+  record.enabledAttributes = ['title'];
+  record.description = '![Hidden picture](/hidden.jpg)';
+  render(page('/artifact/object/media?tab=images&url=%2Fhidden.jpg'));
+  expect(await screen.findByRole('heading', { name: 'mediaNotFound' })).toBeInTheDocument();
+  expect(document.querySelector('img')).toBeNull();
 });
 it('shows all article images in the desktop detailed gallery before selecting an individual embed', () => {
-  render(<DetailedContentModal isOpen onClose={() => {}} title="Details" content="![First](/first.jpg) ![Second](/second.jpg)" />);
+  render(<DetailedContentModal language="de" isOpen onClose={() => {}} title="Details" content="![First](/first.jpg) ![Second](/second.jpg)" />);
   fireEvent.click(screen.getAllByRole('button', { name: 'media' })[0]);
-  expect(screen.getByAltText('Thumbnail 2')).toHaveAttribute('src', '/second.jpg');
+  expect(screen.getByRole('button', { name: 'image 2' }).querySelector('img')).toHaveAttribute('src', '/second.jpg');
+});
+
+it('opens the tapped picture under the address the text shows it with', async () => {
+  const files = ['/a%2Füber.png', '/a%252Füber.png', '/a/über.png', '/drei [a] 100%.png'];
+  record.description = files.map(file => `![${file}](<${file}>)`).join('\n\n');
+  // The editor also copies pictures of a text into the media list.
+  record.media = { images: files, videos: [], audio: [] };
+  for (const file of files) {
+    const view = render(page('/artifact/object'));
+    const picture = await screen.findByAltText(file);
+    const src = picture.getAttribute('src');
+    fireEvent.click(picture);
+    expect(await screen.findByRole('heading', { name: 'media', level: 1 })).toBeInTheDocument();
+    expect(document.querySelector('img')).toHaveAttribute('src', src);
+    expect(screen.getAllByRole('button', { name: /^image \d/ })).toHaveLength(files.length);
+    view.unmount();
+  }
+});
+
+it('returns the focus to the picture that opened the viewer', () => {
+  render(<DetailedContentModal language="de" isOpen onClose={() => {}} title="Details" content="![First](/first.jpg) ![Second](/über.jpg)" />);
+  const picture = screen.getByRole('button', { name: 'Second' });
+  picture.focus();
+  fireEvent.click(picture);
+  expect(screen.getAllByRole('dialog')).toHaveLength(2);
+  expect(screen.getAllByRole('button', { name: /^image \d/ })).toHaveLength(2);
+  fireEvent.keyDown(document, { key: 'Escape' });
+  expect(screen.getAllByRole('dialog')).toHaveLength(1);
+  expect(picture).toHaveFocus();
+});
+
+it('requests media under the address the curator wrote', () => {
+  const item = (url: string) => ({ url, title: 'Title', description: 'About' });
+  const media = { images: ['/fixture[front].png', '/drei [a].png'], videos: [item('/film[1].mp4')], audio: [item('/ton[1].mp3')] };
+  expect(getMediaGallery(media, '![Drei](</drei [a].png>)\n\n![Neu](</neu [b].png>)')).toEqual({ ...media, images: [...media.images, '/neu [b].png'] });
 });

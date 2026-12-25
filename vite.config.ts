@@ -10,11 +10,12 @@ export default defineConfig({
     devServerApiPlugin(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.ico'],
+      includeAssets: ['favicon.svg'],
       manifest: {
         name: 'Museum der Stadt Rodenberg',
         short_name: 'Museum Rodenberg',
         description: 'Digitales Museum der Stadt Rodenberg. Entdecken Sie lokale Geschichte und Artefakte.',
+        lang: 'de',
         start_url: '/',
         display: 'standalone',
         background_color: '#ffffff',
@@ -37,7 +38,7 @@ export default defineConfig({
             src: 'pwa-512x512.png',
             sizes: '512x512',
             type: 'image/png',
-            purpose: 'any maskable',
+            purpose: 'maskable',
           },
         ],
       },

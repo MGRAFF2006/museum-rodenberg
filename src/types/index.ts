@@ -64,6 +64,7 @@ export interface Exhibition {
   enabledAttributes?: string[];
   translations?: Translations;
   isTranslationMissing?: boolean;
+  fallbackFields?: string[];
   _hashes?: Record<string, string>;
   [key: string]: unknown;
 }
@@ -90,6 +91,7 @@ export interface Artifact {
   detailedContent?: DetailedContent;
   translations?: Translations;
   isTranslationMissing?: boolean;
+  fallbackFields?: string[];
   _hashes?: Record<string, string>;
   [key: string]: unknown;
 }

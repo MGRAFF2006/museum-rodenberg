@@ -711,8 +711,11 @@
 /* Links */
 [data-contrast-mode="high"] a {
   color: var(--hc-primary) !important;
-  text-decoration: underline;
   text-underline-offset: 2px;
+}
+
+[data-contrast-mode="high"] a:not(.no-underline) {
+  text-decoration: underline;
 }
 
 [data-contrast-mode="high"] a:hover {
@@ -797,6 +800,7 @@
     @apply focus:outline-none;
   }
   
+  a:focus-visible,
   button:focus-visible,
   input:focus-visible,
   select:focus-visible,

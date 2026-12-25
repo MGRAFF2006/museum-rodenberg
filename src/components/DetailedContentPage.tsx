@@ -1,13 +1,18 @@
 import React from 'react';
 import { ArrowLeft, BookOpen } from 'lucide-react';
 import { MarkdownRenderer } from './MarkdownRenderer';
+import { TranslationWarning } from './TranslationWarning';
 import { TextToSpeechButton } from './TextToSpeechButton';
-import { useLanguage } from '../hooks/useLanguage';
+import { useLanguage, type Language } from '../hooks/useLanguage';
+import { usePageTitle } from '../hooks/usePageTitle';
 import { stripMarkdown } from '../utils/markdownUtils';
 
 interface DetailedContentPageProps {
   title: string;
   content: string;
+  /** Language the content is written in; may differ from the interface. */
+  language: Language;
+  titleLanguage: Language;
   onBack: () => void;
   onMediaClick?: (type: 'image' | 'video' | 'audio', url: string, title?: string) => void;
 }
@@ -15,10 +20,13 @@ interface DetailedContentPageProps {
 export const DetailedContentPage: React.FC<DetailedContentPageProps> = ({
   title,
   content,
+  language,
+  titleLanguage,
   onBack,
   onMediaClick,
 }) => {
   const { currentLanguage, t } = useLanguage();
+  usePageTitle(title);
   return (
     <div className="min-h-screen bg-neutral-50">
       {/* Header */}
@@ -34,7 +42,7 @@ export const DetailedContentPage: React.FC<DetailedContentPageProps> = ({
             </button>
             <TextToSpeechButton
               text={stripMarkdown(content)}
-              language={currentLanguage}
+              language={language}
             />
           </div>
         </div>
@@ -45,14 +53,15 @@ export const DetailedContentPage: React.FC<DetailedContentPageProps> = ({
         <div className="max-w-4xl mx-auto px-4 py-8">
           <div className="flex items-center">
             <BookOpen className="h-8 w-8 mr-4" />
-            <h1 className="text-2xl md:text-3xl font-bold">{title}</h1>
+            <h1 lang={titleLanguage} className="text-2xl md:text-3xl font-bold">{title}</h1>
           </div>
         </div>
       </div>
 
       {/* Content */}
       <div className="max-w-4xl mx-auto px-4 py-8">
-        <div className="bg-white rounded-lg shadow-lg p-4 md:p-6">
+        <TranslationWarning isMissing={language !== currentLanguage || titleLanguage !== currentLanguage} />
+        <div className="bg-white rounded-lg shadow-lg p-4 md:p-6" lang={language}>
           <MarkdownRenderer 
             content={content} 
             onMediaClick={onMediaClick}
