@@ -19,23 +19,33 @@ export function mediaViewerSearch(selection?: MediaSelection): string {
   return selection ? `?${new URLSearchParams({ tab: tabs[selection.type], url: selection.url })}` : '';
 }
 
-/** The address under which the gallery holds the selected item, if it does. */
-export function galleryUrl(media: Media, selection: MediaSelection | undefined): string | undefined {
-  if (!selection) return undefined;
-  const urls = selection.type === 'image' ? media.images : media[tabs[selection.type]]?.map(item => item.url);
-  return urls?.find(url => normalizeUri(url) === normalizeUri(selection.url));
+const urlsOf = (media: Media, type: MediaSelection['type']) =>
+  type === 'image' ? media.images ?? [] : (media[tabs[type]] ?? []).map(({ url }) => url);
+
+/**
+ * The gallery with the opened item under the address the visitor opened, and that address if
+ * the item is part of the gallery. Texts show percent-encoded addresses, which can differ from
+ * the stored ones, and the address that was just visible is the one known to work.
+ */
+export function openGallery(media: RequiredMedia, selection?: MediaSelection): { media: RequiredMedia; openedUrl?: string } {
+  if (!selection) return { media };
+  const { type, url } = selection;
+  const urls = urlsOf(media, type);
+  if (urls.includes(url)) return { media, openedUrl: url };
+  const index = urls.findIndex(stored => normalizeUri(stored) === normalizeUri(url));
+  if (index === -1) return { media };
+  const opened = type === 'image'
+    ? { ...media, images: media.images.map((stored, position) => position === index ? url : stored) }
+    : { ...media, [tabs[type]]: media[tabs[type]].map((item, position) => position === index ? { ...item, url } : item) };
+  return { media: opened, openedUrl: url };
 }
 
 export function withSelectedMedia(media: Media, selection?: MediaSelection): RequiredMedia {
-  const gallery = { images: media.images ?? [], videos: media.videos ?? [], audio: media.audio ?? [] };
-  if (!selection?.url || galleryUrl(gallery, selection)) return gallery;
-  if (selection.type === 'image') {
-    gallery.images = [...gallery.images, selection.url];
-  } else {
-    const tab = tabs[selection.type];
-    gallery[tab] = [...gallery[tab], { url: selection.url, title: selection.url, description: '' }];
-  }
-  return gallery;
+  const gallery = openGallery({ images: media.images ?? [], videos: media.videos ?? [], audio: media.audio ?? [] }, selection);
+  if (!selection?.url || gallery.openedUrl) return gallery.media;
+  if (selection.type === 'image') return { ...gallery.media, images: [...gallery.media.images, selection.url] };
+  const tab = tabs[selection.type];
+  return { ...gallery.media, [tab]: [...gallery.media[tab], { url: selection.url, title: selection.url, description: '' }] };
 }
 
 export function availableMediaTab(preferred: string | null | undefined, media: RequiredMedia): MediaTab {
@@ -43,23 +53,21 @@ export function availableMediaTab(preferred: string | null | undefined, media: R
   return media.images.length ? 'images' : media.videos.length ? 'videos' : media.audio.length ? 'audio' : 'images';
 }
 
-/**
- * Everything a visitor can open for an entry: its media list and the media inside its texts.
- * Texts are shown with percent-encoded addresses, so the gallery uses the same encoding.
- */
 export function getMediaGallery(media: Media | undefined, ...markdown: (string | undefined)[]): RequiredMedia {
-  const embedded = markdown.map(content => extractMediaFromMarkdown(content || ''));
-  const unique = (items: { url: string; title: string; description?: string }[]) => {
-    const byUrl = new Map<string, RequiredMedia['videos'][number]>();
-    for (const item of items) {
-      const url = normalizeUri(item.url);
-      if (!byUrl.has(url)) byUrl.set(url, { description: '', ...item, url });
-    }
-    return [...byUrl.values()];
-  };
-  return {
-    images: [...new Set([media?.images ?? [], ...embedded.map(({ images }) => images)].flat().map(normalizeUri))],
-    videos: unique([media?.videos ?? [], ...embedded.map(({ videos }) => videos)].flat()),
-    audio: unique([media?.audio ?? [], ...embedded.map(({ audio }) => audio)].flat()),
-  };
+  const images = new Set(media?.images || []);
+  const videos = new Map((media?.videos || []).map(item => [item.url, item]));
+  const audio = new Map((media?.audio || []).map(item => [item.url, item]));
+
+  for (const content of markdown) {
+    const extracted = extractMediaFromMarkdown(content || '');
+    extracted.images.forEach(url => images.add(url));
+    extracted.videos.forEach(item => {
+      if (!videos.has(item.url)) videos.set(item.url, { ...item, description: '' });
+    });
+    extracted.audio.forEach(item => {
+      if (!audio.has(item.url)) audio.set(item.url, { ...item, description: '' });
+    });
+  }
+
+  return { images: [...images], videos: [...videos.values()], audio: [...audio.values()] };
 }

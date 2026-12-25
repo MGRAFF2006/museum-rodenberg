@@ -23,7 +23,12 @@ export function useDialog<T extends HTMLElement>(isOpen: boolean, onClose: () =>
     // Players have several controls behind one element, so only the browser knows
     // when Tab leaves them. Focus that ends up outside is then brought back.
     let leavingPlayer: 'forwards' | 'backwards' | undefined;
-    const focusables = () => [...dialog.querySelectorAll<HTMLElement>(FOCUSABLE)];
+    // Controls for another screen size are in the page but cannot take focus.
+    const isVisible = (element: HTMLElement) => {
+      for (let node: Element | null = element; node; node = node.parentElement) if (getComputedStyle(node).display === 'none') return false;
+      return true;
+    };
+    const focusables = () => [...dialog.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(isVisible);
     const onFocusIn = (event: FocusEvent) => {
       if (!leavingPlayer || openDialogs[openDialogs.length - 1] !== dialog || dialog.contains(event.target as Node)) return;
       const items = focusables();

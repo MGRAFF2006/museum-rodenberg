@@ -69,3 +69,14 @@ it('closes only the topmost dialog when a control inside a player keeps Escape t
   expect(inner).toHaveBeenCalledOnce();
   expect(outer).not.toHaveBeenCalled();
 });
+
+it('skips controls that this screen size hides', async () => {
+  const user = userEvent.setup();
+  render(<Page />);
+  await user.click(screen.getByText('open outer'));
+  screen.getByText('outer last').style.display = 'none';
+  await user.tab({ shift: true });
+  expect(screen.getByText('open inner')).toHaveFocus();
+  await user.tab();
+  expect(screen.getByText('outer first')).toHaveFocus();
+});

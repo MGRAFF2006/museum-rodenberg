@@ -6,6 +6,7 @@ import { MediaViewer } from '../components/MediaViewer';
 import { MediaViewerPage } from '../components/MediaViewerPage';
 import { DetailedContentModal } from '../components/DetailedContentModal';
 import type { Artifact, Exhibition, RequiredMedia } from '../types';
+import { getMediaGallery } from '../utils/mediaGallery';
 
 let mobile = true;
 let record: Artifact & Exhibition;
@@ -212,4 +213,10 @@ it('returns the focus to the picture that opened the viewer', () => {
   fireEvent.keyDown(document, { key: 'Escape' });
   expect(screen.getAllByRole('dialog')).toHaveLength(1);
   expect(picture).toHaveFocus();
+});
+
+it('requests media under the address the curator wrote', () => {
+  const item = (url: string) => ({ url, title: 'Title', description: 'About' });
+  const media = { images: ['/fixture[front].png', '/drei [a].png'], videos: [item('/film[1].mp4')], audio: [item('/ton[1].mp3')] };
+  expect(getMediaGallery(media, '![Drei](</drei [a].png>)\n\n![Neu](</neu [b].png>)')).toEqual({ ...media, images: [...media.images, '/neu [b].png'] });
 });
