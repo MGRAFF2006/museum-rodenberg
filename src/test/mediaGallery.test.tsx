@@ -81,12 +81,18 @@ describe.each(['modal', 'page'] as const)('%s media selection', (mode) => {
     expect(view.container.querySelector('img')).toHaveAttribute('src', '/only.jpg');
   });
 
-  it('opens a selected Markdown-only item without modifying its published gallery', () => {
-    const media = { ...blank, images: ['/gallery.jpg'] };
-    const view = render(gallery(mode, media, '/description.jpg', 'images'));
-    expect(view.container.querySelector('img')).toHaveAttribute('src', '/description.jpg');
-    expect(media.images).toEqual(['/gallery.jpg']);
-  });
+});
+
+it('opens a picture clicked in a text without modifying the published gallery', () => {
+  const media = { ...blank, images: ['/gallery.jpg'] };
+  const view = render(gallery('modal', media, '/description.jpg', 'images'));
+  expect(view.container.querySelector('img')).toHaveAttribute('src', '/description.jpg');
+  expect(media.images).toEqual(['/gallery.jpg']);
+});
+
+it('ignores a linked picture that is not in the gallery', () => {
+  const view = render(gallery('page', { ...blank, images: ['/gallery.jpg'] }, '/hidden.jpg', 'images'));
+  expect([...view.container.querySelectorAll('img')].map(image => image.getAttribute('src'))).toEqual(['/gallery.jpg']);
 });
 
 it.each([null, 'invalid', 'videos'])('falls back to available images for tab=%s', (tab) => {
@@ -165,6 +171,13 @@ it('excludes hidden attribute media from the route gallery', async () => {
   render(page('/artifact/object/media'));
   await screen.findByAltText('image 1');
   expect(screen.queryByRole('button', { name: 'image 3' })).not.toBeInTheDocument();
+});
+it('does not show hidden media through a saved link', async () => {
+  record.enabledAttributes = ['title'];
+  record.description = '![Hidden picture](/hidden.jpg)';
+  render(page('/artifact/object/media?tab=images&url=%2Fhidden.jpg'));
+  expect(await screen.findByRole('heading', { name: 'mediaNotFound' })).toBeInTheDocument();
+  expect(document.querySelector('img')).toBeNull();
 });
 it('shows all article images in the desktop detailed gallery before selecting an individual embed', () => {
   render(<DetailedContentModal language="de" isOpen onClose={() => {}} title="Details" content="![First](/first.jpg) ![Second](/second.jpg)" />);

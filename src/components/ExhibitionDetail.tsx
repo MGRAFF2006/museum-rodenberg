@@ -92,6 +92,7 @@ export const ExhibitionDetail: React.FC<ExhibitionDetailProps> = ({
         <img
           src={exhibition.image}
           alt={exhibition.title}
+          lang={languageOf('title')}
           className="w-full h-full object-cover absolute inset-0"
         />
         <div className="absolute inset-0 bg-black bg-opacity-50 flex items-end">
@@ -262,9 +263,9 @@ export const ExhibitionDetail: React.FC<ExhibitionDetailProps> = ({
 
       {/* Sidebar */}
       {(
-        exhibition.dateRange || 
-        exhibition.location || 
-        exhibition.curator || 
+        exhibition.dateRange ||
+        exhibition.location ||
+        exhibition.curator ||
         exhibition.organizer ||
         exhibition.sponsor ||
         exhibition.tags?.length
@@ -285,7 +286,7 @@ export const ExhibitionDetail: React.FC<ExhibitionDetailProps> = ({
                       {t('period')}
                     </p>
                   </div>
-                  <p className="text-body-sm text-neutral-600 ml-6 break-words">
+                  <p lang={languageOf('dateRange')} className="text-body-sm text-neutral-600 ml-6 break-words">
                     {exhibition.dateRange}
                   </p>
                 </div>
@@ -300,7 +301,7 @@ export const ExhibitionDetail: React.FC<ExhibitionDetailProps> = ({
                       {t('location')}
                     </p>
                   </div>
-                  <p className="text-body-sm text-neutral-600 ml-6 break-words">
+                  <p lang={languageOf('location')} className="text-body-sm text-neutral-600 ml-6 break-words">
                     {exhibition.location}
                   </p>
                 </div>
@@ -315,7 +316,7 @@ export const ExhibitionDetail: React.FC<ExhibitionDetailProps> = ({
                       {t('curator')}
                     </p>
                   </div>
-                  <p className="text-body-sm text-neutral-600 ml-6 break-words">
+                  <p lang={languageOf('curator')} className="text-body-sm text-neutral-600 ml-6 break-words">
                     {exhibition.curator}
                   </p>
                 </div>
@@ -330,7 +331,7 @@ export const ExhibitionDetail: React.FC<ExhibitionDetailProps> = ({
                       {t('organizer')}
                     </p>
                   </div>
-                  <p className="text-body-sm text-neutral-600 ml-6 break-words">
+                  <p lang={languageOf('organizer')} className="text-body-sm text-neutral-600 ml-6 break-words">
                     {exhibition.organizer}
                   </p>
                 </div>
@@ -345,7 +346,7 @@ export const ExhibitionDetail: React.FC<ExhibitionDetailProps> = ({
                       {t('sponsor')}
                     </p>
                   </div>
-                  <p className="text-body-sm text-neutral-600 ml-6 break-words">
+                  <p lang={languageOf('sponsor')} className="text-body-sm text-neutral-600 ml-6 break-words">
                     {exhibition.sponsor}
                   </p>
                 </div>
@@ -360,7 +361,7 @@ export const ExhibitionDetail: React.FC<ExhibitionDetailProps> = ({
 
                   <div className="flex flex-wrap gap-2">
                     {exhibition.tags.map((tag) => (
-                      <span key={tag} className="tag">
+                      <span key={tag} lang={languageOf('tags')} className="tag">
                         <TagIcon className="h-3 w-3 mr-1" />
                         {tag}
                       </span>

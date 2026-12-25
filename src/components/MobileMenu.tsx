@@ -3,6 +3,7 @@ import { X, Home, BookOpen } from 'lucide-react';
 import type { Exhibition } from '../types';
 import { useLanguage } from '../hooks/useLanguage';
 import { useDialog } from '../hooks/useDialog';
+import { fieldLanguage } from '../utils/translationUtils';
 
 interface MobileMenuProps {
   isOpen: boolean;
@@ -19,7 +20,7 @@ export const MobileMenu: React.FC<MobileMenuProps> = ({
   exhibitions,
   onExhibitionClick,
 }) => {
-  const { t } = useLanguage();
+  const { currentLanguage, t } = useLanguage();
   const dialogRef = useDialog<HTMLDivElement>(isOpen, onClose);
   // The wide layout hides the menu; close it so that it does not keep the focus.
   useEffect(() => {
@@ -82,11 +83,11 @@ export const MobileMenu: React.FC<MobileMenuProps> = ({
                 >
                   <BookOpen className="h-5 w-5 mr-3 text-neutral-600 mt-0.5 flex-shrink-0" />
                   <div>
-                    <div className="font-medium text-neutral-900 text-sm line-clamp-2">
+                    <div lang={fieldLanguage(exhibition, 'title', currentLanguage)} className="font-medium text-neutral-900 text-sm line-clamp-2">
                       {exhibition.title}
                     </div>
                     {exhibition.location && (
-                      <div className="text-xs text-neutral-600 mt-1">
+                      <div lang={fieldLanguage(exhibition, 'location', currentLanguage)} className="text-xs text-neutral-600 mt-1">
                         {exhibition.location}
                       </div>
                     )}

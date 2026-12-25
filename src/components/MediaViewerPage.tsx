@@ -4,7 +4,7 @@ import { useLanguage } from '../hooks/useLanguage';
 import { useImageLabel } from '../hooks/useImageLabel';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { AudioPlayer } from './AudioPlayer';
-import { availableMediaTab, mediaSelection, withSelectedMedia } from '../utils/mediaGallery';
+import { availableMediaTab } from '../utils/mediaGallery';
 
 interface MediaItem {
   url: string;
@@ -22,9 +22,9 @@ interface MediaViewerPageProps {
 }
 
 export const MediaViewerPage: React.FC<MediaViewerPageProps> = ({
-  images: galleryImages,
-  videos: galleryVideos,
-  audio: galleryAudio,
+  images,
+  videos,
+  audio,
   onBack,
   initialTab = 'images',
   initialUrl = null,
@@ -32,7 +32,6 @@ export const MediaViewerPage: React.FC<MediaViewerPageProps> = ({
   const { t } = useLanguage();
   const imageLabel = useImageLabel();
   usePageTitle(t('media'));
-  const { images, videos, audio } = withSelectedMedia({ images: galleryImages, videos: galleryVideos, audio: galleryAudio }, mediaSelection(initialTab, initialUrl));
   const [preferredTab, setActiveTab] = useState(initialTab);
   const activeTab = availableMediaTab(preferredTab, { images, videos, audio });
   const [selectedUrl, setSelectedUrl] = useState(initialUrl);

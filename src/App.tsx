@@ -265,6 +265,7 @@ interface ArtifactRouteProps {
 
 function ArtifactRoute({ getExhibitionById, navigate }: ArtifactRouteProps) {
   const { id } = useParams();
+  const { currentLanguage } = useLanguage();
   const artifact = usePublicItem('artifact', id);
   if (!id) return <NotFound messageKey="artifactNotFound" />;
   if (artifact === undefined) return <LazyFallback />;
@@ -277,6 +278,7 @@ function ArtifactRoute({ getExhibitionById, navigate }: ArtifactRouteProps) {
       artifact={artifact}
       onBack={() => artifact.exhibition ? navigate(`/exhibition/${artifact.exhibition}`) : navigate('/')}
       exhibitionTitle={exhibition?.title}
+      exhibitionTitleLanguage={exhibition ? fieldLanguage(exhibition, 'title', currentLanguage) : undefined}
       onDetailedContentClick={() => navigate(`/artifact/${id}/details`)}
       onMediaViewerClick={(_images, _videos, _audio, selection) => navigate(`/artifact/${id}/media${mediaViewerSearch(selection)}`)}
     />
@@ -344,6 +346,8 @@ function MediaViewerRoute({ type, navigate }: MediaViewerRouteProps) {
     item.significance as string | undefined,
     item.detailedContent?.[currentLanguage] || item.detailedContent?.de
   );
+  // A saved link may name media that the curator has hidden or removed since.
+  if (!gallery.images.length && !gallery.videos.length && !gallery.audio.length) return <NotFound messageKey="mediaNotFound" />;
   
   return (
     <MediaViewerPage

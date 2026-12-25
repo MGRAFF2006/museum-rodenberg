@@ -110,8 +110,10 @@ it('drops an image result that arrives after the scanner was closed or reopened'
   fireEvent.change(screen.getByLabelText('qrScanImage'), { target: { files: [new File(['x'], 'label.png')] } });
   view.rerender(<QRScanner isOpen={false} {...props} />);
   view.rerender(<QRScanner isOpen {...props} />);
+  expect(document.querySelector('[id$="-image"]')).toBeInTheDocument();
   decode('late');
   await settle();
+  expect(document.querySelector('[id$="-image"]')).toBeNull();
   expect(props.onScan).not.toHaveBeenCalled();
   expect(props.onClose).not.toHaveBeenCalled();
 });

@@ -3,6 +3,7 @@ import { Calendar, MapPin, User, Tag as TagIcon } from 'lucide-react';
 import { useLanguage } from '../hooks/useLanguage';
 import { Exhibition } from '../types';
 import { stripMarkdown } from '../utils/markdownUtils';
+import { fieldLanguage } from '../utils/translationUtils';
 
 interface ExhibitionCardProps {
   exhibition: Exhibition;
@@ -15,7 +16,8 @@ export const ExhibitionCard: React.FC<ExhibitionCardProps> = ({
   onClick, 
   featured = false 
 }) => {
-  const { t } = useLanguage();
+  const { currentLanguage, t } = useLanguage();
+  const languageOf = (field: string) => fieldLanguage(exhibition, field, currentLanguage);
   return (
     <a
       href={`/exhibition/${encodeURIComponent(exhibition.id)}`}
@@ -31,6 +33,7 @@ export const ExhibitionCard: React.FC<ExhibitionCardProps> = ({
         <img
           src={exhibition.image}
           alt={exhibition.title}
+          lang={languageOf('title')}
           loading="lazy"
           className="w-full h-full object-contain transition-transform duration-500 group-hover:scale-105"
         />
@@ -44,18 +47,18 @@ export const ExhibitionCard: React.FC<ExhibitionCardProps> = ({
       {/* Content */}
       <div className="p-4 md:p-5 flex flex-col gap-3">
         <div>
-          <h3 className="text-heading font-semibold text-neutral-900 mb-1 line-clamp-2">
+          <h3 lang={languageOf('title')} className="text-heading font-semibold text-neutral-900 mb-1 line-clamp-2">
             {exhibition.title}
           </h3>
           {exhibition.subtitle && (
-            <p className="text-body-sm font-semibold text-accent-600">
+            <p lang={languageOf('subtitle')} className="text-body-sm font-semibold text-accent-600">
               {exhibition.subtitle}
             </p>
           )}
         </div>
         
         {exhibition.description && (
-          <p className="text-body-sm text-neutral-600 line-clamp-3">
+          <p lang={languageOf('description')} className="text-body-sm text-neutral-600 line-clamp-3">
             {stripMarkdown(exhibition.description)}
           </p>
         )}
@@ -65,19 +68,19 @@ export const ExhibitionCard: React.FC<ExhibitionCardProps> = ({
           {exhibition.dateRange && (
             <div className="metadata">
               <Calendar className="metadata-icon" />
-              <span className="text-caption text-neutral-600">{exhibition.dateRange}</span>
+              <span lang={languageOf('dateRange')} className="text-caption text-neutral-600">{exhibition.dateRange}</span>
             </div>
           )}
           {exhibition.location && (
             <div className="metadata">
               <MapPin className="metadata-icon" />
-              <span className="text-caption text-neutral-600">{exhibition.location}</span>
+              <span lang={languageOf('location')} className="text-caption text-neutral-600">{exhibition.location}</span>
             </div>
           )}
           {exhibition.curator && (
             <div className="metadata">
               <User className="metadata-icon" />
-              <span className="text-caption text-neutral-600">{exhibition.curator}</span>
+              <span lang={languageOf('curator')} className="text-caption text-neutral-600">{exhibition.curator}</span>
             </div>
           )}
         </div>
@@ -85,7 +88,7 @@ export const ExhibitionCard: React.FC<ExhibitionCardProps> = ({
         {/* Tags */}
         <div className="flex flex-wrap gap-2">
           {exhibition.tags?.slice(0, 3).map((tag) => (
-            <span key={tag} className="tag">
+            <span key={tag} lang={languageOf('tags')} className="tag">
               <TagIcon className="h-3 w-3 mr-1" />
               {tag}
             </span>

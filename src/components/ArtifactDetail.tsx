@@ -7,7 +7,7 @@ import { useIsMobile } from '../hooks/useIsMobile';
 import { useLanguage } from '../hooks/useLanguage';
 import { useImageLabel } from '../hooks/useImageLabel';
 import { usePageTitle } from '../hooks/usePageTitle';
-import { Artifact, MediaItem, RequiredMedia } from '../types';
+import { Artifact, Language, MediaItem, RequiredMedia } from '../types';
 import { MarkdownRenderer } from './MarkdownRenderer';
 import { TranslationWarning } from './TranslationWarning';
 import { stripMarkdown } from '../utils/markdownUtils';
@@ -18,6 +18,7 @@ interface ArtifactDetailProps {
   artifact: Artifact;
   onBack: () => void;
   exhibitionTitle?: string;
+  exhibitionTitleLanguage?: Language;
   onDetailedContentClick?: (type: 'artifact' | 'exhibition', id: string) => void;
   onMediaViewerClick?: (images: string[], videos: MediaItem[], audio: MediaItem[], selection?: MediaSelection) => void;
 }
@@ -26,6 +27,7 @@ export const ArtifactDetail: React.FC<ArtifactDetailProps> = ({
   artifact,
   onBack,
   exhibitionTitle,
+  exhibitionTitleLanguage,
   onDetailedContentClick,
   onMediaViewerClick,
 }) => {
@@ -77,7 +79,9 @@ export const ArtifactDetail: React.FC<ArtifactDetailProps> = ({
           >
             <ArrowLeft className="h-5 w-5 mr-2" />
             <span className="text-body font-medium">
-              {exhibitionTitle ? `${t('backTo')} ${exhibitionTitle}` : t('backToExhibitions')}
+              {exhibitionTitle
+                ? <>{t('backTo')} <span lang={exhibitionTitleLanguage}>{exhibitionTitle}</span></>
+                : t('backToExhibitions')}
             </span>
           </button>
         </div>
@@ -88,6 +92,7 @@ export const ArtifactDetail: React.FC<ArtifactDetailProps> = ({
         <img
           src={artifact.image}
           alt={artifact.title}
+          lang={languageOf('title')}
           className="w-full h-full object-cover absolute inset-0"
         />
         <div className="absolute inset-0 bg-black bg-opacity-50 flex items-end">
@@ -100,7 +105,7 @@ export const ArtifactDetail: React.FC<ArtifactDetailProps> = ({
                 {artifact.period && (
                   <div className="flex items-center gap-2">
                     <Calendar className="h-5 w-5 text-accent-300" />
-                    <p className="text-heading-sm font-semibold text-accent-300">
+                    <p lang={languageOf('period')} className="text-heading-sm font-semibold text-accent-300">
                       {artifact.period}
                     </p>
                   </div>
@@ -275,9 +280,9 @@ export const ArtifactDetail: React.FC<ArtifactDetailProps> = ({
           {/* Sidebar */}
           {(
             artifact.artist ||
-            artifact.materials?.length || 
-            artifact.dimensions || 
-            artifact.provenance || 
+            artifact.materials?.length ||
+            artifact.dimensions ||
+            artifact.provenance ||
             artifact.tags?.length
           ) ? (
             <div className="lg:col-span-1">
@@ -297,7 +302,7 @@ export const ArtifactDetail: React.FC<ArtifactDetailProps> = ({
                           {t('artistCreator')}
                         </p>
                       </div>
-                      <p className="text-body-sm text-neutral-600 ml-6 break-words">
+                      <p lang={languageOf('artist')} className="text-body-sm text-neutral-600 ml-6 break-words">
                         {artifact.artist}
                       </p>
                     </div>
@@ -312,7 +317,7 @@ export const ArtifactDetail: React.FC<ArtifactDetailProps> = ({
                           {t('materials')}
                         </p>
                       </div>
-                      <p className="text-body-sm text-neutral-600 ml-6 break-words">
+                      <p lang={languageOf('materials')} className="text-body-sm text-neutral-600 ml-6 break-words">
                         {artifact.materials.join(', ')}
                       </p>
                     </div>
@@ -327,7 +332,7 @@ export const ArtifactDetail: React.FC<ArtifactDetailProps> = ({
                           {t('dimensions')}
                         </p>
                       </div>
-                      <p className="text-body-sm text-neutral-600 ml-6 break-words">
+                      <p lang={languageOf('dimensions')} className="text-body-sm text-neutral-600 ml-6 break-words">
                         {artifact.dimensions}
                       </p>
                     </div>
@@ -342,7 +347,7 @@ export const ArtifactDetail: React.FC<ArtifactDetailProps> = ({
                           {t('provenance')}
                         </p>
                       </div>
-                      <p className="text-body-sm text-neutral-600 ml-6 break-words">
+                      <p lang={languageOf('provenance')} className="text-body-sm text-neutral-600 ml-6 break-words">
                         {artifact.provenance}
                       </p>
                     </div>
@@ -357,7 +362,7 @@ export const ArtifactDetail: React.FC<ArtifactDetailProps> = ({
 
                       <div className="flex flex-wrap gap-2">
                         {artifact.tags.map((tag) => (
-                          <span key={tag} className="tag tag-accent">
+                          <span key={tag} lang={languageOf('tags')} className="tag tag-accent">
                             <TagIcon className="h-3 w-3 mr-1" />
                             {tag}
                           </span>

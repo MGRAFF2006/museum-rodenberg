@@ -33,6 +33,7 @@ export function useDialog<T extends HTMLElement>(isOpen: boolean, onClose: () =>
     const onKeyDown = (event: KeyboardEvent) => {
       if (openDialogs[openDialogs.length - 1] !== dialog) return;
       if (event.key === 'Escape') {
+        if (event.defaultPrevented) return;
         event.preventDefault();
         close.current();
       } else if (event.key === 'Tab') {
@@ -53,9 +54,15 @@ export function useDialog<T extends HTMLElement>(isOpen: boolean, onClose: () =>
         }
       }
     };
+    // Some controls inside a player keep Escape to themselves, so it is caught on the way in.
+    const onPlayerEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && event.target instanceof HTMLMediaElement && !document.fullscreenElement) onKeyDown(event);
+    };
+    document.addEventListener('keydown', onPlayerEscape, true);
     document.addEventListener('keydown', onKeyDown);
     document.addEventListener('focusin', onFocusIn);
     return () => {
+      document.removeEventListener('keydown', onPlayerEscape, true);
       document.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('focusin', onFocusIn);
       openDialogs.splice(openDialogs.indexOf(dialog), 1);

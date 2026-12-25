@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { useDialog } from '../useDialog';
 
 function Dialog({ name, onClose, children }: { name: string; onClose: () => void; children?: React.ReactNode }) {
@@ -57,4 +57,15 @@ it('lets Tab reach the controls inside a player and brings focus back when it le
   expect(player).toHaveFocus();
   await user.tab();
   expect(screen.getByText('video first')).toHaveFocus();
+});
+
+it('closes only the topmost dialog when a control inside a player keeps Escape to itself', () => {
+  const outer = vi.fn(); const inner = vi.fn();
+  const { container } = render(<><Dialog name="article" onClose={outer} /><Dialog name="video" onClose={inner} /></>);
+  const player = document.createElement('video');
+  player.addEventListener('keydown', event => event.stopPropagation());
+  container.querySelectorAll('[role="dialog"]')[1].append(player);
+  player.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+  expect(inner).toHaveBeenCalledOnce();
+  expect(outer).not.toHaveBeenCalled();
 });

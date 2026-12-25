@@ -16,7 +16,6 @@ let cameraStopped: Promise<unknown> = Promise.resolve();
 export const QRScanner: React.FC<QRScannerProps> = ({ isOpen, onClose, onScan }) => {
   const readerId = 'qr-reader-' + useId().replace(/:/g, '');
   const callbacks = useRef({ onClose, onScan });
-  const imageReaderId = `${readerId}-image`;
   // Each opening is its own session; results that arrive after closing are dropped.
   const session = useRef(0);
   const [problem, setProblem] = useState<'qrCameraUnavailable' | 'qrCodeNotRecognized' | null>(null);
@@ -70,10 +69,17 @@ export const QRScanner: React.FC<QRScannerProps> = ({ isOpen, onClose, onScan })
   const scanImage = async (file: File) => {
     const current = session.current;
     setProblem(null);
+    // The library looks this element up again once the picture has loaded, even if the scanner is closed by then.
+    const reader = document.createElement('div');
+    reader.id = `${readerId}-image`;
+    reader.hidden = true;
+    document.body.append(reader);
     try {
-      finish(await new Html5Qrcode(imageReaderId).scanFile(file, false), current);
+      finish(await new Html5Qrcode(reader.id).scanFile(file, false), current);
     } catch {
       if (session.current === current) setProblem('qrCodeNotRecognized');
+    } finally {
+      reader.remove();
     }
   };
 
@@ -109,7 +115,6 @@ export const QRScanner: React.FC<QRScannerProps> = ({ isOpen, onClose, onScan })
           {problem && <p role="alert" className="mb-4 text-sm text-red-700">{t(problem)}</p>}
           {isStarting && <p role="status" className="mb-4 text-sm text-neutral-600">{t('cameraLoading')}</p>}
           <div id={readerId} className="w-full overflow-hidden rounded-xl" />
-          <div id={imageReaderId} hidden />
 
           <label className="btn mt-4 w-full border border-neutral-300 hover:bg-neutral-50 cursor-pointer text-center focus-within:ring-2 focus-within:ring-primary-500 focus-within:ring-offset-2">
             {t('qrScanImage')}

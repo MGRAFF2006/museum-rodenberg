@@ -8,7 +8,7 @@ import {
 } from '../translationUtils';
 
 describe('getTranslatedContent', () => {
-  it('falls back to German for each untranslated field and says which prose did', () => {
+  it('falls back to German for each untranslated field and says which did', () => {
     const result = getTranslatedContent({
       translations: {
         de: { title: 'Hammer', description: 'Aus Eisen', significance: 'Selten', period: '1800' },
@@ -17,10 +17,28 @@ describe('getTranslatedContent', () => {
       detailedContent: { de: 'Ausführlich' },
     }, 'en');
     expect(result).toMatchObject({ title: 'Hammer (en)', description: 'Aus Eisen', significance: 'Selten', period: '1800' });
-    expect(result.fallbackFields).toEqual(['description', 'significance', 'detailedContent']);
+    expect(result.fallbackFields).toEqual(['description', 'significance', 'period', 'detailedContent']);
     expect(result.isTranslationMissing).toBe(true);
     expect(fieldLanguage(result, 'title', 'en')).toBe('en');
     expect(fieldLanguage(result, 'description', 'en')).toBe('de');
+    // Stored once, in German.
+    expect(fieldLanguage(result, 'materials', 'en')).toBe('de');
+  });
+
+  it('treats a blank article as missing', () => {
+    const translations = { de: { title: 'Hammer' }, en: { title: 'Hammer (en)' } };
+    const result = getTranslatedContent({ translations, detailedContent: { de: 'Ausführlich', en: '   ' } }, 'en');
+    expect(result.detailedContent).toEqual({ de: 'Ausführlich' });
+    expect(result).toMatchObject({ fallbackFields: ['detailedContent'], isTranslationMissing: true });
+    expect(getTranslatedContent({ translations, detailedContent: { de: ' ' } }, 'en').fallbackFields).toEqual([]);
+  });
+
+  it('gives notice of a period in words, but not of a year', () => {
+    const inEnglish = (period: string) => getTranslatedContent(
+      { translations: { de: { title: 'Hammer', period }, en: { title: 'Hammer (en)' } } }, 'en');
+    expect(inEnglish('Frühe Neuzeit').isTranslationMissing).toBe(true);
+    expect(inEnglish('1800 - 1871').isTranslationMissing).toBe(false);
+    expect(fieldLanguage(inEnglish('Frühe Neuzeit'), 'period', 'en')).toBe('de');
   });
 
   it('does not report a missing translation when only names and dates stay German', () => {
