@@ -7,6 +7,8 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
+    // The first test of a file also waits for its lazily loaded pages.
+    testTimeout: 20000,
     include: ['src/**/*.{test,spec}.{ts,tsx}'],
   },
 });

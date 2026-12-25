@@ -185,7 +185,7 @@ test('write errors reject instead of crashing and remove every file created by t
     output.once('open', () => output.destroy(Object.assign(new Error('Disk is full'), { code: 'ENOSPC' })));
     return output;
   });
-  await assert.rejects(upload(part() + part('second.png', 'image/png')), { code: 'ENOSPC' });
+  await assert.rejects(upload(part() + part('second.jpg')), { code: 'ENOSPC' });
   assert.deepEqual(await files(), []);
 });
 

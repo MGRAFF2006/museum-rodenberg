@@ -304,6 +304,7 @@ function DetailedContentRoute({ type, navigate }: DetailedContentRouteProps) {
       title={item.title}
       content={content}
       language={fieldLanguage(item, 'detailedContent', currentLanguage)}
+      titleLanguage={fieldLanguage(item, 'title', currentLanguage)}
       onBack={() => navigate(`/${type}/${id}`)}
       onMediaClick={(mediaType, url) => {
         navigate(`/${type}/${id}/media${mediaViewerSearch({ type: mediaType, url })}`);

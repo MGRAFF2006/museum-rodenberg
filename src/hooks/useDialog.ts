@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 
-const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), video[controls], [tabindex="0"]';
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), video[controls], audio[controls], [tabindex="0"]';
 const openDialogs: HTMLElement[] = [];
 
 /**
@@ -20,14 +20,29 @@ export function useDialog<T extends HTMLElement>(isOpen: boolean, onClose: () =>
     openDialogs.push(dialog);
     dialog.focus({ preventScroll: true });
 
+    // Players have several controls behind one element, so only the browser knows
+    // when Tab leaves them. Focus that ends up outside is then brought back.
+    let leavingPlayer: 'forwards' | 'backwards' | undefined;
+    const focusables = () => [...dialog.querySelectorAll<HTMLElement>(FOCUSABLE)];
+    const onFocusIn = (event: FocusEvent) => {
+      if (!leavingPlayer || openDialogs[openDialogs.length - 1] !== dialog || dialog.contains(event.target as Node)) return;
+      const items = focusables();
+      (leavingPlayer === 'forwards' ? items[0] : items[items.length - 1])?.focus();
+    };
+
     const onKeyDown = (event: KeyboardEvent) => {
       if (openDialogs[openDialogs.length - 1] !== dialog) return;
       if (event.key === 'Escape') {
         event.preventDefault();
         close.current();
       } else if (event.key === 'Tab') {
-        const items = [...dialog.querySelectorAll<HTMLElement>(FOCUSABLE)];
+        const items = focusables();
         const active = document.activeElement;
+        leavingPlayer = undefined;
+        if (active instanceof HTMLMediaElement && dialog.contains(active)) {
+          leavingPlayer = event.shiftKey ? 'backwards' : 'forwards';
+          return;
+        }
         const outside = !dialog.contains(active) || active === dialog;
         const target = event.shiftKey
           ? (outside || active === items[0]) && items[items.length - 1]
@@ -39,8 +54,10 @@ export function useDialog<T extends HTMLElement>(isOpen: boolean, onClose: () =>
       }
     };
     document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('focusin', onFocusIn);
     return () => {
       document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('focusin', onFocusIn);
       openDialogs.splice(openDialogs.indexOf(dialog), 1);
       if (previous instanceof HTMLElement && previous.isConnected) previous.focus({ preventScroll: true });
     };

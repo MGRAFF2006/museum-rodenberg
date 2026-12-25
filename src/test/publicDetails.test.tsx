@@ -102,6 +102,8 @@ describe.each(['artifact', 'exhibition'] as const)('%s public detailed content',
     render(publicPage(`/${type}/${record.slug}/details`));
     expect(await screen.findByRole('heading', { name: 'Deutscher Titel' })).toBeVisible();
     expect(screen.getByText('Deutsche Details')).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Deutscher Titel' })).toHaveAttribute('lang', 'de');
+    expect(screen.getByText('translationNotAvailable')).toBeVisible();
   });
 
   it('allows details when enabledAttributes was never configured', async () => {

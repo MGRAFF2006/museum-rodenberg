@@ -59,9 +59,9 @@ it('waits for the previous camera to stop before reopening', async () => {
   await settle();
   let finish!: () => void;
   state.cameras[0].stop.mockImplementation(() => new Promise<void>(resolve => { finish = resolve; }));
-  view.rerender(<QRScanner isOpen={false} {...props} />);
+  view.unmount();
   await settle();
-  view.rerender(<QRScanner isOpen {...props} />);
+  render(<QRScanner isOpen {...props} />);
   await settle();
   expect(state.cameras).toHaveLength(1);
   finish();
@@ -88,18 +88,32 @@ it('isolates scanner element IDs across unmount/remount', async () => {
   expect(state.cameras[0].id).not.toBe(state.cameras[1].id);
 });
 
-it('handles a rejected stop and blocks another camera on the same lifecycle', async () => {
+it('can be opened again after a camera did not stop cleanly', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   const props = { onClose: vi.fn(), onScan: vi.fn() };
   const view = render(<QRScanner isOpen {...props} />);
   await settle();
   state.cameras[0].stop.mockRejectedValue(new Error('fixture stop failed'));
+  view.unmount();
+  render(<QRScanner isOpen {...props} />);
+  await settle();
+  expect(state.cameras).toHaveLength(2);
+  expect(screen.queryByRole('alert')).toBeNull();
+});
+
+it('drops an image result that arrives after the scanner was closed or reopened', async () => {
+  let decode!: (value: string) => void;
+  state.scanFile = () => new Promise(resolve => { decode = resolve; });
+  const props = { onClose: vi.fn(), onScan: vi.fn() };
+  const view = render(<QRScanner isOpen {...props} />);
+  await settle();
+  fireEvent.change(screen.getByLabelText('qrScanImage'), { target: { files: [new File(['x'], 'label.png')] } });
   view.rerender(<QRScanner isOpen={false} {...props} />);
-  await settle();
   view.rerender(<QRScanner isOpen {...props} />);
+  decode('late');
   await settle();
-  expect(state.cameras).toHaveLength(1);
-  expect(view.getByRole('alert')).toHaveTextContent('qrCameraUnavailable');
+  expect(props.onScan).not.toHaveBeenCalled();
+  expect(props.onClose).not.toHaveBeenCalled();
 });
 
 it('offers a translated image upload when the camera is refused, and can start again later', async () => {

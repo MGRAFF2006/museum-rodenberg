@@ -15,6 +15,7 @@ interface DetailedContentModalProps {
   content: string;
   /** Language the content is written in; may differ from the interface. */
   language: Language;
+  titleLanguage?: Language;
   media?: {
     images: string[];
     videos: Array<{ url: string; title: string; description: string }>;
@@ -28,6 +29,7 @@ export const DetailedContentModal: React.FC<DetailedContentModalProps> = ({
   title,
   content,
   language,
+  titleLanguage,
   media,
 }) => {
   const { t } = useLanguage();
@@ -53,7 +55,7 @@ export const DetailedContentModal: React.FC<DetailedContentModalProps> = ({
           <div className="flex items-center justify-between">
             <div className="flex items-center">
               <BookOpen className="h-6 w-6 text-primary-800 mr-3" />
-              <h2 className="text-lg md:text-2xl font-bold text-neutral-900 truncate">{title}</h2>
+              <h2 lang={titleLanguage} className="text-lg md:text-2xl font-bold text-neutral-900 truncate">{title}</h2>
             </div>
             <div className="flex items-center space-x-2">
               <TextToSpeechButton

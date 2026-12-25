@@ -43,3 +43,18 @@ it('closes one overlay per Escape and returns focus to what opened it', async ()
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   expect(screen.getByText('open outer')).toHaveFocus();
 });
+
+it('lets Tab reach the controls inside a player and brings focus back when it leaves', async () => {
+  const user = userEvent.setup();
+  const { container } = render(<><Dialog name="video" onClose={() => {}} /><button>behind</button></>);
+  const player = document.createElement('video');
+  player.controls = true;
+  player.tabIndex = 0;
+  container.querySelector('[role="dialog"]')!.append(player);
+  player.focus();
+  // The browser moves between the player's own controls, so the hook must not cancel the key.
+  expect(player.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }))).toBe(true);
+  expect(player).toHaveFocus();
+  await user.tab();
+  expect(screen.getByText('video first')).toHaveFocus();
+});

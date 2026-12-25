@@ -396,6 +396,7 @@ export const ExhibitionDetail: React.FC<ExhibitionDetailProps> = ({
           title={exhibition.title}
           content={detailedContent || ''}
           language={languageOf('detailedContent')}
+          titleLanguage={languageOf('title')}
           media={exhibition.media as RequiredMedia}
         />
       )}

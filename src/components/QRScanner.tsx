@@ -10,20 +10,23 @@ interface QRScannerProps {
   onScan: (qrCode: string) => void;
 }
 
+// Shared by all scanners, because closing one removes it before its camera has stopped.
+let cameraStopped: Promise<unknown> = Promise.resolve();
+
 export const QRScanner: React.FC<QRScannerProps> = ({ isOpen, onClose, onScan }) => {
   const readerId = 'qr-reader-' + useId().replace(/:/g, '');
   const callbacks = useRef({ onClose, onScan });
   const imageReaderId = `${readerId}-image`;
-  const cameraStopped = useRef<Promise<void>>(Promise.resolve());
-  const finished = useRef(false);
+  // Each opening is its own session; results that arrive after closing are dropped.
+  const session = useRef(0);
   const [problem, setProblem] = useState<'qrCameraUnavailable' | 'qrCodeNotRecognized' | null>(null);
   const [isStarting, setIsStarting] = useState(false);
   const { t } = useLanguage();
   useEffect(() => { callbacks.current = { onClose, onScan }; });
 
-  const finish = (qrCode: string) => {
-    if (finished.current) return;
-    finished.current = true;
+  const finish = (qrCode: string, startedIn: number) => {
+    if (session.current !== startedIn) return;
+    session.current++;
     callbacks.current.onScan(qrCode);
     callbacks.current.onClose();
   };
@@ -31,11 +34,11 @@ export const QRScanner: React.FC<QRScannerProps> = ({ isOpen, onClose, onScan })
   useEffect(() => {
     if (!isOpen) return;
     let cancelled = false;
-    finished.current = false;
+    const current = ++session.current;
     setProblem(null);
     setIsStarting(true);
     // StrictMode/reopening must wait until the previous camera has stopped.
-    const started = cameraStopped.current.then(async () => {
+    const started = cameraStopped.then(async () => {
       if (cancelled) return;
       const scanner = new Html5Qrcode(readerId);
       await scanner.start(
@@ -44,7 +47,7 @@ export const QRScanner: React.FC<QRScannerProps> = ({ isOpen, onClose, onScan })
           const size = Math.max(50, Math.floor(Math.min(width, height) * 0.75));
           return { width: size, height: size };
         } },
-        qrCode => { if (!cancelled) finish(qrCode); },
+        qrCode => finish(qrCode, current),
         () => { /* Frames without a QR code are expected. */ },
       );
       return scanner;
@@ -56,19 +59,21 @@ export const QRScanner: React.FC<QRScannerProps> = ({ isOpen, onClose, onScan })
     });
     return () => {
       cancelled = true;
+      session.current++;
       // A camera that is still starting can only be stopped once it runs.
-      cameraStopped.current = started.catch(() => undefined).then(scanner => scanner?.stop());
-      // A failed stop stays on the chain, so that reopening cannot start a second camera.
-      cameraStopped.current.catch(() => console.error('QR camera could not be stopped.'));
+      cameraStopped = started.catch(() => undefined)
+        .then(scanner => scanner?.stop())
+        .catch(error => console.error('QR camera did not stop cleanly:', error));
     };
   }, [isOpen, readerId]);
 
   const scanImage = async (file: File) => {
+    const current = session.current;
     setProblem(null);
     try {
-      finish(await new Html5Qrcode(imageReaderId).scanFile(file, false));
+      finish(await new Html5Qrcode(imageReaderId).scanFile(file, false), current);
     } catch {
-      setProblem('qrCodeNotRecognized');
+      if (session.current === current) setProblem('qrCodeNotRecognized');
     }
   };
 

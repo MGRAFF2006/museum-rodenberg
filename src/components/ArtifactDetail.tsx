@@ -393,6 +393,7 @@ export const ArtifactDetail: React.FC<ArtifactDetailProps> = ({
           title={artifact.title}
           content={detailedContent || ''}
           language={languageOf('detailedContent')}
+          titleLanguage={languageOf('title')}
           media={artifact.media as RequiredMedia}
         />
       )}
