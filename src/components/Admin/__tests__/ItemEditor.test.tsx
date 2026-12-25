@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { LANGUAGES } from '../../../utils/contentRecord';
+import { setLoginPrompt, setToken } from '../../../utils/auth';
 import { ItemEditor } from '../ItemEditor';
 
 const mocks = vi.hoisted(() => ({ query: vi.fn(), save: vi.fn(), onBack: vi.fn() }));
@@ -60,6 +61,39 @@ describe.each(['artifact', 'exhibition'] as const)('%s editor', type => {
     expect(screen.getByDisplayValue('second-de')).toBeInTheDocument();
     rerender(editor('new'));
     expect(screen.getByRole('textbox', { name: 'title (de)' })).toHaveValue('');
+  });
+
+  it('asks for a login and keeps an open form when the session ends', async () => {
+    const prompt = vi.fn(async () => false);
+    setLoginPrompt(prompt);
+    setToken('expired');
+    mocks.query.mockReturnValue('LOGIN_REQUIRED');
+    const { rerender } = render(editor('first'));
+    expect(screen.getByRole('status')).toHaveTextContent('loginRequired');
+    await act(async () => {});
+    expect(prompt).toHaveBeenCalledOnce();
+
+    mocks.query.mockReturnValue(record('first'));
+    rerender(editor('first'));
+    fireEvent.change(screen.getByDisplayValue('first-de'), { target: { value: 'Typed' } });
+    for (const lost of ['LOGIN_REQUIRED', undefined, null]) {
+      mocks.query.mockReturnValue(lost);
+      rerender(editor('first'));
+      expect(screen.getByDisplayValue('Typed')).toBeInTheDocument();
+    }
+    setLoginPrompt(undefined);
+  });
+
+  it('starts new items as drafts and leaves stored ones public', async () => {
+    const visible = () => screen.getByRole('checkbox', { name: 'visibleToVisitors' });
+    mocks.query.mockReturnValue(record('first'));
+    const { rerender } = render(editor('first'));
+    expect(visible()).toBeChecked();
+    fireEvent.click(visible());
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'save' })); });
+    expect(mocks.save).toHaveBeenCalledWith(expect.objectContaining({ isDraft: true }));
+    rerender(editor('new'));
+    expect(visible()).not.toBeChecked();
   });
 
   it('says so when the item does not exist', () => {

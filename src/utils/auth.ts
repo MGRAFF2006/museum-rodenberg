@@ -8,21 +8,38 @@
 
 const TOKEN_KEY = 'admin-auth-token';
 
+const listeners = new Set<() => void>();
+// Used where the browser blocks its storage, which must not keep visitors from reading the museum.
+let memoryToken: string | null = null;
+
 export function getToken(): string | null {
-  return sessionStorage.getItem(TOKEN_KEY);
+  try { return sessionStorage.getItem(TOKEN_KEY); }
+  catch { return memoryToken; }
+}
+
+export function subscribeToToken(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
 }
 
 export function setToken(token: string): void {
-  sessionStorage.setItem(TOKEN_KEY, token);
+  memoryToken = token;
+  try { sessionStorage.setItem(TOKEN_KEY, token); } catch { /* kept in memory */ }
+  listeners.forEach(listener => listener());
 }
 
 export function clearToken(): void {
-  sessionStorage.removeItem(TOKEN_KEY);
+  memoryToken = null;
+  try { sessionStorage.removeItem(TOKEN_KEY); } catch { /* kept in memory */ }
+  listeners.forEach(listener => listener());
 }
 
 export function isAuthenticated(): boolean {
   return !!getToken();
 }
+
+/** When the server stops accepting a session, see server/session.js. Sessions of older versions have ended. */
+export const expiryOf = (token: string): number => Number(token.split('.')[0]) || 0;
 
 let currentLogin = 0;
 
@@ -86,6 +103,15 @@ export function setLoginPrompt(prompt: (() => Promise<boolean>) | undefined): vo
   askForLogin = prompt;
 }
 
+/** Replace a session the server no longer accepts. False when nobody logs in. */
+export async function renewSession(usedToken: string | null): Promise<boolean> {
+  // Another request may have renewed the session in the meantime.
+  if (getToken() !== usedToken && getToken()) return true;
+  clearToken();
+  pendingLogin ??= askForLogin?.().finally(() => { pendingLogin = undefined; });
+  return !!await pendingLogin;
+}
+
 /**
  * Wrapper around `fetch` that attaches the auth token automatically.
  * If the server responds with 401, the token is cleared and the request
@@ -106,11 +132,6 @@ export async function authFetch(
   const response = await send();
   if (response.status !== 401) return response;
 
-  // Another request may have renewed the session in the meantime.
-  if (getToken() === usedToken) clearToken();
-  if (!getToken()) {
-    pendingLogin ??= askForLogin?.().finally(() => { pendingLogin = undefined; });
-    if (!await pendingLogin) return response;
-  }
+  if (!await renewSession(usedToken)) return response;
   return send();
 }

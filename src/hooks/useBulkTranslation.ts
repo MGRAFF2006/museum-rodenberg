@@ -4,6 +4,7 @@ import { api } from '../../convex/_generated/api';
 import type { EntityRecord } from '../types';
 import { artifactSaveArgs, artifactTexts, exhibitionSaveArgs, exhibitionTexts, LANGUAGES } from '../utils/contentRecord';
 import { convexArtifactToRaw, convexExhibitionToRaw } from '../utils/convexConverters';
+import { getToken, renewSession } from '../utils/auth';
 import { translateField } from '../utils/translationUtils';
 import { useProtectedMutation } from './useProtectedMutation';
 
@@ -74,13 +75,15 @@ export function useBulkTranslation() {
       setProgress(null);
     }
 
-    async function loadRecord({ type, id }: BulkItem): Promise<EntityRecord | null> {
-      if (type === 'exhibition') {
-        const exhibition = await convex.query(api.exhibitions.getBySlug, { slug: id });
-        return exhibition && convexExhibitionToRaw(exhibition);
-      }
-      const artifact = await convex.query(api.artifacts.getBySlug, { slug: id });
-      return artifact && convexArtifactToRaw(artifact);
+    async function loadRecord({ type, id }: Pick<BulkItem, 'type' | 'id'>): Promise<EntityRecord | null> {
+      const session = getToken();
+      const query = { slug: id, session: session ?? '' };
+      const record = type === 'exhibition'
+        ? await convex.query(api.exhibitions.getForEditing, query).then(found => typeof found === 'object' && found ? convexExhibitionToRaw(found) : found)
+        : await convex.query(api.artifacts.getForEditing, query).then(found => typeof found === 'object' && found ? convexArtifactToRaw(found) : found);
+      if (record !== 'LOGIN_REQUIRED') return record;
+      if (!await renewSession(session)) throw new Error('Login required');
+      return loadRecord({ type, id });
     }
   }, [convex, saveExhibition, saveArtifact]);
 

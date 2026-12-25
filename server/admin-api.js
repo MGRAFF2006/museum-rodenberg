@@ -1,14 +1,13 @@
 import express from 'express';
-import crypto from 'node:crypto';
 import { ConvexHttpClient } from 'convex/browser';
 import { makeFunctionReference } from 'convex/server';
 import { uploadMedia, translate, validateAssets, deleteImage } from './api-handlers.js';
+import { createSessions } from './session.js';
 
 const CONTENT_WRITES = new Set([
   'artifacts:save', 'artifacts:remove', 'assets:save', 'assets:remove',
   'exhibitions:save', 'exhibitions:remove', 'exhibitions:setFeatured',
 ]);
-const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
 
 /** The file goes after its library entry, because only the database can tell that nothing shows it. */
 async function removeAsset(rootDir, args, write) {
@@ -27,19 +26,20 @@ async function removeAsset(rootDir, args, write) {
 /** The same password, session checks, and protected routes in production and Vite. */
 export function createAdminApi(rootDir, env) {
   const router = express();
-  const sessions = new Map();
+  const sessions = createSessions(env);
   const loginAttempts = new Map();
   let lastRemoval = Promise.resolve();
   const backendUrl = env.CONVEX_BACKEND_URL || env.CONVEX_SELF_HOSTED_URL;
   const client = backendUrl ? new ConvexHttpClient(backendUrl) : null;
-  // Socket address is deliberate: untrusted X-Forwarded-For must not bypass limits.
-  // Reverse proxies share a bucket until a trusted proxy policy is configured.
+  // Behind a proxy every visitor has its address, and ten wrong passwords would lock everybody out.
+  // X-Forwarded-For can be made up, so it only counts for the stated number of own proxies.
+  router.set('trust proxy', Number(env.TRUSTED_PROXIES) || 0);
   router.use('/login', (req, res, next) => {
     const now = Date.now();
     for (const [address, attempt] of loginAttempts) {
       if (now >= attempt.until) loginAttempts.delete(address);
     }
-    const address = req.socket.remoteAddress || 'unknown';
+    const address = req.ip || 'unknown';
     let attempt = loginAttempts.get(address);
     if (!attempt && loginAttempts.size >= 1000) {
       return res.status(503).json({ error: 'Login temporarily unavailable' });
@@ -58,30 +58,17 @@ export function createAdminApi(rootDir, env) {
   router.use(express.json({ limit: '10mb' }));
 
   router.post('/login', (req, res) => {
-    if (!env.ADMIN_PASSWORD || req.body?.password !== env.ADMIN_PASSWORD) {
-      return res.status(401).json({ error: 'Invalid password' });
-    }
-    for (const [token, expiry] of sessions) {
-      if (Date.now() >= expiry) sessions.delete(token);
-    }
-    loginAttempts.delete(req.socket.remoteAddress || 'unknown');
-    const token = crypto.randomBytes(32).toString('hex');
-    sessions.set(token, Date.now() + SESSION_TTL_MS);
-    res.json({ token });
+    if (!sessions.isPassword(req.body?.password)) return res.status(401).json({ error: 'Invalid password' });
+    loginAttempts.delete(req.ip || 'unknown');
+    res.json({ token: sessions.create() });
   });
+  const tokenOf = req => req.headers.authorization?.replace(/^Bearer /, '') ?? '';
   router.post('/logout', (req, res) => {
-    sessions.delete(req.headers.authorization?.replace(/^Bearer /, ''));
+    sessions.end(tokenOf(req));
     res.json({ success: true });
   });
   router.use((req, res, next) => {
-    const token = req.headers.authorization?.startsWith('Bearer ')
-      ? req.headers.authorization.slice(7) : undefined;
-    const expiry = sessions.get(token);
-    if (!expiry || Date.now() >= expiry) {
-      sessions.delete(token);
-      return res.status(401).json({ error: 'Authentication required' });
-    }
-    sessions.set(token, Date.now() + SESSION_TTL_MS);
+    if (!sessions.isValid(tokenOf(req))) return res.status(401).json({ error: 'Authentication required' });
     next();
   });
 

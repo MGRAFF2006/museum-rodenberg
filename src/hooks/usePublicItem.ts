@@ -5,6 +5,7 @@ import { convexArtifactToRaw, convexExhibitionToRaw } from '../utils/convexConve
 import { getTranslatedContent } from '../utils/translationUtils';
 import { useContentData } from './useContentData';
 import { useLanguage } from './useLanguage';
+import { useSession } from './useSession';
 
 type Items = { exhibition: Exhibition; artifact: Artifact };
 
@@ -12,8 +13,9 @@ type Items = { exhibition: Exhibition; artifact: Artifact };
 export function usePublicItem<Type extends keyof Items>(type: Type, slug: string): Items[Type] | null | undefined {
   const { currentLanguage } = useLanguage();
   const { resolveAsset } = useContentData();
-  const exhibition = useQuery(api.exhibitions.getBySlug, type === 'exhibition' ? { slug } : 'skip');
-  const artifact = useQuery(api.artifacts.getBySlug, type === 'artifact' ? { slug } : 'skip');
+  const query = { slug, session: useSession() };
+  const exhibition = useQuery(api.exhibitions.getBySlug, type === 'exhibition' ? query : 'skip');
+  const artifact = useQuery(api.artifacts.getBySlug, type === 'artifact' ? query : 'skip');
   const raw = type === 'exhibition'
     ? exhibition && convexExhibitionToRaw(exhibition)
     : artifact && convexArtifactToRaw(artifact);

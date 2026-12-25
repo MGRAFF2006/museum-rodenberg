@@ -16,6 +16,7 @@ import type * as contentValidation from "../contentValidation.js";
 import type * as exhibitions from "../exhibitions.js";
 import type * as fields from "../fields.js";
 import type * as search from "../search.js";
+import type * as visibility from "../visibility.js";
 
 import type {
   ApiFromModules,
@@ -32,6 +33,7 @@ declare const fullApi: ApiFromModules<{
   exhibitions: typeof exhibitions;
   fields: typeof fields;
   search: typeof search;
+  visibility: typeof visibility;
 }>;
 
 /**

@@ -156,6 +156,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     className="h-10 w-10 rounded object-cover mr-3 bg-neutral-200"
                   />
                   <span className="font-medium truncate">{ex.title}</span>
+                  {ex.isDraft && <span className="badge badge-accent ml-2">{t('draft')}</span>}
                 </button>
                 <div className="flex items-center gap-1">
                   <button
@@ -207,6 +208,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     </p>
                     <p className="text-xs text-neutral-500">
                       ID: {art.id}
+                      {art.isDraft && <span className="badge badge-accent ml-2">{t('draft')}</span>}
                     </p>
                   </div>
                 </div>

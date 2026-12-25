@@ -37,6 +37,7 @@ export const ExhibitionCard: React.FC<ExhibitionCardProps> = ({
           loading="lazy"
           className="w-full h-full object-contain transition-transform duration-500 group-hover:scale-105"
         />
+        {exhibition.isDraft && <span className="badge badge-accent absolute top-0 left-0 m-4">{t('draft')}</span>}
         {featured && (
           <div className="absolute top-0 right-0 m-4">
             <span className="badge badge-accent">{t('mainExhibition')}</span>

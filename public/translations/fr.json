@@ -136,5 +136,7 @@
   "playbackSpeed": "Vitesse",
   "playbackPosition": "Position dans l’enregistrement",
   "volume": "Volume",
-  "mute": "Couper le son"
+  "mute": "Couper le son",
+  "draft": "Brouillon",
+  "draftNotice": "Brouillon : seules les personnes connectées voient cette page."
 }

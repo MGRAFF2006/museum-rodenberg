@@ -16,6 +16,7 @@
  *   CONVEX_BACKEND_URL         - Internal Convex backend URL for reverse proxy (e.g. http://convex-internal:3210)
  *   CONVEX_WRITE_SECRET        - Server-only credential matching the Convex deployment
  *   CONVEX_SELF_HOSTED_URL      - Direct Convex URL when no reverse proxy is configured
+ *   TRUSTED_PROXIES            - Number of own reverse proxies in front of this server (default: 0)
  *   PORT                       - HTTP port (default: 3000)
  */
 

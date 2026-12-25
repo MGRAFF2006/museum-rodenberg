@@ -18,7 +18,7 @@ export const ArtifactDetail: React.FC<ArtifactDetailProps> = ({ artifact, exhibi
     <ItemPage
       item={artifact}
       path={`/artifact/${artifact.id}`}
-      backTo={artifact.exhibition ? `/exhibition/${artifact.exhibition}` : '/'}
+      backTo={exhibition ? `/exhibition/${exhibition.id}` : '/'}
       backLabel={exhibition
         ? <>{t('backTo')} <span lang={fieldLanguage(exhibition, 'title', currentLanguage)}>{exhibition.title}</span></>
         : t('backToExhibitions')}

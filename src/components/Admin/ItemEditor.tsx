@@ -1,10 +1,12 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useQuery } from 'convex/react';
 import { api } from '../../../convex/_generated/api';
 import { useContentData } from '../../hooks/useContentData';
 import { useEditorForm, type EditorConfig } from '../../hooks/useEditorForm';
 import { useLanguage } from '../../hooks/useLanguage';
+import { useSession } from '../../hooks/useSession';
 import type { EntityRecord } from '../../types';
+import { renewSession } from '../../utils/auth';
 import { convexArtifactToRaw, convexExhibitionToRaw } from '../../utils/convexConverters';
 import { ITEM_FIELDS } from '../../utils/itemFields';
 import { AssetSelector } from './AssetSelector';
@@ -22,20 +24,30 @@ interface ItemEditorProps extends Omit<EditorConfig, 'stored'> {
 export const ItemEditor: React.FC<ItemEditorProps> = ({ id, ...config }) => {
   const { t } = useLanguage();
   const { type, onBack } = config;
-  const query = id === 'new' ? 'skip' : { slug: id };
-  const exhibition = useQuery(api.exhibitions.getBySlug, type === 'exhibition' ? query : 'skip');
-  const artifact = useQuery(api.artifacts.getBySlug, type === 'artifact' ? query : 'skip');
-  const stored = useMemo(() => type === 'exhibition'
-    ? exhibition && convexExhibitionToRaw(exhibition)
-    : artifact && convexArtifactToRaw(artifact), [type, exhibition, artifact]) as EntityRecord | null | undefined;
+  const session = useSession();
+  const query = id === 'new' ? 'skip' : { slug: id, session: session ?? '' };
+  const exhibition = useQuery(api.exhibitions.getForEditing, type === 'exhibition' ? query : 'skip');
+  const artifact = useQuery(api.artifacts.getForEditing, type === 'artifact' ? query : 'skip');
+  const found = type === 'exhibition' ? exhibition : artifact;
 
-  if (id === 'new') return <ItemForm key={type} {...config} />;
-  if (stored) return <ItemForm key={`${type}/${id}`} stored={stored} {...config} />;
+  const needsLogin = found === 'LOGIN_REQUIRED';
+  useEffect(() => { if (needsLogin) void renewSession(session ?? null); }, [needsLogin, session]);
+
+  // The form keeps its item even when the session ends or someone deletes it. Saving then says what is wrong.
+  const key = `${type}/${id}`;
+  const [opened, setOpened] = useState<{ key: string; stored: EntityRecord }>();
+  if (opened?.key !== key && found && !needsLogin) {
+    const stored = type === 'exhibition' ? convexExhibitionToRaw(found) : convexArtifactToRaw(found);
+    setOpened({ key, stored: stored as EntityRecord });
+  }
+
+  if (id === 'new') return <ItemForm key={key} {...config} />;
+  if (opened?.key === key) return <ItemForm key={key} stored={opened.stored} {...config} />;
   return (
     <div className="max-w-4xl mx-auto px-4 py-8">
       <BackButton onBack={() => onBack()} />
-      <p role="status" aria-busy={stored === undefined} className="mt-8">
-        {stored === null ? t(`${type}NotFound`) : `${t('edit')}…`}
+      <p role="status" aria-busy={found === undefined} className="mt-8">
+        {needsLogin ? t('loginRequired') : found === null ? t(`${type}NotFound`) : `${t('edit')}…`}
       </p>
     </div>
   );
@@ -72,6 +84,11 @@ const ItemForm: React.FC<EditorConfig> = config => {
         <h2 className="text-2xl font-serif font-bold text-neutral-900 border-b pb-4">
           {isNew ? t(type === 'exhibition' ? 'addExhibition' : 'addArtifact') : `${t('edit')}: ${title || formData.id}`}
         </h2>
+
+        <label className="flex items-center gap-2 font-medium text-neutral-900">
+          <input type="checkbox" className="accent-primary-600" checked={!formData.isDraft} onChange={event => handleChange('isDraft', !event.target.checked)} />
+          {t('visibleToVisitors')}
+        </label>
 
         <AttributeCheckboxes
           attributes={ITEM_FIELDS[type].map(({ id, label }) => ({ id, label: t(label) }))}

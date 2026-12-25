@@ -2,6 +2,7 @@ import React, { createContext, useContext, useCallback, useMemo, ReactNode } fro
 import { useQuery } from 'convex/react';
 import { api } from '../../convex/_generated/api';
 import { useLanguage } from '../hooks/useLanguage';
+import { useSession } from '../hooks/useSession';
 import { getTranslatedContent } from '../utils/translationUtils';
 import {
   convexExhibitionToRaw,
@@ -33,17 +34,18 @@ const ContentContext = createContext<ContentContextType | undefined>(undefined);
 
 export const ContentProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const { currentLanguage } = useLanguage();
+  const session = useSession();
 
   // Language-filtered queries — only fetch current language + de fallback.
   // This sends ~1/7th the translation data vs the full list query.
   // DetailedContent is stripped server-side (only needed on detail pages).
   const convexExhibitions = useQuery(
     api.exhibitions.listForLanguage,
-    { language: currentLanguage }
+    { language: currentLanguage, session }
   ) as ConvexExhibition[] | undefined;
   const convexArtifacts = useQuery(
     api.artifacts.listForLanguage,
-    { language: currentLanguage }
+    { language: currentLanguage, session }
   ) as ConvexArtifact[] | undefined;
   const convexAssets = useQuery(api.assets.list) as ConvexAsset[] | undefined;
   const featuredSlug = useQuery(api.exhibitions.getFeatured) as string | null | undefined;

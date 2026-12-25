@@ -62,6 +62,7 @@ export interface Exhibition {
   sponsor?: string;
   tags?: string[];
   enabledAttributes?: string[];
+  isDraft?: boolean;
   translations?: Translations;
   isTranslationMissing?: boolean;
   fallbackFields?: string[];
@@ -88,6 +89,7 @@ export interface Artifact {
   condition?: string;
   tags?: string[];
   enabledAttributes?: string[];
+  isDraft?: boolean;
   media?: Media;
   exhibition?: string;
   detailedContent?: DetailedContent;
@@ -113,6 +115,7 @@ export interface EntityRecord {
   _hashes?: Record<string, string>;
   media?: RequiredMedia;
   enabledAttributes?: string[];
+  isDraft?: boolean;
   image?: string;
   // Shared / artifact fields
   qrCode?: string;

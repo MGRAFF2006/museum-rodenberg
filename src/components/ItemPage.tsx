@@ -86,6 +86,7 @@ export const ItemPage: React.FC<ItemPageProps> = ({
         </div>
       </div>
 
+      {item.isDraft && <p role="note" className="bg-accent-100 text-accent-700 text-center p-3 font-semibold">{t('draftNotice')}</p>}
       <div className="relative min-h-[16rem] md:min-h-[24rem] overflow-hidden bg-neutral-200">
         <img src={item.image} alt={item.title} lang={languageOf('title')} className="w-full h-full object-cover absolute inset-0" />
         <div className="on-dark absolute inset-0 bg-black/50 flex items-end">
