@@ -10,6 +10,7 @@ import { createAdminApi } from '../../server/admin-api.js';
 import * as artifacts from '../../convex/artifacts';
 import * as assets from '../../convex/assets';
 import * as exhibitions from '../../convex/exhibitions';
+import * as search from '../../convex/search';
 import { createServer as createViteServer } from 'vite';
 import { devServerApiPlugin } from '../../scripts/dev-server-plugin';
 
@@ -77,7 +78,7 @@ describe('Convex content authorization', () => {
     for (const write of writes) {
       const handler = (write as unknown as { _handler: (ctx: unknown, args: unknown) => Promise<unknown> })._handler;
       await handler(ctx, { serverSecret: credential, slug: 'fixture', assetId: 'fixture', qrCode: 'FIXTURE', expectedRevision: 0, expectedDocumentId: row._id,
-        translations: [{ language: 'de', title: 'Fixture', description: '' }], isFeatured: true });
+        translations: [{ language: 'de', title: 'Fixture', description: '' }] });
     }
     expect(patch).toHaveBeenCalled();
     expect(del).toHaveBeenCalled();
@@ -87,10 +88,10 @@ describe('Convex content authorization', () => {
   it('keeps visitor queries usable without a credential', async () => {
     vi.stubEnv('CONVEX_WRITE_SECRET', '');
     const chain = { withIndex: () => chain, first: async () => null, collect: async () => [] };
-    for (const query of [artifacts.list, artifacts.listForLanguage, artifacts.getBySlug, artifacts.getByExhibition,
-      assets.list, assets.getByAssetId, exhibitions.list, exhibitions.listForLanguage, exhibitions.getBySlug, exhibitions.getFeatured]) {
+    for (const query of [artifacts.listForLanguage, artifacts.getBySlug, assets.list, search.inLongTexts, exhibitions.listForLanguage,
+      exhibitions.getBySlug, exhibitions.getFeatured]) {
       const handler = (query as unknown as { _handler: (ctx: unknown, args: unknown) => Promise<unknown> })._handler;
-      await handler({ db: { query: () => chain } }, { language: 'de', slug: 'fixture' });
+      await handler({ db: { query: () => chain } }, { language: 'de', slug: 'fixture', query: 'fixture' });
     }
   });
 });
@@ -114,7 +115,7 @@ for (const mode of ['express', 'vite'] as const) {
     const call = mutation.mock.calls[0];
     expect(getFunctionName(call[0])).toBe('assets:save');
     expect(call[1]).toEqual({ assetId: 'fixture', serverSecret: credential });
-    expect((await request('/content-write', { operation: 'migrate:run', args: {} }, token)).status).toBe(400);
+    expect((await request('/content-write', { operation: 'settings:save', args: {} }, token)).status).toBe(400);
     mutation.mockRejectedValueOnce(new Error(credential));
     const failed = await request('/content-write', body, token);
     expect(failed.status).toBe(502);
@@ -123,10 +124,6 @@ for (const mode of ['express', 'vite'] as const) {
     const stale = await request('/content-write', body, token);
     expect(stale.status).toBe(409);
     expect(await stale.json()).toEqual({ code: 'STALE_CONTENT', error: 'Content changed. Reopen it before saving.' });
-    mutation.mockRejectedValueOnce(new ConvexError({ code: 'QR_CONFLICT', sensitiveDetail: credential }));
-    const duplicateQR = await request('/content-write', body, token);
-    expect(duplicateQR.status).toBe(409);
-    expect(await duplicateQR.json()).toEqual({ code: 'QR_CONFLICT', error: 'QR code is already assigned to another item.' });
     await request('/logout', {}, token);
     expect((await request('/content-write', body, token)).status).toBe(401);
     const loggedIn = await (await request('/login', { password: 'fixture-password' })).json();

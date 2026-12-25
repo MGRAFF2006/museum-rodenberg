@@ -129,7 +129,7 @@ export const AssetPicker: React.FC<AssetPickerProps> = ({
                   
                   {(selectedValue === asset.id || selectedValue === asset.url) && (
                     <div className="absolute top-1 right-1">
-                      <div className="bg-primary-600 text-white rounded-full p-0.5 shadow-sm">
+                      <div className="bg-primary-600 text-on-primary rounded-full p-0.5 shadow-sm">
                         <Check className="h-3 w-3" />
                       </div>
                     </div>
@@ -157,7 +157,7 @@ export const AssetPicker: React.FC<AssetPickerProps> = ({
         <div className="p-4 border-t bg-neutral-50 flex justify-end rounded-b-xl">
           <button
             onClick={onClose}
-            className="btn btn-secondary px-6 py-2 bg-white border border-neutral-300 hover:bg-neutral-50 rounded-md text-sm font-medium"
+            className="btn px-6 py-2 bg-white border border-neutral-300 hover:bg-neutral-50 rounded-md text-sm font-medium"
           >
             {t('cancel')}
           </button>

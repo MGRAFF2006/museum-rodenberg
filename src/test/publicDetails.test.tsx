@@ -25,7 +25,7 @@ let response: typeof record | null | undefined;
 
 function publicPage(path: string) {
   return (
-    <MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <MemoryRouter initialEntries={[path]}>
       <ContentProvider><App /></ContentProvider>
     </MemoryRouter>
   );
@@ -37,7 +37,7 @@ beforeEach(() => {
   mobile = true;
   record = {
     _id: 'stored-item', slug: 'stored-item', qrCode: 'ITEM', image: 'image-asset',
-    isFeatured: false, artifactSlugs: [], enabledAttributes: ['description', 'detailedContent'],
+    enabledAttributes: ['description', 'detailedContent'],
     translations: [
       { language: 'de', title: 'Deutscher Titel', description: 'Beschreibung', detailedContent: 'Deutsche Details' },
       { language: 'en', title: 'English title', description: 'Description', detailedContent: 'English details' },
@@ -167,4 +167,13 @@ describe.each(['artifact', 'exhibition'] as const)('%s public detailed content',
     else expect(screen.getByRole('button', { name: 'readMore' })).toBeVisible();
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
+});
+
+it('lists the facts of an artifact and leads back to its exhibition', async () => {
+  Object.assign(record, { exhibitionSlug: 'stored-item', enabledAttributes: undefined, materials: ['Holz', 'Eisen'], dimensions: '3 m', provenance: '' });
+  render(publicPage('/artifact/stored-item'));
+  expect(await screen.findByText('Holz, Eisen')).toHaveAttribute('lang', 'de');
+  expect(screen.getByText('3 m')).toBeVisible();
+  expect(screen.queryByText('provenance')).not.toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'backTo English title' })).toHaveAttribute('href', '/exhibition/stored-item');
 });

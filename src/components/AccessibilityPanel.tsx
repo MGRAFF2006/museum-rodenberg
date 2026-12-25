@@ -80,7 +80,7 @@ export const AccessibilityPanel: React.FC = () => {
                         aria-pressed={settings.fontSize === option.value}
                         className={`p-2 text-sm rounded-md border transition-colors ${
                           settings.fontSize === option.value
-                            ? 'badge-primary'
+                            ? 'bg-primary-100 border-primary-600 text-primary-700 font-semibold'
                             : 'bg-neutral-50 border-neutral-200 text-neutral-700 hover:bg-neutral-100'
                         }`}
                       >
@@ -106,7 +106,7 @@ export const AccessibilityPanel: React.FC = () => {
                         aria-pressed={settings.fontFamily === option.value}
                         className={`w-full p-3 text-sm rounded-md border transition-colors text-left ${
                           settings.fontFamily === option.value
-                            ? 'badge-primary'
+                            ? 'bg-primary-100 border-primary-600 text-primary-700 font-semibold'
                             : 'bg-neutral-50 border-neutral-200 text-neutral-700 hover:bg-neutral-100'
                         }`}
                       >
@@ -134,7 +134,7 @@ export const AccessibilityPanel: React.FC = () => {
                         aria-pressed={settings.contrastMode === option.value}
                         className={`w-full p-3 text-sm rounded-md border transition-colors text-left ${
                           settings.contrastMode === option.value
-                            ? 'badge-primary'
+                            ? 'bg-primary-100 border-primary-600 text-primary-700 font-semibold'
                             : 'bg-neutral-50 border-neutral-200 text-neutral-700 hover:bg-neutral-100'
                         }`}
                       >
@@ -222,7 +222,7 @@ export const AccessibilityPanel: React.FC = () => {
                 <div className="pt-4 divider">
                   <button
                     onClick={handleReset}
-                    className="w-full btn btn-secondary mt-4"
+                    className="w-full btn mt-4"
                   >
                     <RotateCcw className="h-4 w-4 mr-2" />
                     {t('reset')}

@@ -32,7 +32,7 @@ const DICTIONARY = 'public/translations';
 const setTexts = async texts => {
   await write(`${DICTIONARY}/de.json`, texts);
   // Only the hashes decide in these tests.
-  await fs.rm(file(`${DICTIONARY}/translation-memory.json`), { force: true });
+  await fs.rm(file('scripts/translation-memory.json'), { force: true });
 };
 async function generate() {
   requests = [];
@@ -69,7 +69,7 @@ test('translates only what changed, also when a translation equals the German te
 
 test('keeps translations written by hand and ignores hashes shared by all languages', async () => {
   await write(`${DICTIONARY}/en.json`, { close: 'Close' });
-  await write(`${DICTIONARY}/ui-hashes.json`, { close: 'outdated' });
+  await write('scripts/ui-hashes.json', { close: 'outdated' });
   assert.equal(await generate(), 0);
   assert.deepEqual(await read(`${DICTIONARY}/en.json`), { close: 'Close' });
   assert.equal((await read(`${DICTIONARY}/fr.json`)).close, 'fr:Schließen');

@@ -6,6 +6,7 @@ import { useContentData } from '../hooks/useContentData';
 import { useLanguage } from '../hooks/useLanguage';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { idsFromLink, setShortlist, shortlistPath, useShortlist } from '../utils/shortlist';
+import { askToConfirm } from '../utils/feedback';
 import type { Artifact } from '../types';
 
 /** The visitor's own list, or one somebody shared with them through a link. */
@@ -37,7 +38,7 @@ export const ShortlistPage: React.FC = () => {
         {!shared && own.length > 0 && (
           <button
             className="py-2 text-body-sm font-medium text-neutral-600 hover:text-red-700 focus-ring-sm"
-            onClick={() => { if (window.confirm(t('clearShortlistConfirm'))) setShortlist([]); }}
+            onClick={async () => { if (await askToConfirm(t('clearShortlistConfirm'), t('clearShortlist'))) setShortlist([]); }}
           >
             {t('clearShortlist')}
           </button>

@@ -13,7 +13,7 @@ describe.each(['artifact', 'exhibition'] as const)('%s intentional translation r
     const parentField = `${kind}Id`;
     const translationTable = `${kind}_translations`;
     const memory = memoryDatabase({
-      [`${kind}s`]: [{ _id: 'item', slug: 'item', image: '', qrCode: 'ITEM', ...(kind === 'exhibition' ? { isFeatured: false, artifactSlugs: [] } : {}) }],
+      [`${kind}s`]: [{ _id: 'item', slug: 'item', image: '', qrCode: 'ITEM' }],
       [translationTable]: ['de', 'fr', 'en'].map(language => ({
         _id: language, [parentField]: 'item', language, title: language, description: language,
         detailedContent: `Stored ${language} details`, ...(kind === 'artifact' ? { artist: 'Stored artist' } : { subtitle: 'Stored subtitle' }),
@@ -23,7 +23,6 @@ describe.each(['artifact', 'exhibition'] as const)('%s intentional translation r
     const save = (changes: Record<string, Value | undefined>) => handler(kind === 'artifact' ? artifacts.save : exhibitions.save)({ db: memory.db }, wireArgs({
       serverSecret: 'fixture-content-secret', slug: 'item', image: '', qrCode: 'ITEM',
       expectedDocumentId: 'item', expectedRevision: 0,
-      ...(kind === 'exhibition' ? { isFeatured: false, artifactSlugs: [] } : {}),
       translations: [{ language: 'de', title: 'Titel', description: 'Updated' }], ...changes,
     }));
     return { ...memory, save, rows: memory.tables[translationTable] };

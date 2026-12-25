@@ -33,5 +33,4 @@ Review duplicate assignments before deployment. The guard does not rewrite
 historical values or change QR labels. After deployment, an existing duplicate
 can be repaired by saving one affected record with an unused QR value. Saving it
 with its conflicting value remains rejected even when only another field was
-edited. Deploy the compatible editor/API together with the backend; this PR
-stacks on the content revision contract.
+edited. Deploy the editor and API together with the backend.

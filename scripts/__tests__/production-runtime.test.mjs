@@ -57,6 +57,6 @@ test('the Docker production file layout starts the server and serves requests', 
   const home = await fetch(origin);
   assert.equal(home.status, 200);
   assert.match(await home.text(), /Production fixture/);
-  const unauthorized = await fetch(`${origin}/api/list-uploads`);
+  const unauthorized = await fetch(`${origin}/api/validate-assets`, { method: 'POST' });
   assert.equal(unauthorized.status, 401);
 });

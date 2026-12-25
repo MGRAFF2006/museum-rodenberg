@@ -40,6 +40,4 @@ they are not an automatic fallback when a reachable deployment has no records.
 
 Use seeding only for a fresh local deployment. Saves upsert matching identifiers,
 so rerunning against curated data can overwrite edits. This is not a backup
-restore command and does not reproduce a database snapshot. The former
-`npx convex run migrate:run` action deliberately fails with guidance to the
-`.mjs` command rather than reporting an import that never happened.
+restore command and does not reproduce a database snapshot.

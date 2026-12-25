@@ -175,7 +175,6 @@ for (const [slug, ex] of Object.entries(exhibitions.exhibitions)) {
     sponsor: ex.sponsor || undefined,
     tags: ex.tags || undefined,
     enabledAttributes: ex.enabledAttributes || undefined,
-    isFeatured: slug === exhibitions.featured,
     artifactSlugs: ex.artifacts || [],
     translations,
     mediaItems,

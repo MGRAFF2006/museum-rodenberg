@@ -10,6 +10,9 @@ export interface MediaSelection {
 const tabs = { image: 'images', video: 'videos', audio: 'audio' } as const;
 export type MediaTab = typeof tabs[keyof typeof tabs];
 
+export const mediaTab = (type: MediaSelection['type']): MediaTab => tabs[type];
+export const hasMedia = (media: RequiredMedia) => Object.values(tabs).some(tab => media[tab].length > 0);
+
 export function mediaSelection(tab: string | null | undefined, url: string | null | undefined): MediaSelection | undefined {
   const type = tab === 'images' ? 'image' : tab === 'videos' ? 'video' : tab === 'audio' ? 'audio' : undefined;
   return type && url ? { type, url } : undefined;

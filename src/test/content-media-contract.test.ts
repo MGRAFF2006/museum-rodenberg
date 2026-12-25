@@ -12,7 +12,6 @@ for (const [type, operations] of [['artifact', artifacts], ['exhibition', exhibi
       vi.stubEnv('CONVEX_WRITE_SECRET', 'fixture-credential');
       const memory = memoryDatabase();
       const draft = { serverSecret: 'fixture-credential', slug: 'object', qrCode: 'qr', image: '',
-        ...(type === 'exhibition' ? { isFeatured: false, artifactSlugs: [] } : {}),
         translations: [{ language: 'de', title: 'Initial title', description: 'Initial story' }],
       };
       await handler(operations.save)({ db: memory.db }, wireArgs({ ...draft,

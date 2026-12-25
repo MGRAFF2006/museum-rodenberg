@@ -280,6 +280,6 @@ it('lets only a generated URL label wrap anywhere', () => {
   const { container } = render(<MarkdownRenderer content={'| Hörstation |\n| --- |\n| [![](/guide.mp3)](https://example.com/item/FE6MTRDUHSRLODV6ZKXITLKMQKC3QEMR) |\n\n[Stadtarchiv Rodenberg](/rodenberg)'} />);
   const [generated, authored] = container.querySelectorAll('a');
   expect(generated).toHaveTextContent('https://example.com/item/FE6MTRDUHSRLODV6ZKXITLKMQKC3QEMR');
-  expect(generated).toHaveClass('overflow-wrap-anywhere');
-  expect(authored).not.toHaveClass('overflow-wrap-anywhere');
+  expect(generated).toHaveClass('[overflow-wrap:anywhere]');
+  expect(authored).not.toHaveClass('[overflow-wrap:anywhere]');
 });

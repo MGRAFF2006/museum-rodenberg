@@ -104,7 +104,6 @@
   "undo": "Rückgängig",
   "redo": "Wiederholen",
   "copyUrl": "URL kopieren",
-  "cannotTranslateSame": "Deutsch kann nicht in Deutsch übersetzt werden.",
   "noGermanContent": "Kein deutscher Inhalt zum Übersetzen gefunden.",
   "translationFailed": "Übersetzung fehlgeschlagen.",
   "someTranslationsFailed": "Einige Übersetzungen sind fehlgeschlagen.",
@@ -207,5 +206,7 @@
   "playbackPosition": "Position in der Aufnahme",
   "volume": "Lautstärke",
   "mute": "Ton aus",
+  "discard": "Verwerfen",
+  "subtitle": "Untertitel",
   "qrCodeAlreadyAssigned": "Dieser QR-Code ist bereits einem anderen Objekt oder einer anderen Ausstellung zugeordnet. Wähle einen anderen QR-Code."
 }

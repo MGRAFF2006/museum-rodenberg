@@ -27,7 +27,7 @@ function BrowserHistory() {
 
 describe('collection search navigation', () => {
   it('uses one search history entry while typing and returns to the original page in one Back', async () => {
-    render(<MemoryRouter initialEntries={['/artifact/start']}><App /><BrowserHistory /></MemoryRouter>);
+    render(<MemoryRouter useTransitions={false} initialEntries={['/artifact/start']}><App /><BrowserHistory /></MemoryRouter>);
     const input = screen.getAllByRole('textbox')[0];
     for (const value of ['R', 'Ro', 'Rodenberg']) fireEvent.change(input, { target: { value } });
     expect(screen.getByTestId('location')).toHaveTextContent('/search?q=Rodenberg');
@@ -37,7 +37,7 @@ describe('collection search navigation', () => {
   });
 
   it('finds padded queries and clearing search returns home without adding another search entry', async () => {
-    render(<MemoryRouter initialEntries={['/']}><App /><BrowserHistory /></MemoryRouter>);
+    render(<MemoryRouter useTransitions={false} initialEntries={['/']}><App /><BrowserHistory /></MemoryRouter>);
     const input = screen.getAllByRole('textbox')[0];
     fireEvent.change(input, { target: { value: ' Rodenberg ' } });
     await screen.findByText('Rodenberg', { selector: 'h3' });

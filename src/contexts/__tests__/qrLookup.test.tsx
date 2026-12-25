@@ -17,7 +17,7 @@ function lookup() {
     if (args === 'skip') return undefined;
     switch (getFunctionName(query)) {
       case 'artifacts:listForLanguage':
-        return [{ ...record, slug: 'map-1800', qrCode: 'MAP_1800' }];
+        return [{ ...record, slug: 'map-1800', qrCode: 'MAP_1800' }, { ...record, slug: 'blank', qrCode: '' }, { ...record, slug: 'spaces', qrCode: '  ' }];
       case 'exhibitions:listForLanguage':
         return [{ ...record, slug: 'town', qrCode: 'STÄDTE' }];
       case 'assets:list': return [];
@@ -47,6 +47,8 @@ it.each([
   `${otherPort.origin}/artifact/map-1800`,
   `${window.location.protocol}//user@${window.location.host}/artifact/map-1800`,
   'https://[invalid',
-])('rejects unsupported label %s', label => {
+  '',
+  '  ',
+])('rejects unsupported label "%s"', label => {
   expect(lookup()(label)).toEqual({ type: null, item: null });
 });

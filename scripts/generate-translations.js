@@ -17,8 +17,8 @@ const TARGET_LANGUAGES = ['en', 'fr', 'es', 'it', 'nl', 'pl'];
 const CONTENT_FIELDS = ['title', 'subtitle', 'description', 'significance', 'period'];
 const TRANSLATIONS_DIR = path.join(__dirname, '../public/translations');
 const CONTENT_DIR = path.join(__dirname, '../src/content');
-const CACHE_FILE = path.join(TRANSLATIONS_DIR, 'translation-memory.json');
-const HASH_FILE = path.join(TRANSLATIONS_DIR, 'ui-hashes.json');
+const CACHE_FILE = path.join(__dirname, 'translation-memory.json');
+const HASH_FILE = path.join(__dirname, 'ui-hashes.json');
 
 const MAX_RETRIES = 5;
 const RETRY_BASE_DELAY_MS = 1000;

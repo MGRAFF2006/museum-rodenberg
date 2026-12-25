@@ -51,7 +51,7 @@ export const DetailedContentPage: React.FC<DetailedContentPageProps> = ({
       </div>
 
       {/* Title Banner */}
-      <div className="bg-gradient-to-r from-primary-800 to-primary-600 text-white">
+      <div className="on-dark bg-gradient-to-r from-primary-800 to-primary-600 text-white">
         <div className="max-w-4xl mx-auto px-4 py-8">
           <div className="flex items-center">
             <BookOpen className="h-8 w-8 mr-4" />

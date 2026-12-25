@@ -1,9 +1,9 @@
 import { useProtectedMutation } from './useProtectedMutation';
-import { useCallback } from 'react';
 import { useQuery } from 'convex/react';
 import { api } from '../../convex/_generated/api';
 import { Asset } from '../types';
 import { authFetch } from '../utils/auth';
+import { shrinkImage } from '../utils/shrinkImage';
 
 export const useAssets = () => {
   // Reactive asset list from Convex
@@ -27,11 +27,6 @@ export const useAssets = () => {
     }
   }
 
-  // fetchAssets is now a no-op (Convex auto-updates), kept for API compat
-  const fetchAssets = useCallback(async () => {
-    // Convex subscriptions auto-update
-  }, []);
-
   const saveAsset = (asset: Asset) => saveAssetMutation({
     assetId: asset.id,
     name: asset.name,
@@ -43,7 +38,7 @@ export const useAssets = () => {
   /** Upload files and register them in the library. Throws unless every file is usable. */
   const uploadAssets = async (files: Iterable<File>): Promise<Asset[]> => {
     const formData = new FormData();
-    for (const file of files) formData.append('file', file);
+    for (const file of [...files]) formData.append('file', await shrinkImage(file));
     const response = await authFetch('/api/upload-media', { method: 'POST', body: formData });
     if (!response.ok) throw new Error(`Upload failed: ${response.status}`);
     const { assets } = await response.json() as { assets: Asset[] };
@@ -64,9 +59,7 @@ export const useAssets = () => {
 
   return {
     assets: Object.values(assetsMap),
-    assetsMap,
     isLoading,
-    fetchAssets,
     saveAsset,
     uploadAssets,
     deleteAsset,

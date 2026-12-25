@@ -123,7 +123,7 @@ export const TextToSpeechButton: React.FC<TextToSpeechButtonProps> = ({
       </button>
       {showError && errorMessage && tooltipPos && createPortal(
         <div
-          className="fixed px-3 py-1.5 bg-red-600 text-white text-xs rounded-md whitespace-nowrap shadow-lg z-[9999] pointer-events-none"
+          className="fixed px-3 py-1.5 bg-red-600 text-on-primary text-xs rounded-md whitespace-nowrap shadow-lg z-[9999] pointer-events-none"
           style={{
             top: tooltipPos.top,
             left: tooltipPos.left,

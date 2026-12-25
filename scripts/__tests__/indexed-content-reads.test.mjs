@@ -13,7 +13,7 @@ function load(name, server = {}) {
   }).outputText;
   runInNewContext(compiled, {
     exports,
-    require: (name) => name === 'convex/values' ? { v: validators } : {
+    require: (name) => name === 'convex/values' ? { v: validators } : !name.includes('_generated') && name.startsWith('./') ? load(name.slice(2), server) : {
       query: (definition) => definition.handler,
       mutation: (definition) => definition.handler,
       ...server,
@@ -31,7 +31,7 @@ const schema = load('schema', {
 }).default;
 const artifacts = load('artifacts');
 const exhibitions = load('exhibitions');
-const lookup = load('lookup');
+const search = load('search');
 const languages = ['de', 'en', 'fr', 'es', 'it', 'nl', 'pl'];
 const plain = (value) => JSON.parse(JSON.stringify(value));
 const compare = (a, b) => a < b ? -1 : a > b ? 1 : 0;
@@ -97,18 +97,15 @@ function database() {
 }
 
 // Reference the former full-table join and language filter, independently of the new indexes.
-async function previousList(ctx, kind, language, exhibitionSlug) {
-  const records = exhibitionSlug === undefined
-    ? await ctx.db.query(`${kind}s`).collect()
-    : await ctx.db.query('artifacts').withIndex('by_exhibition', (q) => q.eq('exhibitionSlug', exhibitionSlug)).collect();
-  if (!records.length) return [];
+async function previousList(ctx, kind, language) {
+  const records = await ctx.db.query(`${kind}s`).collect();
+  if (kind === 'artifact') await ctx.db.query('exhibitions').collect(); // for objects only listed there
   const translations = await ctx.db.query(`${kind}_translations`).collect();
   const media = await ctx.db.query('media').withIndex('by_parent', (q) => q.eq('parentType', kind)).collect();
   return records.map((record) => ({ ...record,
     translations: translations.filter((row) => row[`${kind}Id`] === record._id &&
-      (language === undefined || row.language === language || row.language === 'de'))
+      (row.language === language || row.language === 'de'))
       .map((row) => {
-        if (language === undefined) return row;
         const { detailedContent: _, ...rest } = row;
         return rest;
       }),
@@ -123,54 +120,39 @@ for (const [kind, queries] of [['artifact', artifacts], ['exhibition', exhibitio
       const previous = database();
       const result = await queries.listForLanguage(current, { language });
       assert.deepEqual(plain(result), plain(await previousList(previous, kind, language)));
-      assert.equal(previous.reads.rows, 4500);
-      assert.equal(current.reads.rows, language === 'en' ? 2000 : 1500);
+      const items = kind === 'artifact' ? 1000 : 500;
+      assert.equal(previous.reads.rows, 4000 + items);
+      assert.equal(current.reads.rows, items + (language === 'en' ? 1500 : 1000));
       assert.equal(current.reads.calls.filter((call) => call.table === `${kind}_translations`).length, language === 'de' ? 1 : 2);
       assert.ok(result.every((row) => row.translations.every((translation) => !('detailedContent' in translation))));
     });
   }
-  test(`${kind} admin list still returns all translations and detail content`, async () => {
-    const current = database();
-    const result = await queries.list(current, {});
-    assert.deepEqual(plain(result), plain(await previousList(database(), kind)));
-    assert.equal(result[0].translations.length, 7);
-    assert.equal(result[0].translations[0].detailedContent, 'Large detail body');
-    assert.equal(current.reads.rows, 4500);
-  });
 }
 
-test('exhibition artifacts fetch only their own translations and media with unchanged payloads', async () => {
+test('long text search reads only the language of the visitor and German', async () => {
   const current = database();
-  const previous = database();
-  const result = await artifacts.getByExhibition(current, { exhibitionSlug: 'exhibition-0' });
-  assert.deepEqual(plain(result), plain(await previousList(previous, 'artifact', undefined, 'exhibition-0')));
-  assert.equal(result.length, 10);
-  assert.equal(previous.reads.rows, 4010);
-  assert.equal(current.reads.rows, 90);
-  assert.equal(current.reads.calls.length, 21); // More targeted reads, fewer fetched documents.
-});
-
-test('empty exhibition does not fetch translations or media', async () => {
-  const current = database();
-  assert.deepEqual(plain(await artifacts.getByExhibition(current, { exhibitionSlug: 'missing' })), []);
-  assert.equal(current.reads.calls.length, 1);
-  assert.equal(current.reads.rows, 0);
-});
-
-test('search fetches only its requested language and preserves matching entities', async () => {
-  const current = database();
-  const result = await lookup.search(current, { query: 'needle', language: 'en' });
-  assert.deepEqual(plain(result), { exhibitions: [plain(current.tables.exhibitions[0])], artifacts: [plain(current.tables.artifacts[0])] });
-  assert.equal(current.reads.rows, 1002); // Former scans fetched 7000 translations plus these two entities.
-  assert.ok(current.reads.calls.every((call) => call.index === 'by_language'));
-  const absent = database();
-  assert.deepEqual(plain(await lookup.search(absent, { query: 'needle', language: 'unknown' })), { exhibitions: [], artifacts: [] });
-  assert.equal(absent.reads.rows, 0); // Search never had German fallback.
+  const { artifact_translations: texts, artifacts: items } = current.tables;
+  const text = (id, language) => texts.find((row) => row.artifactId === id && row.language === language);
+  text('artifact-1', 'en').detailedContent = 'A Needle in the hay';
+  text('artifact-2', 'de').detailedContent = 'Needle, but there is an English text';
+  text('artifact-3', 'de').detailedContent = 'Needle';
+  text('artifact-3', 'en').detailedContent = ' ';
+  text('artifact-4', 'fr').detailedContent = 'Needle';
+  text('artifact-5', 'en').detailedContent = '![Photo](/uploads/needle.jpg)';
+  text('artifact-6', 'en').detailedContent = 'Needle';
+  items[6].enabledAttributes = ['description'];
+  text('artifact-7', 'en').detailedContent = 'Needle';
+  items[7].enabledAttributes = ['detailedContent'];
+  current.tables.exhibition_translations.find((row) => row._id === 'exhibition-8-en').detailedContent = 'needles';
+  const result = await search.inLongTexts(current, { query: ' NEEDLE ', language: 'en' });
+  assert.deepEqual(plain(result), { exhibitions: ['exhibition-8'], artifacts: ['artifact-1', 'artifact-3', 'artifact-7'] });
+  assert.equal(current.reads.rows, 3000);
+  assert.ok(current.reads.calls.filter((call) => call.table.endsWith('_translations')).every((call) => call.index === 'by_language'));
 });
 
 test('empty search does not access the database', async () => {
   const current = database();
-  assert.deepEqual(plain(await lookup.search(current, { query: '  ', language: 'en' })), { exhibitions: [], artifacts: [] });
+  assert.deepEqual(plain(await search.inLongTexts(current, { query: '  ', language: 'en' })), { exhibitions: [], artifacts: [] });
   assert.equal(current.reads.calls.length, 0);
 });
 

@@ -183,5 +183,7 @@
   "playbackPosition": "Position in the recording",
   "volume": "Volume",
   "mute": "Mute",
+  "discard": "Discard",
+  "subtitle": "Subtitle",
   "qrCodeAlreadyAssigned": "This QR code is already assigned to another artifact or exhibition. Choose another QR code."
 }

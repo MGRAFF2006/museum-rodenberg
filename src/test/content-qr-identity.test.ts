@@ -2,7 +2,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as artifacts from '../../convex/artifacts';
 import * as exhibitions from '../../convex/exhibitions';
-import { findByQRCode } from '../../convex/lookup';
 import { handler, memoryDatabase, wireArgs } from './helpers/convexMemory';
 
 afterEach(() => vi.unstubAllEnvs());
@@ -12,7 +11,6 @@ for (const [table, operations] of [['artifacts', artifacts], ['exhibitions', exh
     function draft() {
       return {
         serverSecret: 'fixture-credential', slug: 'object', qrCode: 'QR', image: '',
-        ...(table === 'exhibitions' ? { isFeatured: false, artifactSlugs: [] } : {}),
         translations: [{ language: 'de', title: 'Object', description: '' }],
         mediaItems: [],
       };
@@ -60,9 +58,3 @@ for (const [table, operations] of [['artifacts', artifacts], ['exhibitions', exh
     });
   });
 }
-
-it.each(['', '  '])('does not resolve a blank QR scan (%j) or access the database', async qrCode => {
-  const query = vi.fn(() => { throw new Error('Unexpected query'); });
-  expect(await handler(findByQRCode)({ db: { query } }, { qrCode })).toBeNull();
-  expect(query).not.toHaveBeenCalled();
-});

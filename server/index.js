@@ -37,7 +37,7 @@ dotenv.config({ path: path.join(ROOT_DIR, '.env') });
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-// Auto-prepend http:// if someone forgets the protocol (common with Sevalla internal URLs)
+// Auto-prepend http:// if someone forgets the protocol
 let CONVEX_BACKEND_URL = process.env.CONVEX_BACKEND_URL || '';
 if (CONVEX_BACKEND_URL && !CONVEX_BACKEND_URL.startsWith('http://') && !CONVEX_BACKEND_URL.startsWith('https://')) {
   CONVEX_BACKEND_URL = `http://${CONVEX_BACKEND_URL}`;

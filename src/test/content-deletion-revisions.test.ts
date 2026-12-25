@@ -13,7 +13,7 @@ for (const [type, operations] of [['artifact', artifacts], ['exhibition', exhibi
       const record = { _id: 'target-id', slug: 'Object', ...(revision === undefined ? {} : { revision }) };
       const memory = memoryDatabase({
         exhibitions: type === 'exhibition' ? [{ ...record, artifactSlugs: ['child'] }] :
-          [{ _id: 'parent-id', slug: 'parent', artifactSlugs: ['Object'], revision: 3 }],
+          [{ _id: 'parent-id', slug: 'parent', revision: 3 }],
         artifacts: type === 'artifact' ? [{ ...record, exhibitionSlug: 'parent' }] :
           [{ _id: 'child-id', slug: 'child', exhibitionSlug: 'Object', revision: 3 }],
         [`${type}_translations`]: [{ _id: 'translation-id', [`${type}Id`]: record._id, language: 'de', title: 'Titel' }],
@@ -48,10 +48,9 @@ for (const [type, operations] of [['artifact', artifacts], ['exhibition', exhibi
       expect(memory.tables[`${type}_translations`]).toEqual([]);
       expect(memory.tables.media).toEqual([]);
       if (type === 'artifact') {
-        expect(memory.tables.exhibitions[0]).toMatchObject({ artifactSlugs: [], revision: 4 });
+        expect(memory.tables.exhibitions[0].revision).toBe(3);
       } else {
-        expect(memory.tables.artifacts[0]).not.toHaveProperty('exhibitionSlug');
-        expect(memory.tables.artifacts[0].revision).toBe(4);
+        expect(memory.tables.artifacts[0]).toMatchObject({ exhibitionSlug: '', revision: 4 });
       }
       const writes = JSON.stringify(memory.writes);
       expect(writes).not.toContain('expectedRevision');
@@ -73,7 +72,6 @@ for (const [type, operations] of [['artifact', artifacts], ['exhibition', exhibi
       const { memory, remove } = fixture();
       const draft = { serverSecret: 'fixture-credential', slug: 'Object', qrCode: '', image: '',
         translations: [{ language: 'de', title: 'Replacement', description: '' }],
-        ...(type === 'exhibition' ? { isFeatured: false, artifactSlugs: [] } : {}),
       };
       await remove();
       const replacement = await handler(operations.save)({ db: memory.db }, wireArgs(draft));

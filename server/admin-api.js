@@ -2,7 +2,7 @@ import express from 'express';
 import crypto from 'node:crypto';
 import { ConvexHttpClient } from 'convex/browser';
 import { makeFunctionReference } from 'convex/server';
-import { uploadMedia, translate, validateAssets, listUploads, deleteImage } from './api-handlers.js';
+import { uploadMedia, translate, validateAssets, deleteImage } from './api-handlers.js';
 
 const CONTENT_WRITES = new Set([
   'artifacts:save', 'artifacts:remove', 'assets:save', 'assets:remove',
@@ -120,7 +120,7 @@ export function createAdminApi(rootDir, env) {
     }
   });
 
-  router.post(['/upload-media', '/upload-image'], async (req, res) => {
+  router.post('/upload-media', async (req, res) => {
     try { res.json(await uploadMedia(rootDir, req.headers, req)); }
     catch (error) {
       const status = [400, 413, 415].includes(error.status) ? error.status : 500;
@@ -135,10 +135,6 @@ export function createAdminApi(rootDir, env) {
   });
   router.post('/validate-assets', (req, res) => {
     const result = validateAssets(rootDir, req.body);
-    res.status(result.status).json(result.body);
-  });
-  router.get('/list-uploads', (_req, res) => {
-    const result = listUploads(rootDir);
     res.status(result.status).json(result.body);
   });
   router.use((err, _req, res, _next) => {

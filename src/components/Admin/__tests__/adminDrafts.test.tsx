@@ -4,6 +4,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { Admin } from '../Admin';
 import { authFetch, getToken, setToken } from '../../../utils/auth';
 
+const confirm = vi.hoisted(() => vi.fn());
+vi.mock('../../../utils/feedback', () => ({ askToConfirm: confirm }));
 vi.mock('../../../hooks/useLanguage', () => ({ useLanguage: () => ({ t: (key: string) => key }) }));
 vi.mock('../AdminDashboard', () => ({
   AdminDashboard: ({ onEditArtifact, onLogout, onBusyChange, onPrintLabels }: {
@@ -16,23 +18,22 @@ vi.mock('../AdminDashboard', () => ({
   </>,
 }));
 vi.mock('../LabelSheet', () => ({ LabelSheet: () => <p>label sheet</p> }));
-vi.mock('../ExhibitionEditor', () => ({ ExhibitionEditor: () => null }));
-vi.mock('../ArtifactEditor', () => ({
-  ArtifactEditor: ({ onBack, onUnsavedChange }: { onBack: (saved?: boolean) => void; onUnsavedChange: (unsaved: boolean) => void }) => <>
+vi.mock('../ItemEditor', () => ({
+  ItemEditor: ({ onBack, onUnsavedChange }: { onBack: (saved?: boolean) => void; onUnsavedChange: (unsaved: boolean) => void }) => <>
     <input aria-label="draft" onChange={() => onUnsavedChange(true)} />
     <button onClick={() => onBack()}>back</button>
     <button onClick={() => onBack(true)}>saved</button>
   </>,
 }));
 
-const confirm = vi.fn();
-beforeEach(() => { setToken('session'); vi.stubGlobal('confirm', confirm.mockReset().mockReturnValue(false)); });
+beforeEach(() => { setToken('session'); confirm.mockReset().mockResolvedValue(false); });
 afterEach(() => { sessionStorage.clear(); vi.unstubAllGlobals(); });
 
 async function openEditor(edit: boolean) {
   const router = createMemoryRouter([{ path: '/admin', element: <Admin /> }, { path: '/', element: <p>home</p> }], { initialEntries: ['/', '/admin'] });
   render(<RouterProvider router={router} />);
   fireEvent.click(await screen.findByText('open'));
+  await screen.findByLabelText('draft');
   if (edit) fireEvent.change(screen.getByLabelText('draft'), { target: { value: 'typed' } });
   return router;
 }
@@ -42,10 +43,10 @@ it('leaves an untouched or saved editor without asking', async () => {
   const router = await openEditor(false);
   expect(leavingPageWarns()).toBe(false);
   fireEvent.click(screen.getByText('back'));
-  fireEvent.click(screen.getByText('open'));
-  fireEvent.change(screen.getByLabelText('draft'), { target: { value: 'typed' } });
+  fireEvent.click(await screen.findByText('open'));
+  fireEvent.change(await screen.findByLabelText('draft'), { target: { value: 'typed' } });
   fireEvent.click(screen.getByText('saved'));
-  expect(screen.getByText('open')).toBeInTheDocument();
+  expect(await screen.findByText('open')).toBeInTheDocument();
   expect(confirm).not.toHaveBeenCalled();
   expect(router.state.location.pathname).toBe('/admin');
 });
@@ -56,13 +57,24 @@ it('keeps a draft when the curator declines to leave by button, link, history or
   await act(async () => { await router.navigate('/'); });
   await act(async () => { await router.navigate(-1); });
   expect(confirm).toHaveBeenCalledTimes(3);
-  expect(confirm).toHaveBeenCalledWith('discardChanges');
+  expect(confirm).toHaveBeenCalledWith('discardChanges', 'discard');
   expect(leavingPageWarns()).toBe(true);
   expect(screen.getByLabelText('draft')).toHaveValue('typed');
 
-  confirm.mockReturnValue(true);
+  confirm.mockResolvedValue(true);
   await act(async () => { await router.navigate('/'); });
   expect(screen.getByText('home')).toBeInTheDocument();
+});
+
+it('counts only the answer to the latest question about leaving', async () => {
+  const router = await openEditor(true);
+  let answerFirst: (leave: boolean) => void = () => {};
+  confirm.mockReturnValueOnce(new Promise(resolve => { answerFirst = resolve; }));
+  await act(async () => { await router.navigate('/'); });
+  confirm.mockReturnValueOnce(new Promise(() => {}));
+  await act(async () => { await router.navigate(-1); });
+  await act(async () => { answerFirst(true); });
+  expect(screen.getByLabelText('draft')).toHaveValue('typed');
 });
 
 it('asks before a logout or another page stops a running bulk translation', async () => {
@@ -94,7 +106,7 @@ it('renews an expired session on top of the draft and continues the request', as
 });
 
 it('asks for a login again after the page was left while the dialog was open', async () => {
-  confirm.mockReturnValue(true);
+  confirm.mockResolvedValue(true);
   const router = await openEditor(true);
   vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 401 })));
   const first = authFetch('/api/content-write', { method: 'POST' });
@@ -130,7 +142,7 @@ it('ignores the late answer to a cancelled login', async () => {
 });
 
 it('opens no session when the login answers after the page was left', async () => {
-  confirm.mockReturnValue(true);
+  confirm.mockResolvedValue(true);
   const router = await openEditor(true);
   let finishLogin: (response: Response) => void = () => {};
   vi.stubGlobal('fetch', vi.fn((url: string) => url === '/api/login'
@@ -150,6 +162,7 @@ it('asks for a login above the labels when a request from the dashboard fails la
   render(<RouterProvider router={router} />);
   fireEvent.click(await screen.findByText('labels'));
   vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 401 })));
+  await screen.findByText('label sheet');
   const request = authFetch('/api/content-write', { method: 'POST' });
   await screen.findByRole('dialog', { name: 'sessionExpired' });
   expect(screen.getByText('label sheet')).toBeInTheDocument();
