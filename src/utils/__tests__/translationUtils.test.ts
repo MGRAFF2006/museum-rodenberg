@@ -213,33 +213,11 @@ describe('joinBlocks', () => {
 });
 
 describe('getHash', () => {
-  it('returns a hex string', async () => {
-    const hash = await getHash('test');
-    expect(hash).toMatch(/^[a-f0-9]+$/);
-  });
-
-  it('returns consistent hashes for the same input', async () => {
-    const hash1 = await getHash('hello world');
-    const hash2 = await getHash('hello world');
-    expect(hash1).toBe(hash2);
-  });
-
-  it('returns different hashes for different inputs', async () => {
-    const hash1 = await getHash('hello');
-    const hash2 = await getHash('world');
-    expect(hash1).not.toBe(hash2);
-  });
-
-  it('handles empty string', async () => {
-    const hash = await getHash('');
-    expect(hash).toMatch(/^[a-f0-9]+$/);
-    expect(hash.length).toBe(64); // SHA-256 produces 64 hex chars
-  });
-
-  it('prefixes with v2: internally for versioned hashing', async () => {
-    // Different text should produce different hashes
-    const hash1 = await getHash('same text');
-    const hash2 = await getHash('different text');
-    expect(hash1).not.toBe(hash2);
+  // The digests of 'v2:Größe' and 'v2:' from sha256sum. The generator script relies on the same scheme.
+  it.each([
+    ['Größe', 'b3e8dca1645df520a2c9fbba71a08b4ced99e598791e210bd0f6c651cae55f82'],
+    ['', '6eb2a1f6371b40ce6330e81bc1eb32a00423e6cbaff009bc7e159c728b7624a8'],
+  ])('hashes "%s" with the version prefix', async (text, digest) => {
+    expect(await getHash(text)).toBe(digest);
   });
 });

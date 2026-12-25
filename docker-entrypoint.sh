@@ -1,25 +1,27 @@
 #!/bin/sh
-# Docker entrypoint: seed public/uploads from dist/uploads on first run.
-# When Sevalla mounts a persistent disk at /app/public/uploads, it starts
-# empty (except for lost+found from the ext4 filesystem).  This script
-# copies the build-time seed files so images are served from the persistent
-# disk too (needed for admin-uploaded files to coexist with seed images).
+# Docker entrypoint: seed the upload disk from the image on first run.
+# A persistent disk mounted at /app/public/uploads starts empty (except for
+# lost+found from ext4), so the images shipped with the build are copied there.
+# If that fails the container must not start: visitors would see broken images,
+# and the half-filled disk would never be seeded again.
+set -eu
 
-SEED_DIR="/app/dist/uploads"
-UPLOAD_DIR="/app/public/uploads"
+SEED_DIR="${SEED_DIR:-/app/dist/uploads}"
+UPLOAD_DIR="${UPLOAD_DIR:-/app/public/uploads}"
+# Exists only while seeding, so an interrupted copy is repeated on the next start.
+MARKER="$UPLOAD_DIR/.seeding"
 
 mkdir -p "$UPLOAD_DIR"
+FILES=$(find "$UPLOAD_DIR" -mindepth 1 -maxdepth 1 ! -name lost+found ! -name .seeding | wc -l)
 
-# Count real files, ignoring lost+found (created by ext4 on persistent disks)
-REAL_FILES=$(ls "$UPLOAD_DIR" 2>/dev/null | grep -cv '^lost+found$')
-
-# Seed if no real files exist (first deploy or empty persistent disk)
-if [ -d "$SEED_DIR" ] && [ "$REAL_FILES" -eq 0 ]; then
+if [ -d "$SEED_DIR" ] && { [ "$FILES" -eq 0 ] || [ -e "$MARKER" ]; }; then
   echo "Seeding $UPLOAD_DIR from $SEED_DIR ..."
-  cp -r "$SEED_DIR"/* "$UPLOAD_DIR"/
-  echo "Seeded $(ls "$UPLOAD_DIR" | grep -cv '^lost+found$') files."
+  touch "$MARKER"
+  cp -R "$SEED_DIR"/. "$UPLOAD_DIR"/
+  rm "$MARKER"
+  echo "Seeding finished."
 else
-  echo "Uploads directory already has $REAL_FILES files, skipping seed."
+  echo "Uploads directory already has $FILES entries, skipping seed."
 fi
 
 exec node server/index.js
