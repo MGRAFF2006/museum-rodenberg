@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useId, useState } from 'react';
 import { Html5QrcodeScanner } from 'html5-qrcode';
 import { X, QrCode } from 'lucide-react';
 import { useLanguage } from '../hooks/useLanguage';
+import { useDialog } from '../hooks/useDialog';
 
 interface QRScannerProps {
   isOpen: boolean;
@@ -50,6 +51,7 @@ export const QRScanner: React.FC<QRScannerProps> = ({ isOpen, onClose, onScan })
     };
   }, [isOpen, readerId]);
 
+  const dialogRef = useDialog<HTMLDivElement>(isOpen, onClose);
   if (!isOpen) return null;
 
   return (
@@ -110,7 +112,7 @@ export const QRScanner: React.FC<QRScannerProps> = ({ isOpen, onClose, onScan })
           color: #64748b !important;
         }
       `}} />
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden transform transition-all">
+      <div ref={dialogRef} role="dialog" aria-modal="true" tabIndex={-1} aria-label={t('qrScanner')} className="bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-full overflow-y-auto transform transition-all outline-none">
         <div className="p-6">
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center">
@@ -121,6 +123,7 @@ export const QRScanner: React.FC<QRScannerProps> = ({ isOpen, onClose, onScan })
             </div>
             <button
               onClick={onClose}
+              aria-label={t('close')}
               className="p-2 rounded-full text-neutral-400 hover:text-neutral-900 hover:bg-neutral-100 transition-all"
             >
               <X className="h-6 w-6" />

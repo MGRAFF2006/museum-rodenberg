@@ -24,7 +24,7 @@ export const ExhibitionCard: React.FC<ExhibitionCardProps> = ({
         event.preventDefault();
         onClick(exhibition.id);
       }}
-      className={`${featured ? 'card-featured' : 'card-interactive'} block text-left`}
+      className={`${featured ? 'card-featured' : 'card-interactive'} block text-left no-underline`}
     >
       {/* Image */}
       <div className="relative w-full h-48 md:h-56 overflow-hidden bg-neutral-100 flex items-center justify-center">

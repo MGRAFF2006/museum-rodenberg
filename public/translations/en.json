@@ -134,5 +134,10 @@
   "playAudio": "Play audio",
   "pauseAudio": "Pause audio",
   "contentChangedReload": "This content was changed or deleted. Your unsaved edits are kept here. Return to the overview and reopen the item to load its latest version.",
-  "onePerLine": "One item per line"
+  "onePerLine": "One item per line",
+  "loading": "Loading content",
+  "exhibitionNotFound": "Exhibition not found",
+  "artifactNotFound": "Exhibit not found",
+  "contentNotFound": "Content not found",
+  "mediaNotFound": "Media not found"
 }

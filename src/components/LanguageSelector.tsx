@@ -24,9 +24,11 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
   const [isOpen, setIsOpen] = useState(false);
 
   return (
-    <div className="relative">
+    <div className="relative" onKeyDown={event => { if (event.key === 'Escape') setIsOpen(false); }}>
       <button
         onClick={() => setIsOpen(!isOpen)}
+        aria-expanded={isOpen}
+        aria-label={languages[currentLanguage].name}
         className="flex items-center gap-2 px-3 py-2 rounded-md text-neutral-600 hover:text-primary-700 hover:bg-neutral-100 transition-colors focus-ring-sm"
       >
         <Globe className="h-5 w-5" />
@@ -50,6 +52,8 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
               {Object.entries(languages).map(([code, lang]) => (
                 <button
                   key={code}
+                  lang={code}
+                  aria-current={currentLanguage === code ? 'true' : undefined}
                   onClick={() => {
                     onLanguageChange(code as Language);
                     setIsOpen(false);

@@ -20,7 +20,7 @@ export const ArtifactCard: React.FC<ArtifactCardProps> = ({ artifact, onClick, f
         event.preventDefault();
         onClick(artifact.id);
       }}
-      className={`${featured ? 'card-featured' : 'card-interactive'} overflow-hidden group h-full flex flex-col text-left`}
+      className={`${featured ? 'card-featured' : 'card-interactive'} overflow-hidden group h-full flex flex-col text-left no-underline`}
     >
       {/* Image Container */}
       <div className="relative w-full h-44 md:h-52 overflow-hidden bg-neutral-100 flex items-center justify-center">

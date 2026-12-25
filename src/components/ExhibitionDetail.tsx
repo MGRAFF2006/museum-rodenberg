@@ -6,6 +6,8 @@ import { DetailedContentModal } from './DetailedContentModal';
 import { TextToSpeechButton } from './TextToSpeechButton';
 import { useIsMobile } from '../hooks/useIsMobile';
 import { useLanguage } from '../hooks/useLanguage';
+import { useImageLabel } from '../hooks/useImageLabel';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 import { Exhibition, Artifact, MediaItem, RequiredMedia } from '../types';
 import { MarkdownRenderer } from './MarkdownRenderer';
@@ -31,6 +33,8 @@ export const ExhibitionDetail: React.FC<ExhibitionDetailProps> = ({
   onMediaViewerClick,
 }) => {
   const { currentLanguage, t } = useLanguage();
+  const imageLabel = useImageLabel();
+  usePageTitle(exhibition.title);
   const [isMediaViewerOpen, setIsMediaViewerOpen] = useState(false);
   const [mediaViewerInitialItem, setMediaViewerInitialItem] = useState<{type: 'image' | 'video' | 'audio', url: string} | undefined>();
   const [isDetailedContentOpen, setIsDetailedContentOpen] = useState(false);
@@ -182,25 +186,29 @@ export const ExhibitionDetail: React.FC<ExhibitionDetailProps> = ({
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                   {/* Images */}
                   {gallery.images && gallery.images.slice(0, 8).map((image, index) => (
-                    <div
+                    <button
+                      type="button"
                       key={`img-${index}`}
-                      className="aspect-square rounded-md overflow-hidden bg-neutral-100 group cursor-pointer border border-neutral-200"
+                      className="aspect-square rounded-md overflow-hidden focus-ring-sm bg-neutral-100 group cursor-pointer border border-neutral-200"
+                      aria-label={imageLabel(image, index)}
                       onClick={() => handleMediaClick('image', image)}
                     >
                       <img
                         src={image}
-                        alt={`Media ${index + 1}`}
+                        alt=""
                         loading="lazy"
                         className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
                       />
-                    </div>
+                    </button>
                   ))}
                   
                   {/* Videos Preview */}
                   {gallery.videos && gallery.videos.slice(0, 4).map((video, index) => (
-                    <div
+                    <button
+                      type="button"
                       key={`vid-${index}`}
-                      className="aspect-square rounded-md overflow-hidden bg-neutral-900 group cursor-pointer flex flex-col items-center justify-center relative border border-neutral-200"
+                      className="aspect-square rounded-md overflow-hidden focus-ring-sm bg-neutral-900 group cursor-pointer flex flex-col items-center justify-center relative border border-neutral-200"
+                      aria-label={video.title || t('video')}
                       onClick={() => handleMediaClick('video', video.url)}
                     >
                       <div className="absolute inset-0 opacity-40 group-hover:opacity-60 transition-opacity">
@@ -208,23 +216,25 @@ export const ExhibitionDetail: React.FC<ExhibitionDetailProps> = ({
                       </div>
                       <Play className="h-10 w-10 text-white z-10" />
                       <span className="text-[10px] text-white absolute bottom-1 left-1 right-1 truncate text-center z-10 bg-black/50 px-1 rounded">
-                        {video.title || 'Video'}
+                        {video.title || t('video')}
                       </span>
-                    </div>
+                    </button>
                   ))}
 
                   {/* Audio Preview */}
                   {gallery.audio && gallery.audio.slice(0, 4).map((audio, index) => (
-                    <div
+                    <button
+                      type="button"
                       key={`aud-${index}`}
-                      className="aspect-square rounded-md overflow-hidden bg-primary-50 group cursor-pointer flex flex-col items-center justify-center border border-primary-100 relative"
+                      className="aspect-square rounded-md overflow-hidden focus-ring-sm bg-primary-50 group cursor-pointer flex flex-col items-center justify-center border border-primary-100 relative"
+                      aria-label={audio.title || t('audio')}
                       onClick={() => handleMediaClick('audio', audio.url)}
                     >
                       <BookOpen className="h-10 w-10 text-primary-400" />
                       <span className="text-[10px] text-primary-700 absolute bottom-1 left-1 right-1 truncate text-center px-1">
-                        {audio.title || 'Audio'}
+                        {audio.title || t('audio')}
                       </span>
-                    </div>
+                    </button>
                   ))}
                 </div>
               </section>
@@ -318,7 +328,7 @@ export const ExhibitionDetail: React.FC<ExhibitionDetailProps> = ({
                   <div className="metadata mb-3">
                     <Building2 className="metadata-icon" />
                     <p className="text-caption font-semibold text-neutral-900">
-                      Organizer
+                      {t('organizer')}
                     </p>
                   </div>
                   <p className="text-body-sm text-neutral-600 ml-6 break-words">

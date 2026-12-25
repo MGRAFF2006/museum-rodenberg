@@ -1,0 +1,45 @@
+import { useState } from 'react';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { expect, it } from 'vitest';
+import { useDialog } from '../useDialog';
+
+function Dialog({ name, onClose, children }: { name: string; onClose: () => void; children?: React.ReactNode }) {
+  const ref = useDialog<HTMLDivElement>(true, onClose);
+  return <div ref={ref} role="dialog" aria-label={name} tabIndex={-1}>
+    <button>{name} first</button>{children}<button>{name} last</button>
+  </div>;
+}
+function Page() {
+  const [outer, setOuter] = useState(false);
+  const [inner, setInner] = useState(false);
+  return <>
+    <button onClick={() => setOuter(true)}>open outer</button>
+    {outer && <Dialog name="outer" onClose={() => setOuter(false)}><button onClick={() => setInner(true)}>open inner</button></Dialog>}
+    {inner && <Dialog name="inner" onClose={() => setInner(false)} />}
+  </>;
+}
+
+it('keeps Tab inside the overlay in both directions', async () => {
+  const user = userEvent.setup();
+  render(<Page />);
+  await user.click(screen.getByText('open outer'));
+  expect(screen.getByRole('dialog')).toHaveFocus();
+  await user.tab({ shift: true });
+  expect(screen.getByText('outer last')).toHaveFocus();
+  await user.tab();
+  expect(screen.getByText('outer first')).toHaveFocus();
+});
+
+it('closes one overlay per Escape and returns focus to what opened it', async () => {
+  const user = userEvent.setup();
+  render(<Page />);
+  await user.click(screen.getByText('open outer'));
+  await user.click(screen.getByText('open inner'));
+  await user.keyboard('{Escape}');
+  expect(screen.queryByRole('dialog', { name: 'inner' })).not.toBeInTheDocument();
+  expect(screen.getByText('open inner')).toHaveFocus();
+  await user.keyboard('{Escape}');
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(screen.getByText('open outer')).toHaveFocus();
+});

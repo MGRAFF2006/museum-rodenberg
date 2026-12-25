@@ -158,5 +158,10 @@
   "playAudio": "Audio abspielen",
   "pauseAudio": "Audio pausieren",
   "contentChangedReload": "Dieser Inhalt wurde geändert oder gelöscht. Ihre ungespeicherten Änderungen bleiben hier erhalten. Gehen Sie zurück zur Übersicht und öffnen Sie den Eintrag erneut, um die aktuelle Version zu laden.",
-  "onePerLine": "Ein Eintrag pro Zeile"
+  "onePerLine": "Ein Eintrag pro Zeile",
+  "menu": "Menü",
+  "loading": "Inhalt wird geladen",
+  "search": "Suche",
+  "backToHome": "Zur Startseite",
+  "featured": "Empfohlen"
 }

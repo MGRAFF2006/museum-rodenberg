@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { ArrowLeft, Image as ImageIcon, Video, Music } from 'lucide-react';
 import { useLanguage } from '../hooks/useLanguage';
+import { useImageLabel } from '../hooks/useImageLabel';
+import { usePageTitle } from '../hooks/usePageTitle';
 import { AudioPlayer } from './AudioPlayer';
 import { availableMediaTab, mediaSelection, withSelectedMedia } from '../utils/mediaGallery';
 
@@ -28,6 +30,8 @@ export const MediaViewerPage: React.FC<MediaViewerPageProps> = ({
   initialUrl = null,
 }) => {
   const { t } = useLanguage();
+  const imageLabel = useImageLabel();
+  usePageTitle(t('media'));
   const { images, videos, audio } = withSelectedMedia({ images: galleryImages, videos: galleryVideos, audio: galleryAudio }, mediaSelection(initialTab, initialUrl));
   const [preferredTab, setActiveTab] = useState(initialTab);
   const activeTab = availableMediaTab(preferredTab, { images, videos, audio });
@@ -128,8 +132,8 @@ export const MediaViewerPage: React.FC<MediaViewerPageProps> = ({
             <div className="bg-neutral-900 rounded-xl shadow-xl overflow-hidden flex items-center justify-center min-h-[400px] md:min-h-[600px] max-h-[80vh] relative shadow-inner">
               <img
                 src={images[selectedImage]}
-                alt={`${t('image')} ${selectedImage + 1}`}
-                className="max-w-full max-h-full object-contain"
+                alt={imageLabel(images[selectedImage], selectedImage)}
+                className="max-w-full max-h-[80vh] object-contain"
               />
             </div>
             {images.length > 1 && (
@@ -139,13 +143,15 @@ export const MediaViewerPage: React.FC<MediaViewerPageProps> = ({
                     <button
                       key={index}
                       onClick={() => setSelectedUrl(image)}
+                      aria-label={imageLabel(image, index)}
+                      aria-pressed={selectedImage === index}
                       className={`flex-shrink-0 w-20 h-20 rounded-lg overflow-hidden border-2 transition-all ${
                         selectedImage === index ? 'border-primary-500 ring-2 ring-primary-200' : 'border-neutral-200 hover:border-neutral-300 hover:scale-105'
                       }`}
                     >
                       <img
                         src={image}
-                        alt={`Thumbnail ${index + 1}`}
+                        alt=""
                         className="w-full h-full object-cover hover:opacity-80 transition-opacity"
                       />
                     </button>

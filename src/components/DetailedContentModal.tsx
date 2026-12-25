@@ -4,6 +4,7 @@ import { MarkdownRenderer } from './MarkdownRenderer';
 import { MediaViewer } from './MediaViewer';
 import { TextToSpeechButton } from './TextToSpeechButton';
 import { useLanguage } from '../hooks/useLanguage';
+import { useDialog } from '../hooks/useDialog';
 import { stripMarkdown } from '../utils/markdownUtils';
 import { getMediaGallery } from '../utils/mediaGallery';
 
@@ -30,6 +31,7 @@ export const DetailedContentModal: React.FC<DetailedContentModalProps> = ({
   const [isMediaViewerOpen, setIsMediaViewerOpen] = useState(false);
   const [mediaViewerInitialItem, setMediaViewerInitialItem] = useState<{type: 'image' | 'video' | 'audio', url: string} | undefined>();
 
+  const dialogRef = useDialog<HTMLDivElement>(isOpen, onClose);
   if (!isOpen) return null;
 
   const handleMediaClick = (type: 'image' | 'video' | 'audio', url: string) => {
@@ -42,7 +44,7 @@ export const DetailedContentModal: React.FC<DetailedContentModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-black bg-opacity-75 flex items-center justify-center p-0 md:p-4">
-      <div className="bg-white md:rounded-xl shadow-2xl w-full h-full md:max-w-4xl md:w-full md:max-h-[90vh] overflow-hidden flex flex-col">
+      <div ref={dialogRef} role="dialog" aria-modal="true" tabIndex={-1} aria-label={title} className="outline-none bg-white md:rounded-xl shadow-2xl w-full h-full md:max-w-4xl md:w-full md:max-h-[90vh] overflow-hidden flex flex-col">
         {/* Header */}
         <div className="p-4 md:p-6 border-b border-neutral-200 bg-gradient-to-r from-primary-50 to-primary-100 flex-shrink-0">
           <div className="flex items-center justify-between">
@@ -75,6 +77,7 @@ export const DetailedContentModal: React.FC<DetailedContentModalProps> = ({
               )}
               <button
                 onClick={onClose}
+                aria-label={t('close')}
                 className="p-2 rounded-md text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100"
               >
                 <X className="h-6 w-6" />

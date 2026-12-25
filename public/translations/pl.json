@@ -103,5 +103,19 @@
   "playAudio": "Odtwórz dźwięk",
   "pauseAudio": "Wstrzymaj dźwięk",
   "contentChangedReload": "Ta treść została zmieniona lub usunięta. Niezapisane zmiany pozostają tutaj. Wróć do przeglądu i otwórz element ponownie, aby wczytać najnowszą wersję.",
-  "onePerLine": "Jeden element w wierszu"
+  "onePerLine": "Jeden element w wierszu",
+  "menu": "Menu",
+  "loading": "Ładowanie treści",
+  "search": "Szukaj",
+  "backToHome": "Przejdź do strony głównej",
+  "featured": "Wyróżnione",
+  "exhibitionNotFound": "Nie znaleziono wystawy",
+  "artifactNotFound": "Nie znaleziono eksponatu",
+  "contentNotFound": "Nie znaleziono treści",
+  "mediaNotFound": "Nie znaleziono multimediów",
+  "artistCreator": "Artysta/Twórca",
+  "organizer": "Organizator",
+  "ttsError": "Odczyt na głos nie powiódł się",
+  "ttsNoVoices": "Brak głosów na tym urządzeniu",
+  "video": "Wideo"
 }

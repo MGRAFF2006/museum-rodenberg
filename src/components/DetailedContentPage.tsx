@@ -3,6 +3,7 @@ import { ArrowLeft, BookOpen } from 'lucide-react';
 import { MarkdownRenderer } from './MarkdownRenderer';
 import { TextToSpeechButton } from './TextToSpeechButton';
 import { useLanguage } from '../hooks/useLanguage';
+import { usePageTitle } from '../hooks/usePageTitle';
 import { stripMarkdown } from '../utils/markdownUtils';
 
 interface DetailedContentPageProps {
@@ -19,6 +20,7 @@ export const DetailedContentPage: React.FC<DetailedContentPageProps> = ({
   onMediaClick,
 }) => {
   const { currentLanguage, t } = useLanguage();
+  usePageTitle(title);
   return (
     <div className="min-h-screen bg-neutral-50">
       {/* Header */}

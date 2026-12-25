@@ -103,5 +103,19 @@
   "playAudio": "Audio afspelen",
   "pauseAudio": "Audio pauzeren",
   "contentChangedReload": "Deze inhoud is gewijzigd of verwijderd. Uw niet-opgeslagen wijzigingen blijven hier bewaard. Ga terug naar het overzicht en open het item opnieuw om de nieuwste versie te laden.",
-  "onePerLine": "Eén item per regel"
+  "onePerLine": "Eén item per regel",
+  "menu": "Menu",
+  "loading": "Inhoud wordt geladen",
+  "search": "Zoeken",
+  "backToHome": "Naar de startpagina",
+  "featured": "Uitgelicht",
+  "exhibitionNotFound": "Tentoonstelling niet gevonden",
+  "artifactNotFound": "Museumstuk niet gevonden",
+  "contentNotFound": "Inhoud niet gevonden",
+  "mediaNotFound": "Media niet gevonden",
+  "artistCreator": "Kunstenaar/Maker",
+  "organizer": "Organisator",
+  "ttsError": "Voorlezen mislukt",
+  "ttsNoVoices": "Geen stemmen beschikbaar op dit apparaat",
+  "video": "Video"
 }

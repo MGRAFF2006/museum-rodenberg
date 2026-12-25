@@ -2,6 +2,7 @@ import { expect, it, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import { MediaViewerPage } from '../components/MediaViewerPage';
 
+vi.mock('../hooks/useContentData', () => ({ useContentData: () => ({ resolveAsset: () => undefined }) }));
 vi.mock('../hooks/useLanguage', () => ({ useLanguage: () => ({ t: (key: string) => key }) }));
 
 it.each(['/movie.webm', '/movie.mp4', '/stream?format=webm'])('leaves the browser free to detect the format of %s', (url) => {

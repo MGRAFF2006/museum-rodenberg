@@ -1,0 +1,29 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+const read = (language: string): Record<string, string> =>
+  JSON.parse(fs.readFileSync(path.resolve(`public/translations/${language}.json`), 'utf8'));
+
+/** Literal dictionary keys used by the given sources. */
+function usedKeys(files: string[]) {
+  const keys = files.flatMap(file => [...fs.readFileSync(file, 'utf8')
+    .matchAll(/\bt\('([A-Za-z0-9]+)'\)|messageKey="([A-Za-z]+)"/g)].map(match => match[1] ?? match[2]));
+  return [...new Set(keys)].sort();
+}
+const sources = (dir: string) => fs.readdirSync(dir).filter(file => /\.tsx?$/.test(file)).map(file => path.join(dir, file));
+const visitor = usedKeys(['src/App.tsx', ...sources('src/components')]);
+const curator = usedKeys([...sources('src/components/Admin'), ...sources('src/hooks')]);
+
+// A missing key shows its raw name in German and German text in every other language.
+describe.each(['de', 'en', 'fr', 'es', 'it', 'nl', 'pl'])('%s dictionary', language => {
+  it('has every text a visitor can see', () => {
+    const dictionary = read(language);
+    expect(visitor.filter(key => !dictionary[key]?.trim())).toEqual([]);
+  });
+});
+
+it('has every text a curator can see in the fallback language', () => {
+  const dictionary = read('de');
+  expect(curator.filter(key => !dictionary[key]?.trim())).toEqual([]);
+});

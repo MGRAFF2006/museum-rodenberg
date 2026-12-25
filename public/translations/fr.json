@@ -103,5 +103,19 @@
   "playAudio": "Lire l’audio",
   "pauseAudio": "Mettre l’audio en pause",
   "contentChangedReload": "Ce contenu a été modifié ou supprimé. Vos modifications non enregistrées sont conservées ici. Revenez à la vue d’ensemble et rouvrez l’élément pour charger sa dernière version.",
-  "onePerLine": "Un élément par ligne"
+  "onePerLine": "Un élément par ligne",
+  "menu": "Menu",
+  "loading": "Chargement du contenu",
+  "search": "Recherche",
+  "backToHome": "Aller à la page d’accueil",
+  "featured": "À la une",
+  "exhibitionNotFound": "Exposition introuvable",
+  "artifactNotFound": "Objet introuvable",
+  "contentNotFound": "Contenu introuvable",
+  "mediaNotFound": "Médias introuvables",
+  "artistCreator": "Artiste/Créateur",
+  "organizer": "Organisateur",
+  "ttsError": "La lecture vocale a échoué",
+  "ttsNoVoices": "Aucune voix disponible sur cet appareil",
+  "video": "Vidéo"
 }
