@@ -14,6 +14,9 @@ The application is a React and TypeScript frontend backed by a self-hosted Conve
 - German, English, French, Spanish, Italian, Dutch, and Polish interfaces
 - Full-text collection search and QR-code lookup
 - Accessibility controls and text-to-speech support
+- Themes built from the curators' tags, a personal list of remembered objects and links that keep the chosen language
+- German originals beside translated texts, for visitors and in the editor
+- Printable QR labels
 - Password-protected administration and a visual content editor
 - Convex-backed content with local JSON seed data
 - Docker Compose profiles for Convex, the app, the Convex dashboard, and LibreTranslate
