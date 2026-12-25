@@ -46,7 +46,7 @@ function Location({ next }: { next?: string }) {
   return <><output data-testid="location">{location.pathname + location.search}</output>{next && <button onClick={() => navigate(next)}>Next entity</button>}</>;
 }
 function page(path: string, next?: string) {
-  return <MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><App /><Location next={next} /></MemoryRouter>;
+  return <MemoryRouter initialEntries={[path]}><App /><Location next={next} /></MemoryRouter>;
 }
 
 beforeEach(() => {

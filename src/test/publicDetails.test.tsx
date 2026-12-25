@@ -25,7 +25,7 @@ let response: typeof record | null | undefined;
 
 function publicPage(path: string) {
   return (
-    <MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <MemoryRouter initialEntries={[path]}>
       <ContentProvider><App /></ContentProvider>
     </MemoryRouter>
   );

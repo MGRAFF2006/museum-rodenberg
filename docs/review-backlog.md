@@ -15,7 +15,6 @@ At the 2026-10-06 snapshot, the user had merged the completed PRs; the agent had
 | F84 seed translations, N01/O02 routes, N05 comparison, N06 credits, O03 school companion | Texts, selections or fields from a curator |
 | F98 service image versions | The versions that actually run on the server |
 | Convex client update (advisory in `ws`) | An update together with the deployed Convex backend |
-| `react-router` 7 (advisory in version 6) | A separate migration |
 
 ## Findings and opportunities
 
