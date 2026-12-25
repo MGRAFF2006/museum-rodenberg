@@ -7,14 +7,12 @@ import type { EntityRecord } from '../../types';
 const mocks = vi.hoisted(() => ({
   saveArtifact: vi.fn().mockResolvedValue('saved'),
   saveExhibition: vi.fn().mockResolvedValue('saved'),
-  refreshData: vi.fn(),
   validateAssets: vi.fn().mockResolvedValue(true),
   setValidationErrors: vi.fn(),
   t: (key: string) => key,
 }));
 vi.mock('../useProtectedMutation', () => ({ useProtectedMutation: (mutation: Parameters<typeof getFunctionName>[0]) =>
   getFunctionName(mutation) === 'artifacts:save' ? mocks.saveArtifact : mocks.saveExhibition }));
-vi.mock('../useContentData', () => ({ useContentData: () => ({ refreshData: mocks.refreshData }) }));
 vi.mock('../useLanguage', () => ({ useLanguage: () => ({ t: mocks.t }) }));
 vi.mock('../useContentTranslation', () => ({ useContentTranslation: () => ({ isTranslating: false, translationProgress: null, translateFields: vi.fn() }) }));
 vi.mock('../useAssetValidation', () => ({ useAssetValidation: () => ({ isValidating: false, validationErrors: [], validateAssets: mocks.validateAssets, setValidationErrors: mocks.setValidationErrors }) }));

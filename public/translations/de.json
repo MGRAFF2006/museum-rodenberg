@@ -206,5 +206,6 @@
   "playbackSpeed": "Geschwindigkeit",
   "playbackPosition": "Position in der Aufnahme",
   "volume": "Lautstärke",
-  "mute": "Ton aus"
+  "mute": "Ton aus",
+  "discard": "Verwerfen"
 }

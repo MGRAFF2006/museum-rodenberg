@@ -5,41 +5,6 @@ import { validateContentInput } from "./contentValidation";
 
 // ── Queries ──────────────────────────────────────────────────────
 
-/** List all artifacts with ALL translations and media (admin use). */
-export const list = query({
-  handler: async (ctx) => {
-    const [artifacts, allTranslations, allMedia] = await Promise.all([
-      ctx.db.query("artifacts").collect(),
-      ctx.db.query("artifact_translations").collect(),
-      ctx.db
-        .query("media")
-        .withIndex("by_parent", (q) => q.eq("parentType", "artifact"))
-        .collect(),
-    ]);
-
-    // Build lookup maps
-    const translationsByArtId = new Map<string, typeof allTranslations>();
-    for (const t of allTranslations) {
-      const key = t.artifactId;
-      const arr = translationsByArtId.get(key) ?? [];
-      arr.push(t);
-      translationsByArtId.set(key, arr);
-    }
-    const mediaBySlug = new Map<string, typeof allMedia>();
-    for (const m of allMedia) {
-      const arr = mediaBySlug.get(m.parentSlug) ?? [];
-      arr.push(m);
-      mediaBySlug.set(m.parentSlug, arr);
-    }
-
-    return artifacts.map((art) => ({
-      ...art,
-      translations: translationsByArtId.get(art._id) ?? [],
-      media: mediaBySlug.get(art.slug) ?? [],
-    }));
-  },
-});
-
 /** List artifacts with only the requested language (+ de fallback).
  *  Reads only those languages through the translation language index.
  *  Omits detailedContent from translations (only needed on detail pages). */
@@ -114,33 +79,6 @@ export const getBySlug = query({
       )
       .collect();
     return { ...artifact, revision: artifact.revision ?? 0, translations, media: mediaItems };
-  },
-});
-
-/** Get all artifacts belonging to an exhibition (by exhibition slug). */
-export const getByExhibition = query({
-  args: { exhibitionSlug: v.string() },
-  handler: async (ctx, args) => {
-    const artifacts = await ctx.db
-      .query("artifacts")
-      .withIndex("by_exhibition", (q) =>
-        q.eq("exhibitionSlug", args.exhibitionSlug)
-      )
-      .collect();
-
-    return Promise.all(artifacts.map(async (artifact) => {
-      const [translations, media] = await Promise.all([
-        ctx.db.query("artifact_translations")
-          .withIndex("by_artifact", (q) => q.eq("artifactId", artifact._id))
-          .collect(),
-        ctx.db.query("media")
-          .withIndex("by_parent", (q) =>
-            q.eq("parentType", "artifact").eq("parentSlug", artifact.slug)
-          )
-          .collect(),
-      ]);
-      return { ...artifact, translations, media };
-    }));
   },
 });
 

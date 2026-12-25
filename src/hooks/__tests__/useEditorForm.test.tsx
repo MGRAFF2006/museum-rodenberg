@@ -23,7 +23,6 @@ vi.mock('../../utils/auth', () => ({ authFetch: async (input: RequestInfo | URL,
   return new Response(JSON.stringify({ result }));
 } }));
 vi.mock('../useContentData', () => ({ useContentData: () => ({
-  refreshData: () => {},
   exhibitions: [{ id: 'first', title: 'Partial visitor exhibition' }],
   artifacts: [{ id: 'first', title: 'Partial visitor artifact' }],
 }) }));

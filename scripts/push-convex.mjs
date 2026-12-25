@@ -28,12 +28,12 @@ export async function pushConfig(args, root = ROOT, environment = process.env) {
   let values;
   try {
     ({ values } = parseArgs({ args, options: {
-      prod: { type: 'boolean' }, production: { type: 'boolean' }, sevalla: { type: 'boolean' },
+      prod: { type: 'boolean' }, production: { type: 'boolean' },
       url: { type: 'string' }, key: { type: 'string' }, help: { type: 'boolean', short: 'h' },
     } }));
   } catch { throw new Error('Invalid arguments; use --help for supported options and required values'); }
   if (values.help) return { help: true };
-  const prod = values.prod || values.production || values.sevalla || false;
+  const prod = values.prod || values.production || false;
   const env = { ...await readEnv(root, '.env'), ...await readEnv(root, '.env.local'), ...environment };
   const urlName = prod ? 'CONVEX_PROD_URL' : 'CONVEX_SELF_HOSTED_URL';
   const keyName = prod ? 'CONVEX_PROD_ADMIN_KEY' : 'CONVEX_SELF_HOSTED_ADMIN_KEY';

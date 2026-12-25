@@ -5,41 +5,6 @@ import { validateContentInput } from "./contentValidation";
 
 // ── Queries ──────────────────────────────────────────────────────
 
-/** List all exhibitions with ALL translations and media (admin use). */
-export const list = query({
-  handler: async (ctx) => {
-    const [exhibitions, allTranslations, allMedia] = await Promise.all([
-      ctx.db.query("exhibitions").collect(),
-      ctx.db.query("exhibition_translations").collect(),
-      ctx.db
-        .query("media")
-        .withIndex("by_parent", (q) => q.eq("parentType", "exhibition"))
-        .collect(),
-    ]);
-
-    // Build lookup maps
-    const translationsByExId = new Map<string, typeof allTranslations>();
-    for (const t of allTranslations) {
-      const key = t.exhibitionId;
-      const arr = translationsByExId.get(key) ?? [];
-      arr.push(t);
-      translationsByExId.set(key, arr);
-    }
-    const mediaBySlug = new Map<string, typeof allMedia>();
-    for (const m of allMedia) {
-      const arr = mediaBySlug.get(m.parentSlug) ?? [];
-      arr.push(m);
-      mediaBySlug.set(m.parentSlug, arr);
-    }
-
-    return exhibitions.map((ex) => ({
-      ...ex,
-      translations: translationsByExId.get(ex._id) ?? [],
-      media: mediaBySlug.get(ex.slug) ?? [],
-    }));
-  },
-});
-
 /** List exhibitions with only the requested language (+ de fallback).
  *  Reads only those languages through the translation language index.
  *  Omits detailedContent from translations (only needed on detail pages). */

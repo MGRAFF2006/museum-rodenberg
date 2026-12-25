@@ -4,6 +4,7 @@ import { Header } from './components/Header';
 import { HomePage } from './components/HomePage';
 import { MobileMenu } from './components/MobileMenu';
 import { NotFound } from './components/NotFound';
+import { Feedback } from './components/Feedback';
 import { useQuery } from 'convex/react';
 import { api } from '../convex/_generated/api';
 import { convexArtifactToRaw, convexExhibitionToRaw } from './utils/convexConverters';
@@ -17,6 +18,7 @@ import { useContentData } from './hooks/useContentData';
 import { useSearch } from './hooks/useSearch';
 import type { Artifact, Exhibition } from './types';
 import { hasTheme, sharedThemes } from './components/ThemeLink';
+import { notify } from './utils/feedback';
 import { getMediaGallery, mediaViewerSearch } from './utils/mediaGallery';
 
 // Lazy-loaded routes (not needed on initial page load)
@@ -56,12 +58,6 @@ function App() {
     isLoading,
   } = useContentData();
 
-  const textResults = useSearch(searchQuery, exhibitions, artifacts);
-  const theme = searchParams.get('theme');
-  const searchResults = theme
-    ? { exhibitions: exhibitions.filter(hasTheme(theme)), artifacts: artifacts.filter(hasTheme(theme)) }
-    : textResults;
-
   // QR Code handling
   const handleQRScan = (qrCode: string) => {
     const result = findByQRCode(qrCode);
@@ -71,8 +67,7 @@ function App() {
     } else if (result.type === 'exhibition' && result.item) {
       navigate(`/exhibition/${result.item.id}`);
     } else {
-      // QR code not found - TODO: Replace with toast notification
-      alert(t('qrCodeNotRecognized'));
+      notify(t('qrCodeNotRecognized'));
     }
     setIsQRScannerOpen(false);
   };
@@ -156,17 +151,7 @@ function App() {
         
         <Route
           path="/search"
-          element={isLoading ? <LazyFallback /> : (
-            <SearchResults
-              query={theme ?? searchQuery}
-              isTheme={!!theme}
-              exhibitions={searchResults.exhibitions}
-              artifacts={searchResults.artifacts}
-              onExhibitionClick={(id) => navigate(`/exhibition/${id}`)}
-              onArtifactClick={(id) => navigate(`/artifact/${id}`)}
-              onBack={() => navigate('/')}
-            />
-          )}
+          element={isLoading ? <LazyFallback /> : <SearchRoute query={searchQuery} navigate={navigate} />}
         />
         
         <Route
@@ -223,11 +208,35 @@ function App() {
       <Suspense fallback={null}>
         <AccessibilityPanel />
       </Suspense>
+      <Feedback />
     </div>
   );
 }
 
 // Route components
+function SearchRoute({ query, navigate }: { query: string; navigate: NavigateFunction }) {
+  const [searchParams] = useSearchParams();
+  const theme = searchParams.get('theme');
+  const { exhibitions, artifacts } = useContentData();
+  const found = useSearch(theme ? '' : query, exhibitions, artifacts);
+  const results = theme
+    ? { exhibitions: exhibitions.filter(hasTheme(theme)), artifacts: artifacts.filter(hasTheme(theme)) }
+    : found;
+  if (found.isPending && !results.exhibitions.length && !results.artifacts.length) return <LazyFallback />;
+
+  return (
+    <SearchResults
+      query={theme ?? query}
+      isTheme={!!theme}
+      exhibitions={results.exhibitions}
+      artifacts={results.artifacts}
+      onExhibitionClick={(id) => navigate(`/exhibition/${id}`)}
+      onArtifactClick={(id) => navigate(`/artifact/${id}`)}
+      onBack={() => navigate('/')}
+    />
+  );
+}
+
 function usePublicItem(type: 'exhibition', id: string | undefined): Exhibition | null | undefined;
 function usePublicItem(type: 'artifact', id: string | undefined): Artifact | null | undefined;
 function usePublicItem(type: 'exhibition' | 'artifact', id: string | undefined): Exhibition | Artifact | null | undefined;

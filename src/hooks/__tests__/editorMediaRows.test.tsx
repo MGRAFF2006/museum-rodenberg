@@ -2,7 +2,6 @@ import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { useEditorForm, type EditorConfig } from '../useEditorForm';
 vi.mock('convex/react', () => ({ useMutation: () => vi.fn() }));
-vi.mock('../useContentData', () => ({ useContentData: () => ({ refreshData: vi.fn() }) }));
 vi.mock('../useLanguage', () => ({ useLanguage: () => ({ t: (key: string) => key }) }));
 vi.mock('../useContentTranslation', () => ({ useContentTranslation: () => ({ isTranslating: false, translationProgress: { current: 0, total: 0 }, translateFields: vi.fn() }) }));
 vi.mock('../useAssetValidation', () => ({ useAssetValidation: () => ({ isValidating: false, validationErrors: [], validateAssets: vi.fn(), setValidationErrors: vi.fn() }) }));

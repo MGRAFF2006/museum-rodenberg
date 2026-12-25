@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock('convex/react', () => ({ useQuery: mocks.query, useMutation: () => mocks.save }));
 vi.mock('../../../hooks/useProtectedMutation', () => ({ useProtectedMutation: () => mocks.save }));
-vi.mock('../../../hooks/useContentData', () => ({ useContentData: () => ({ exhibitions: [], artifacts: [], refreshData: vi.fn() }) }));
+vi.mock('../../../hooks/useContentData', () => ({ useContentData: () => ({ exhibitions: [], artifacts: [] }) }));
 vi.mock('../../../hooks/useLanguage', () => ({ useLanguage: () => ({ t: (key: string) => key }) }));
 vi.mock('../../../hooks/useContentTranslation', () => ({ useContentTranslation: () => ({
   isTranslating: false, translationProgress: { current: 0, total: 0 }, translateFields: mocks.translate,

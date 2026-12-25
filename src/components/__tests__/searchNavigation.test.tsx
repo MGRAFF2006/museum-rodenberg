@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
 import App from '../../App';
+vi.mock('convex/react', () => ({ useQuery: () => undefined }));
 vi.mock('../../hooks/useLanguage', () => ({ useLanguage: () => ({ t: (key: string) => key }) }));
 vi.mock('../../hooks/useContentData', () => ({ useContentData: () => ({ exhibitions: [], artifacts: [], featuredExhibitionId: '', findByQRCode: vi.fn(), getExhibitionById: vi.fn(), getArtifactById: vi.fn(), getArtifactsByExhibition: vi.fn() }) }));
 vi.mock('../Header', () => ({ Header: ({ searchQuery, onSearchChange }: { searchQuery: string; onSearchChange: (s: string) => void }) => <input aria-label="Search fixture" value={searchQuery} onChange={e => onSearchChange(e.target.value)} /> }));

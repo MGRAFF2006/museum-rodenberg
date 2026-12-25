@@ -182,5 +182,6 @@
   "playbackSpeed": "Speed",
   "playbackPosition": "Position in the recording",
   "volume": "Volume",
-  "mute": "Mute"
+  "mute": "Mute",
+  "discard": "Discard"
 }

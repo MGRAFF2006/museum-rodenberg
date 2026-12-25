@@ -10,7 +10,6 @@ vi.mock('../../utils/auth', () => ({ authFetch: async (_input: RequestInfo | URL
   return new Response(JSON.stringify({ result }));
 } }));
 
-vi.mock('../useContentData', () => ({ useContentData: () => ({ refreshData: vi.fn() }) }));
 vi.mock('../useLanguage', () => ({ useLanguage: () => ({ t: (key: string) => key }) }));
 vi.mock('../useContentTranslation', () => ({ useContentTranslation: () => ({ isTranslating: false, translationProgress: null, translateFields: vi.fn() }) }));
 vi.mock('../useAssetValidation', () => ({ useAssetValidation: () => ({ isValidating: false, validationErrors: [], validateAssets: vi.fn().mockResolvedValue(true), setValidationErrors: vi.fn() }) }));

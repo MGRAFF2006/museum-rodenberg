@@ -4,8 +4,7 @@ FROM node:22-alpine AS build
 WORKDIR /app
 
 # Vite bakes VITE_* env vars into the JS bundle at build time.
-# On Sevalla, set VITE_CONVEX_URL in env vars (available at build).
-# For Docker Compose, override with --build-arg or .env.
+# Set VITE_CONVEX_URL with --build-arg (docker-compose.yml does).
 ARG VITE_CONVEX_URL
 ENV VITE_CONVEX_URL=${VITE_CONVEX_URL}
 
@@ -34,9 +33,8 @@ COPY src/utils/markdownParsing.js ./src/utils/markdownParsing.js
 # Copy entrypoint (seeds persistent disk with build-time uploads on first run)
 COPY docker-entrypoint.sh ./docker-entrypoint.sh
 
-# Content and uploads are bind-mounted at runtime (see docker-compose.yml),
+# Uploads are bind-mounted at runtime (see docker-compose.yml),
 # but we copy defaults so the image works standalone too.
-COPY src/content ./src/content
 COPY public/uploads ./public/uploads
 
 EXPOSE 3000

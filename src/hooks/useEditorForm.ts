@@ -9,7 +9,7 @@ import { useContentTranslation } from './useContentTranslation';
 import { translationHashKey } from '../utils/translationUtils';
 import { useAssetValidation } from './useAssetValidation';
 import { useLanguage } from './useLanguage';
-import { useContentData } from './useContentData';
+import { askToConfirm, clearNotice, notify } from '../utils/feedback';
 
 
 export interface EditorConfig {
@@ -68,7 +68,6 @@ export function useEditorForm(config: EditorConfig) {
     onUnsavedChange,
   } = config;
 
-  const { refreshData } = useContentData();
   const { t } = useLanguage();
   const { isTranslating, translationProgress, translateFields } = useContentTranslation();
   const { isValidating, validationErrors, validateAssets, setValidationErrors } = useAssetValidation();
@@ -335,9 +334,9 @@ export function useEditorForm(config: EditorConfig) {
   }, [formData.translations, formData.detailedContent]);
 
   const handleTranslate = useCallback(async () => {
-    if (activeLang === 'de') return alert(t('cannotTranslateSame'));
+    if (activeLang === 'de') return notify(t('cannotTranslateSame'));
     const fields = getFieldsToTranslate();
-    if (fields.length === 0) return alert(t('noGermanContent'));
+    if (fields.length === 0) return notify(t('noGermanContent'));
 
     try {
       await translateFields(
@@ -348,14 +347,14 @@ export function useEditorForm(config: EditorConfig) {
         getUnifiedTranslations(),
       );
     } catch {
-      alert(t('translationFailed'));
+      notify(t('translationFailed'));
     }
   }, [activeLang, getFieldsToTranslate, getUnifiedTranslations, formData._hashes, handleTranslationUpdate, t, translateFields]);
 
   const handleTranslateAll = useCallback(async () => {
     const fields = getFieldsToTranslate();
-    if (fields.length === 0) return alert(t('noGermanContent'));
-    if (!confirm(t('confirmOverwrite'))) return;
+    if (fields.length === 0) return notify(t('noGermanContent'));
+    if (!await askToConfirm(t('confirmOverwrite'), t('translateAll'))) return;
 
     try {
       const targetLangs = LANGUAGES.filter(l => l !== 'de');
@@ -367,19 +366,20 @@ export function useEditorForm(config: EditorConfig) {
         getUnifiedTranslations(),
       );
     } catch {
-      alert(t('someTranslationsFailed'));
+      notify(t('someTranslationsFailed'));
     }
   }, [getFieldsToTranslate, getUnifiedTranslations, formData._hashes, handleTranslationUpdate, t, translateFields]);
 
   const handleSave = useCallback(async () => {
     if (!isReady || isTranslating || isSaving) return;
 
+    clearNotice();
     setIsSaving(true);
     try {
       const removeLanguages = loadedLanguages.current.filter(lang => !formData.translations?.[lang]?.title);
       const isValid = await validateAssets(formData);
       if (!isValid) {
-        alert(t('validationErrors'));
+        notify(t('validationErrors'));
         return;
       }
 
@@ -394,26 +394,25 @@ export function useEditorForm(config: EditorConfig) {
           await saveArtifact({ ...artifactSaveArgs(formData, slug), ...revision, removeLanguages });
         }
 
-        // refreshData is a no-op with Convex (reactive), but call it for API compat
-        refreshData();
         onBack(true);
       } catch (error) {
         if (error instanceof ContentConflictError) {
           setValidationErrors([t('contentChangedReload')]);
-          alert(t('contentChangedReload'));
+          notify(t('contentChangedReload'));
           return;
         }
         console.error('Error saving:', error);
-        alert(t('errorSaving'));
+        notify(t('errorSaving'));
       }
     } finally {
       setIsSaving(false);
     }
-  }, [isReady, isTranslating, isSaving, id, formData, contentType, validateAssets, saveExhibition, saveArtifact, refreshData, onBack, t, setValidationErrors]);
+  }, [isReady, isTranslating, isSaving, id, formData, contentType, validateAssets, saveExhibition, saveArtifact, onBack, t, setValidationErrors]);
 
   const handleDelete = useCallback(async () => {
     if (id === 'new' || isTranslating || isSaving) return;
-    if (!window.confirm(t(deleteConfirmKey))) return;
+    if (!await askToConfirm(t(deleteConfirmKey), t('delete'))) return;
+    clearNotice();
 
     try {
       const args = {
@@ -428,18 +427,17 @@ export function useEditorForm(config: EditorConfig) {
         await removeArtifact(args);
       }
 
-      refreshData();
       onBack(true);
     } catch (error) {
       if (error instanceof ContentConflictError) {
         setValidationErrors([t('contentChangedReload')]);
-        alert(t('contentChangedReload'));
+        notify(t('contentChangedReload'));
         return;
       }
       console.error('Error deleting:', error);
-      alert(t('errorDeleting'));
+      notify(t('errorDeleting'));
     }
-  }, [contentType, id, isTranslating, isSaving, formData.revision, formData.documentId, deleteConfirmKey, removeExhibition, removeArtifact, refreshData, onBack, t, setValidationErrors]);
+  }, [contentType, id, isTranslating, isSaving, formData.revision, formData.documentId, deleteConfirmKey, removeExhibition, removeArtifact, onBack, t, setValidationErrors]);
 
   return {
     // State

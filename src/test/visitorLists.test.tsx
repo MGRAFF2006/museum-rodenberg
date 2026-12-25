@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { getFunctionName } from 'convex/server';
 import { useQuery } from 'convex/react';
@@ -35,6 +35,9 @@ const open = (path: string) => render(
     <ContentProvider><App /><Address /></ContentProvider>
   </MemoryRouter>
 );
+const answer = (button: string) => act(async () => {
+  fireEvent.click(within(screen.getByRole('alertdialog', { name: 'clearShortlistConfirm' })).getByRole('button', { name: button }));
+});
 const address = () => screen.getByTestId('address').textContent;
 const cards = () => ['Coal', 'Lamp', 'Cap', 'Loom'].filter(title => screen.queryByRole('heading', { name: title }));
 
@@ -49,6 +52,10 @@ beforeEach(() => {
     if (name.endsWith(':listForLanguage')) return list;
     if (name === 'assets:list') return [];
     if (name === 'exhibitions:getFeatured') return 'coal';
+    if (name === 'search:inLongTexts') {
+      const { query } = args as unknown as { query: string };
+      return { exhibitions: [], artifacts: query === 'weber' ? ['loom'] : [] };
+    }
     throw new Error(`Unexpected query: ${name}`);
   });
 });
@@ -102,25 +109,30 @@ describe('remembered objects', () => {
 
   it('can clear a list whose objects are no longer in the collection', async () => {
     setShortlist(['gone']);
-    vi.spyOn(window, 'confirm').mockReturnValueOnce(true);
     open('/shortlist');
     expect(await screen.findByText('shortlistEmpty')).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'clearShortlist' }));
+    await answer('clearShortlist');
     expect(screen.queryByRole('button', { name: 'clearShortlist' })).not.toBeInTheDocument();
     expect(JSON.parse(localStorage.getItem('museum-shortlist')!)).toEqual([]);
   });
 
   it('clears the list only after a confirmation', async () => {
     setShortlist(['lamp']);
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
     open('/shortlist');
     const clear = await screen.findByRole('button', { name: 'clearShortlist' });
     fireEvent.click(clear);
+    await answer('cancel');
     expect(cards()).toEqual(['Lamp']);
     fireEvent.click(clear);
+    await answer('clearShortlist');
     expect(screen.getByText('shortlistEmpty')).toBeVisible();
-    confirm.mockRestore();
   });
+});
+
+it('finds an object by a word that only its long text contains', async () => {
+  open('/search?q=Weber');
+  expect(await screen.findByRole('heading', { level: 3, name: 'Loom' })).toBeVisible();
 });
 
 describe('bilingual reading', () => {

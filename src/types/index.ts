@@ -100,24 +100,6 @@ export interface Artifact {
   [key: string]: unknown;
 }
 
-// ── Raw JSON wrapper types (shape of the imported .json files) ────
-
-/** Shape of exhibitions.json */
-export interface RawExhibitionsData {
-  featured: string;
-  exhibitions: Record<string, Record<string, unknown>>;
-}
-
-/** Shape of artifacts.json */
-export interface RawArtifactsData {
-  artifacts: Record<string, Record<string, unknown>>;
-}
-
-/** Shape of assets.json */
-export interface RawAssetsData {
-  assets: Record<string, Asset>;
-}
-
 // ── Shared entity record used for editor form data ──────────────
 
 /** Loosely-typed record used in editor forms and bulk operations. */

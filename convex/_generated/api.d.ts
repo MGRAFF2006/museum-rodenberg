@@ -13,8 +13,7 @@ import type * as assets from "../assets.js";
 import type * as auth from "../auth.js";
 import type * as contentValidation from "../contentValidation.js";
 import type * as exhibitions from "../exhibitions.js";
-import type * as lookup from "../lookup.js";
-import type * as migrate from "../migrate.js";
+import type * as search from "../search.js";
 
 import type {
   ApiFromModules,
@@ -28,8 +27,7 @@ declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   contentValidation: typeof contentValidation;
   exhibitions: typeof exhibitions;
-  lookup: typeof lookup;
-  migrate: typeof migrate;
+  search: typeof search;
 }>;
 
 /**

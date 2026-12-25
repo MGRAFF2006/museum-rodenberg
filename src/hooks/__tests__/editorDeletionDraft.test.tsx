@@ -3,9 +3,10 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ArtifactEditor } from '../../components/Admin/ArtifactEditor';
 import { ExhibitionEditor } from '../../components/Admin/ExhibitionEditor';
 
-const mocks = vi.hoisted(() => ({ query: vi.fn(), fetch: vi.fn() }));
+const mocks = vi.hoisted(() => ({ query: vi.fn(), fetch: vi.fn(), askToConfirm: vi.fn(), notify: vi.fn() }));
+vi.mock('../../utils/feedback', () => ({ askToConfirm: mocks.askToConfirm, notify: mocks.notify, clearNotice: vi.fn() }));
 vi.mock('convex/react', () => ({ useQuery: mocks.query }));
-vi.mock('../useContentData', () => ({ useContentData: () => ({ exhibitions: [], artifacts: [], refreshData: vi.fn() }) }));
+vi.mock('../useContentData', () => ({ useContentData: () => ({ exhibitions: [], artifacts: [] }) }));
 vi.mock('../useLanguage', () => ({ useLanguage: () => ({ t: (key: string) => key }) }));
 vi.mock('../useContentTranslation', () => ({ useContentTranslation: () => ({
   isTranslating: false, translationProgress: { current: 0, total: 0 }, translateFields: vi.fn(),
@@ -25,14 +26,13 @@ beforeEach(() => {
   mocks.query.mockReturnValue(record(4));
   mocks.fetch.mockReset();
   vi.stubGlobal('fetch', mocks.fetch);
-  vi.spyOn(window, 'confirm').mockReturnValue(true);
+  mocks.askToConfirm.mockResolvedValue(true);
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 it.each([['artifact', ArtifactEditor], ['exhibition', ExhibitionEditor]] as const)(
   'keeps the %s draft and captured identity after a stale delete response', async (type, Editor) => {
     const onBack = vi.fn();
-    const alert = vi.spyOn(window, 'alert').mockImplementation(() => {});
     const { rerender } = render(<Editor id="Legacy_Object" onBack={onBack} />);
     fireEvent.change(screen.getByDisplayValue('Initial title'), { target: { value: 'Unsaved curator draft' } });
     mocks.query.mockReturnValue(record(0, 'replacement-document'));
@@ -44,7 +44,7 @@ it.each([['artifact', ArtifactEditor], ['exhibition', ExhibitionEditor]] as cons
     } });
     expect(screen.getByDisplayValue('Unsaved curator draft')).toBeInTheDocument();
     expect(screen.getByText('contentChangedReload')).toBeInTheDocument();
-    expect(alert).toHaveBeenCalledWith('contentChangedReload');
+    expect(mocks.notify).toHaveBeenCalledWith('contentChangedReload');
     expect(onBack).not.toHaveBeenCalled();
   },
 );
@@ -64,7 +64,7 @@ it.each([['artifact', ArtifactEditor], ['exhibition', ExhibitionEditor]] as cons
 );
 
 it('a cancelled confirmation never sends a delete', async () => {
-  vi.mocked(window.confirm).mockReturnValue(false);
+  mocks.askToConfirm.mockResolvedValue(false);
   render(<ArtifactEditor id="Legacy_Object" onBack={vi.fn()} />);
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'delete' })); });
   expect(mocks.fetch).not.toHaveBeenCalled();

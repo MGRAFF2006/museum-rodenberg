@@ -3,6 +3,7 @@ import { Trash2, Image as ImageIcon, Copy, Check, FileAudio, FileVideo, File as 
 import { useAssets } from '../../hooks/useAssets';
 import { useLanguage } from '../../hooks/useLanguage';
 import { Asset } from '../../types';
+import { askToConfirm } from '../../utils/feedback';
 import { AssetInUseError } from '../../hooks/useProtectedMutation';
 
 export const MediaLibrary: React.FC = () => {
@@ -133,8 +134,8 @@ export const MediaLibrary: React.FC = () => {
                   <Edit2 className="h-4 w-4" />
                 </button>
                 <button
-                  onClick={() => {
-                    if (window.confirm(t('deleteFileConfirm'))) {
+                  onClick={async () => {
+                    if (await askToConfirm(t('deleteFileConfirm'), t('delete'))) {
                       void run(() => deleteAsset(asset), t('assetDeleteFailed'));
                     }
                   }}

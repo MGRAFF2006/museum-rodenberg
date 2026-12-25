@@ -4,9 +4,10 @@ import { ArtifactEditor } from '../../components/Admin/ArtifactEditor';
 import { ExhibitionEditor } from '../../components/Admin/ExhibitionEditor';
 import { convexArtifactToRaw, convexExhibitionToRaw } from '../../utils/convexConverters';
 
-const mocks = vi.hoisted(() => ({ query: vi.fn(), fetch: vi.fn() }));
+const mocks = vi.hoisted(() => ({ query: vi.fn(), fetch: vi.fn(), askToConfirm: vi.fn(), notify: vi.fn() }));
+vi.mock('../../utils/feedback', () => ({ askToConfirm: mocks.askToConfirm, notify: mocks.notify, clearNotice: vi.fn() }));
 vi.mock('convex/react', () => ({ useQuery: mocks.query }));
-vi.mock('../useContentData', () => ({ useContentData: () => ({ exhibitions: [], artifacts: [], refreshData: vi.fn() }) }));
+vi.mock('../useContentData', () => ({ useContentData: () => ({ exhibitions: [], artifacts: [] }) }));
 vi.mock('../useLanguage', () => ({ useLanguage: () => ({ t: (key: string) => key }) }));
 vi.mock('../useContentTranslation', () => ({ useContentTranslation: () => ({
   isTranslating: false, translationProgress: { current: 0, total: 0 }, translateFields: vi.fn(),
@@ -32,7 +33,6 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 it.each([['artifact', ArtifactEditor], ['exhibition', ExhibitionEditor]] as const)(
   'keeps an edited %s draft and its original revision after a stale HTTP response', async (type, Editor) => {
     const onBack = vi.fn();
-    const alert = vi.spyOn(window, 'alert').mockImplementation(() => {});
     const { rerender } = render(<Editor id="object" onBack={onBack} />);
     fireEvent.change(screen.getByDisplayValue('Initial title'), { target: { value: 'Unsaved curator draft' } });
     mocks.query.mockReturnValue(fixture(5));
@@ -45,7 +45,7 @@ it.each([['artifact', ArtifactEditor], ['exhibition', ExhibitionEditor]] as cons
     expect(request.args.expectedDocumentId).toBe('object');
     expect(screen.getByDisplayValue('Unsaved curator draft')).toBeInTheDocument();
     expect(screen.getByText('contentChangedReload')).toBeInTheDocument();
-    expect(alert).toHaveBeenCalledWith('contentChangedReload');
+    expect(mocks.notify).toHaveBeenCalledWith('contentChangedReload');
     expect(onBack).not.toHaveBeenCalled();
   },
 );
@@ -54,7 +54,6 @@ it.each([['artifact', ArtifactEditor], ['exhibition', ExhibitionEditor]] as cons
   'locks the %s form while it is being saved', async (_type, Editor) => {
     let answer: (response: Response) => void = () => {};
     mocks.fetch.mockReturnValue(new Promise(resolve => { answer = resolve; }));
-    vi.spyOn(window, 'alert').mockImplementation(() => {});
     vi.spyOn(console, 'error').mockImplementation(() => {});
     render(<Editor id="object" onBack={vi.fn()} />);
     const title = screen.getByDisplayValue('Initial title');
