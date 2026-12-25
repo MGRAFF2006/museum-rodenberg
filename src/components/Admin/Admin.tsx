@@ -5,8 +5,8 @@ import { AdminLogin } from './AdminLogin';
 import { LabelSheet } from './LabelSheet';
 import { LoginDialog } from './LoginDialog';
 import { AdminDashboard } from './AdminDashboard';
-import { ExhibitionEditor } from './ExhibitionEditor';
-import { ArtifactEditor } from './ArtifactEditor';
+import { ItemEditor } from './ItemEditor';
+import { askToConfirm } from '../../utils/feedback';
 import { cancelLogin, login as serverLogin, logout as serverLogout, isAuthenticated as checkAuth, setLoginPrompt } from '../../utils/auth';
 
 export const Admin: React.FC = () => {
@@ -35,9 +35,22 @@ export const Admin: React.FC = () => {
     };
   }, []);
 
-  const mayLeave = () => !hasUnsavedChanges || window.confirm(t('discardChanges'));
-  useBlocker(({ currentLocation, nextLocation }) =>
-    currentLocation.pathname !== nextLocation.pathname && !mayLeave());
+  const question = t('discardChanges');
+  const answer = t('discard');
+  const mayLeave = async () => !hasUnsavedChanges || await askToConfirm(question, answer);
+  const blocker = useBlocker(({ currentLocation, nextLocation }) =>
+    hasUnsavedChanges && currentLocation.pathname !== nextLocation.pathname);
+  useEffect(() => {
+    if (blocker.state !== 'blocked') return;
+    // Trying again to leave asks again; the answer to the earlier question no longer counts.
+    let isCurrent = true;
+    void askToConfirm(question, answer).then(leave => {
+      if (!isCurrent) return;
+      if (leave) blocker.proceed();
+      else blocker.reset();
+    });
+    return () => { isCurrent = false; };
+  }, [blocker, question, answer]);
   useEffect(() => {
     if (!hasUnsavedChanges) return;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();
@@ -45,8 +58,8 @@ export const Admin: React.FC = () => {
     return () => window.removeEventListener('beforeunload', warn);
   }, [hasUnsavedChanges]);
 
-  const closeEditor = (saved?: boolean) => {
-    if (!saved && !mayLeave()) return;
+  const closeEditor = async (saved?: boolean) => {
+    if (!saved && !await mayLeave()) return;
     setEditingType(null);
     setEditingId(null);
   };
@@ -68,7 +81,7 @@ export const Admin: React.FC = () => {
   };
 
   const handleLogout = async () => {
-    if (!mayLeave()) return;
+    if (!await mayLeave()) return;
     await serverLogout();
     setIsAuthenticated(false);
   };
@@ -89,10 +102,9 @@ export const Admin: React.FC = () => {
   );
 
   if (editingType && editingId) {
-    const Editor = editingType === 'exhibition' ? ExhibitionEditor : ArtifactEditor;
     return (
       <>
-        <Editor id={editingId} onBack={closeEditor} onUnsavedChange={setHasUnsavedChanges} />
+        <ItemEditor type={editingType} id={editingId} onBack={closeEditor} onUnsavedChange={setHasUnsavedChanges} />
         {loginDialog}
       </>
     );
@@ -107,8 +119,8 @@ export const Admin: React.FC = () => {
     );
   }
 
-  const openEditor = (type: 'exhibition' | 'artifact', id: string) => {
-    if (!mayLeave()) return;
+  const openEditor = async (type: 'exhibition' | 'artifact', id: string) => {
+    if (!await mayLeave()) return;
     setEditingType(type);
     setEditingId(id);
   };
@@ -117,7 +129,7 @@ export const Admin: React.FC = () => {
     <>
       <AdminDashboard
         onLogout={handleLogout}
-        onPrintLabels={() => { if (mayLeave()) setIsPrinting(true); }}
+        onPrintLabels={async () => { if (await mayLeave()) setIsPrinting(true); }}
         onEditExhibition={id => openEditor('exhibition', id)}
         onEditArtifact={id => openEditor('artifact', id)}
         onAddExhibition={() => openEditor('exhibition', 'new')}

@@ -141,21 +141,6 @@ export function validateAssets(rootDir, body) {
   return { status: 200, body: { invalid } };
 }
 
-// ── List uploads ────────────────────────────────────────────────
-
-/**
- * Lists physical files in public/uploads/. Asset metadata is now
- * served from Convex on the client side.
- */
-export function listUploads(rootDir) {
-  const uploadDir = path.resolve(rootDir, 'public/uploads');
-  if (!fs.existsSync(uploadDir)) {
-    fs.mkdirSync(uploadDir, { recursive: true });
-  }
-  const files = fs.readdirSync(uploadDir);
-  return { status: 200, body: { files: files.map((f) => `/uploads/${f}`) } };
-}
-
 // ── Delete image/media ──────────────────────────────────────────
 
 /**

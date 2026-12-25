@@ -4,6 +4,7 @@ import { Plus, Edit2, LogOut, Image as ImageIcon, FileText, Languages, Loader2, 
 import { useBulkTranslation } from '../../hooks/useBulkTranslation';
 import { useContentData } from '../../hooks/useContentData';
 import { useLanguage } from '../../hooks/useLanguage';
+import { askToConfirm, notify } from '../../utils/feedback';
 import { MediaLibrary } from './MediaLibrary';
 
 interface AdminDashboardProps {
@@ -43,12 +44,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   }, [artifacts, selectedExhibitionId]);
 
   const handleTranslateAll = async () => {
-    if (!window.confirm(t('bulkTranslateConfirm'))) return;
+    if (!await askToConfirm(t('bulkTranslateConfirm'), t('translateAll'))) return;
     const { saved, failed, unreachable } = await bulk.translateAll([
       ...exhibitions.map(({ id, title }) => ({ type: 'exhibition' as const, id, title })),
       ...artifacts.map(({ id, title }) => ({ type: 'artifact' as const, id, title })),
     ]);
-    alert([
+    notify([
       unreachable && t('bulkTranslateStopped'),
       saved + failed.length === 0 && !unreachable ? t('bulkTranslateNothing') : `${t('bulkTranslateDone')} ${saved}`,
       failed.length > 0 && `${t('bulkTranslateFailed')} ${failed.join(', ')}`,

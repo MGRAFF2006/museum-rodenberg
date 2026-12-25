@@ -10,7 +10,6 @@ const handler = (mutation: typeof artifacts.save | typeof exhibitions.save) =>
   (mutation as unknown as { _handler: (ctx: unknown, args: unknown) => Promise<unknown> })._handler;
 const args = {
   serverSecret: credential, slug: 'fixture', qrCode: 'FIXTURE', image: '',
-  artifactSlugs: [], isFeatured: false,
   translations: [{ language: 'de', title: 'Deutscher Titel', description: '' }],
 };
 beforeEach(() => vi.stubEnv('CONVEX_WRITE_SECRET', credential));

@@ -49,19 +49,17 @@ it('accepts multipart uploads with a current Vite login and rejects revoked sess
     expect(await login('fixture-password')).toBe(true);
     const token = getToken();
     expect(token).toBeTruthy();
-    for (const [endpoint, field] of [['upload-image', 'image'], ['upload-media', 'file']]) {
-      const body = new FormData();
-      body.append(field, new Blob(['fixture'], { type: 'image/png' }), 'fixture.png');
-      const response = await authFetch(`/api/${endpoint}`, { method: 'POST', body });
-      expect(response.status).toBe(200);
-      expect(await response.json()).toMatchObject({ assets: [{ id: 'fixture' }] });
-    }
-    expect(fields).toEqual(['image', 'file']);
+    const body = new FormData();
+    body.append('file', new Blob(['fixture'], { type: 'image/png' }), 'fixture.png');
+    const response = await authFetch('/api/upload-media', { method: 'POST', body });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ assets: [{ id: 'fixture' }] });
+    expect(fields).toEqual(['file']);
     expect(vi.mocked(uploadMedia).mock.calls[0][1].authorization).toBe(`Bearer ${token}`);
     expect(vi.mocked(uploadMedia).mock.calls[0][1]['content-type']).toMatch(/^multipart\/form-data; boundary=/);
     await authFetch('/api/logout', { method: 'POST' });
-    expect((await authFetch('/api/upload-image', { method: 'POST' })).status).toBe(401);
+    expect((await authFetch('/api/upload-media', { method: 'POST' })).status).toBe(401);
     expect(getToken()).toBeNull();
-    expect(uploadMedia).toHaveBeenCalledTimes(2);
+    expect(uploadMedia).toHaveBeenCalledOnce();
   } finally { await vite.close(); }
 });

@@ -1,12 +1,12 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { ArtifactEditor } from '../../components/Admin/ArtifactEditor';
-import { ExhibitionEditor } from '../../components/Admin/ExhibitionEditor';
+import { ItemEditor } from '../../components/Admin/ItemEditor';
 import { convexArtifactToRaw, convexExhibitionToRaw } from '../../utils/convexConverters';
 
-const mocks = vi.hoisted(() => ({ query: vi.fn(), fetch: vi.fn() }));
+const mocks = vi.hoisted(() => ({ query: vi.fn(), fetch: vi.fn(), askToConfirm: vi.fn(), notify: vi.fn() }));
+vi.mock('../../utils/feedback', () => ({ askToConfirm: mocks.askToConfirm, notify: mocks.notify, clearNotice: vi.fn() }));
 vi.mock('convex/react', () => ({ useQuery: mocks.query }));
-vi.mock('../useContentData', () => ({ useContentData: () => ({ exhibitions: [], artifacts: [], refreshData: vi.fn() }) }));
+vi.mock('../useContentData', () => ({ useContentData: () => ({ exhibitions: [], artifacts: [] }) }));
 vi.mock('../useLanguage', () => ({ useLanguage: () => ({ t: (key: string) => key }) }));
 vi.mock('../useContentTranslation', () => ({ useContentTranslation: () => ({
   isTranslating: false, translationProgress: { current: 0, total: 0 }, translateFields: vi.fn(),
@@ -16,8 +16,8 @@ vi.mock('../../components/Admin/AssetSelector', () => ({ AssetSelector: () => nu
 vi.mock('../../components/Admin/VisualEditor', () => ({ VisualEditor: () => null }));
 
 function fixture(revision?: number) {
-  return { _id: 'object', slug: 'object', revision, qrCode: 'qr', image: '', isFeatured: false,
-    artifactSlugs: [], enabledAttributes: [], media: [],
+  return { _id: 'object', slug: 'object', revision, qrCode: 'qr', image: '',
+    enabledAttributes: [], media: [],
     translations: [{ language: 'de', title: 'Initial title', description: 'Story' }],
   };
 }
@@ -29,14 +29,13 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
-it.each([['artifact', ArtifactEditor], ['exhibition', ExhibitionEditor]] as const)(
-  'keeps an edited %s draft and its original revision after a stale HTTP response', async (type, Editor) => {
+it.each(['artifact', 'exhibition'] as const)(
+  'keeps an edited %s draft and its original revision after a stale HTTP response', async type => {
     const onBack = vi.fn();
-    const alert = vi.spyOn(window, 'alert').mockImplementation(() => {});
-    const { rerender } = render(<Editor id="object" onBack={onBack} />);
+    const { rerender } = render(<ItemEditor type={type} id="object" onBack={onBack} />);
     fireEvent.change(screen.getByDisplayValue('Initial title'), { target: { value: 'Unsaved curator draft' } });
     mocks.query.mockReturnValue(fixture(5));
-    rerender(<Editor id="object" onBack={onBack} />);
+    rerender(<ItemEditor type={type} id="object" onBack={onBack} />);
     mocks.fetch.mockResolvedValue(new Response('{}', { status: 409 }));
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'save' })); });
     const request = JSON.parse(mocks.fetch.mock.calls[0][1].body);
@@ -45,18 +44,17 @@ it.each([['artifact', ArtifactEditor], ['exhibition', ExhibitionEditor]] as cons
     expect(request.args.expectedDocumentId).toBe('object');
     expect(screen.getByDisplayValue('Unsaved curator draft')).toBeInTheDocument();
     expect(screen.getByText('contentChangedReload')).toBeInTheDocument();
-    expect(alert).toHaveBeenCalledWith('contentChangedReload');
+    expect(mocks.notify).toHaveBeenCalledWith('contentChangedReload');
     expect(onBack).not.toHaveBeenCalled();
   },
 );
 
-it.each([['artifact', ArtifactEditor], ['exhibition', ExhibitionEditor]] as const)(
-  'locks the %s form while it is being saved', async (_type, Editor) => {
+it.each(['artifact', 'exhibition'] as const)(
+  'locks the %s form while it is being saved', async type => {
     let answer: (response: Response) => void = () => {};
     mocks.fetch.mockReturnValue(new Promise(resolve => { answer = resolve; }));
-    vi.spyOn(window, 'alert').mockImplementation(() => {});
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    render(<Editor id="object" onBack={vi.fn()} />);
+    render(<ItemEditor type={type} id="object" onBack={vi.fn()} />);
     const title = screen.getByDisplayValue('Initial title');
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'save' })); });
     expect(title.closest('[inert]')).not.toBeNull();
@@ -75,18 +73,18 @@ it.each([convexArtifactToRaw, convexExhibitionToRaw])('normalizes legacy convert
 
 it('submits no expected revision for a new draft', async () => {
   mocks.fetch.mockResolvedValue(new Response(JSON.stringify({ result: 'created' })));
-  render(<ArtifactEditor id="new" onBack={vi.fn()} />);
+  render(<ItemEditor type="artifact" id="new" onBack={vi.fn()} />);
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'save' })); });
   expect(JSON.parse(mocks.fetch.mock.calls[0][1].body).args).not.toHaveProperty('expectedRevision');
   expect(JSON.parse(mocks.fetch.mock.calls[0][1].body).args).not.toHaveProperty('expectedDocumentId');
 });
 
 
-it.each([['artifact', ArtifactEditor], ['exhibition', ExhibitionEditor]] as const)(
-  'preserves the route identity when saving a mixed-case %s', async (type, Editor) => {
+it.each(['artifact', 'exhibition'] as const)(
+  'preserves the route identity when saving a mixed-case %s', async type => {
     mocks.query.mockReturnValue({ ...fixture(4), slug: 'Object', _id: 'mixed-id' });
     mocks.fetch.mockResolvedValue(new Response(JSON.stringify({ result: 'mixed-id' })));
-    render(<Editor id="Object" onBack={vi.fn()} />);
+    render(<ItemEditor type={type} id="Object" onBack={vi.fn()} />);
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'save' })); });
     expect(JSON.parse(mocks.fetch.mock.calls[0][1].body)).toMatchObject({
       operation: `${type}s:save`,

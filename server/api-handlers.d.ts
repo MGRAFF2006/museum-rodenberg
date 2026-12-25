@@ -1,8 +1,5 @@
 /**
  * Type declarations for server/api-handlers.js
- *
- * Content CRUD (saveContent, deleteContent, saveAsset) has been removed —
- * those operations are now handled by Convex mutations on the client side.
  */
 
 import type { IncomingHttpHeaders, IncomingMessage } from 'http';
@@ -28,8 +25,6 @@ export function validateAssets(
   rootDir: string,
   body: Record<string, unknown>,
 ): ApiResult;
-
-export function listUploads(rootDir: string): ApiResult;
 
 export function deleteImage(
   rootDir: string,

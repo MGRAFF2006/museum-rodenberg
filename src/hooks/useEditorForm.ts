@@ -1,481 +1,162 @@
-import { ContentConflictError, useProtectedMutation } from './useProtectedMutation';
-import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-
+import { useEffect, useMemo, useState } from 'react';
 import { api } from '../../convex/_generated/api';
-import { Language, MediaItem, EntityRecord } from '../types';
-import { artifactSaveArgs, exhibitionSaveArgs, LANGUAGES, type TranslatableField } from '../utils/contentRecord';
-import { extractMediaFromMarkdown } from '../utils/markdownUtils';
-import { useContentTranslation } from './useContentTranslation';
+import type { EntityRecord, Language, MediaItem } from '../types';
+import { artifactSaveArgs, artifactTexts, exhibitionSaveArgs, exhibitionTexts, LANGUAGES } from '../utils/contentRecord';
+import { mediaRows, rowsToMedia, splitMedia, type MediaKind } from '../utils/editorMedia';
+import { askToConfirm, clearNotice, notify } from '../utils/feedback';
+import { allFields, SHOWN_AT_FIRST, type ItemType } from '../utils/itemFields';
 import { translationHashKey } from '../utils/translationUtils';
 import { useAssetValidation } from './useAssetValidation';
+import { useContentTranslation } from './useContentTranslation';
 import { useLanguage } from './useLanguage';
-import { useContentData } from './useContentData';
-
+import { ContentConflictError, useProtectedMutation } from './useProtectedMutation';
 
 export interface EditorConfig {
-  /** 'exhibition' or 'artifact' */
-  contentType: 'exhibition' | 'artifact';
-  /** The entity ID (or 'new') */
-  id: string;
-  /** Callback to navigate back */
+  type: ItemType;
+  /** The stored item with all languages. Missing for a new one. Later versions do not touch the draft. */
+  stored?: EntityRecord;
   onBack: (saved?: boolean) => void;
-  /** Initial translations shape per language (keys vary by entity type) */
-  initialTranslationFields: Record<string, string>;
-  /** Default enabled attributes */
-  defaultEnabledAttributes: string[];
-  /** Which translation fields to extract content media from (e.g. ['description'] or ['description', 'significance']) */
-  contentMediaFields: string[];
-  /** Returns the fields to translate from German source */
-  getFieldsToTranslate: (formData: EntityRecord) => TranslatableField[];
-  /** Full raw entity: undefined while loading, null when not found. */
-  entity: EntityRecord | null | undefined;
-  /** Confirm message key for delete */
-  deleteConfirmKey: string;
   /** Told whether leaving the editor now would lose work. */
   onUnsavedChange?: (unsaved: boolean) => void;
 }
 
-/** Media embedded in the texts visitors can see. A hidden text must not fill the public gallery. */
-function mediaInTexts(record: EntityRecord, fields: string[]) {
-  const images = new Set<string>();
-  const audio = new Map<string, { url: string; title: string }>();
-  const videos = new Map<string, { url: string; title: string }>();
-  const isShown = (field: string) => record.enabledAttributes?.includes(field) ?? true;
-  const texts = [
-    ...Object.values(record.translations || {}).flatMap(texts => fields.filter(isShown).map(field => texts?.[field])),
-    ...(isShown('detailedContent') ? Object.values(record.detailedContent || {}) : []),
-  ];
-  for (const text of texts) {
-    const media = extractMediaFromMarkdown(text || '');
-    media.images.forEach(url => images.add(url));
-    media.audio.forEach(item => audio.set(item.url, item));
-    media.videos.forEach(item => videos.set(item.url, item));
-  }
-  return { images: [...images], audio: [...audio.values()], videos: [...videos.values()] };
-}
-
-export function useEditorForm(config: EditorConfig) {
-  const {
-    contentType,
-    id,
-    onBack,
-    initialTranslationFields,
-    defaultEnabledAttributes,
-    contentMediaFields,
-    getFieldsToTranslate: getFieldsToTranslateFn,
-    entity,
-    deleteConfirmKey,
-    onUnsavedChange,
-  } = config;
-
-  const { refreshData } = useContentData();
+/** The draft of one exhibition or artifact. Use a new component (key) for another item. */
+export function useEditorForm({ type, stored, onBack, onUnsavedChange }: EditorConfig) {
   const { t } = useLanguage();
   const { isTranslating, translationProgress, translateFields } = useContentTranslation();
   const { isValidating, validationErrors, validateAssets, setValidationErrors } = useAssetValidation();
-
-  // Convex mutations
   const saveExhibition = useProtectedMutation(api.exhibitions.save);
   const removeExhibition = useProtectedMutation(api.exhibitions.remove);
   const saveArtifact = useProtectedMutation(api.artifacts.save);
   const removeArtifact = useProtectedMutation(api.artifacts.remove);
 
+  const [loaded] = useState<EntityRecord>(() => ({
+    ...stored,
+    enabledAttributes: stored ? stored.enabledAttributes || allFields(type) : SHOWN_AT_FIRST[type],
+  }));
+  const isNew = !stored;
+  // The media in the draft is only what the curator added. What stands in a text is read from the text.
+  const [draft, setDraft] = useState<EntityRecord>(() => ({ ...loaded, media: splitMedia(loaded).own }));
+  const [descriptions, setDescriptions] = useState<Record<string, string>>(() => splitMedia(loaded).descriptions);
+  const media = useMemo(() => mediaRows(draft, descriptions), [draft, descriptions]);
+  const formData = useMemo<EntityRecord>(() => ({ ...draft, media: rowsToMedia(media) }), [draft, media]);
+
   const [activeLang, setActiveLang] = useState<Language>('de');
-  const loadedLanguages = useRef<string[]>([]);
-
-  const emptyForm = useMemo<EntityRecord>(() => ({
-    translations: Object.fromEntries(LANGUAGES.map(lang => [lang, { ...initialTranslationFields }])),
-    detailedContent: Object.fromEntries(LANGUAGES.map(lang => [lang, ''])),
-    enabledAttributes: defaultEnabledAttributes,
-    media: { images: [], videos: [], audio: [] },
-    _hashes: {},
-  }), [initialTranslationFields, defaultEnabledAttributes]);
-
-  const [formData, setFormData] = useState<EntityRecord>(emptyForm);
-  const [draftId, setDraftId] = useState(id);
-  const [initializedId, setInitializedId] = useState<string | null>(id === 'new' ? id : null);
-  const isReady = initializedId === id && (id === 'new' || entity?.id === id);
   const [isDirty, setIsDirty] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   useEffect(() => {
     onUnsavedChange?.(isDirty || isTranslating);
     return () => onUnsavedChange?.(false);
   }, [isDirty, isTranslating, onUnsavedChange]);
-  const isNotFound = id !== 'new' && entity === null;
 
-  const [manualMedia, setManualMedia] = useState<{
-    images: string[];
-    videos: MediaItem[];
-    audio: MediaItem[];
-  }>({
-    images: [],
-    videos: [],
-    audio: [],
-  });
+  const edit = (change: (draft: EntityRecord) => EntityRecord) => {
+    setIsDirty(true);
+    setDraft(change);
+  };
+  const handleChange = (field: string, value: unknown) => edit(draft => ({ ...draft, [field]: value }));
+  const handleTranslationChange = (lang: string, field: string, value: string) => edit(draft => ({
+    ...draft,
+    translations: { ...draft.translations, [lang]: { ...draft.translations?.[lang], [field]: value } },
+  }));
+  const handleDetailedContentChange = (lang: string, value: string) => edit(draft => ({
+    ...draft,
+    detailedContent: { ...draft.detailedContent, [lang]: value },
+  }));
 
-  // Extract media from all translations and detailed content
-  const contentMedia = useMemo(() => mediaInTexts(formData, contentMediaFields),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only these parts of the form contain texts
-    [formData.translations, formData.detailedContent, formData.enabledAttributes, contentMediaFields]);
-
-  // Sync content media + manual media to the form data
-  useEffect(() => {
-    const mergedMedia = {
-      images: [...contentMedia.images],
-      videos: [...contentMedia.videos.map(v => {
-        const existing = formData.media?.videos?.find((ev: MediaItem) => ev.url === v.url);
-        return { ...v, description: existing?.description || '' };
-      })],
-      audio: [...contentMedia.audio.map(a => {
-        const existing = formData.media?.audio?.find((ea: MediaItem) => ea.url === a.url);
-        return { ...a, description: existing?.description || '' };
-      })],
-    };
-
-    manualMedia.images.forEach(img => {
-      if (!mergedMedia.images.includes(img)) mergedMedia.images.push(img);
-    });
-    manualMedia.videos.forEach(v => {
-      if (!mergedMedia.videos.some(mv => mv.url === v.url)) mergedMedia.videos.push(v);
-    });
-    manualMedia.audio.forEach(a => {
-      if (!mergedMedia.audio.some(ma => ma.url === a.url)) mergedMedia.audio.push(a);
-    });
-
-    const currentMedia = formData.media || { images: [], videos: [], audio: [] };
-    const isSame = JSON.stringify(currentMedia) === JSON.stringify(mergedMedia);
-    if (!isSame) {
-      setFormData(prev => ({ ...prev, media: mergedMedia }));
+  const editOwnMedia = (kind: MediaKind, change: (list: (string | MediaItem)[]) => (string | MediaItem)[]) =>
+    edit(draft => ({ ...draft, media: { images: [], videos: [], audio: [], ...draft.media, [kind]: change(draft.media?.[kind] ?? []) } }));
+  const addMediaItem = (kind: MediaKind) =>
+    editOwnMedia(kind, list => [...list, kind === 'images' ? '' : { url: '', title: '', description: '' }]);
+  const removeMediaItem = (kind: MediaKind, index: number) => {
+    const own = media[kind][index]?.ownIndex;
+    if (own !== undefined) editOwnMedia(kind, list => list.filter((_, position) => position !== own));
+  };
+  const handleMediaChange = (kind: MediaKind, index: number, field: keyof MediaItem, value: string) => {
+    const row = media[kind][index];
+    if (!row) return;
+    if (row.ownIndex !== undefined) {
+      editOwnMedia(kind, list => list.map((item, position) =>
+        position !== row.ownIndex ? item : typeof item === 'string' ? value : { ...item, [field]: value }));
+    } else if (field === 'description') {
+      setIsDirty(true);
+      setDescriptions(all => ({ ...all, [row.url]: value }));
     }
-  }, [contentMedia, manualMedia, formData.media]);
+  };
 
-  // Hydrate only once per selected ID; subscription updates must preserve drafts.
-  useEffect(() => {
-    if (draftId !== id) {
-      loadedLanguages.current = [];
-      setDraftId(id);
-      setInitializedId(null);
-      setIsDirty(false);
-      setFormData(emptyForm);
-      setManualMedia({ images: [], videos: [], audio: [] });
-    } else if (initializedId === id) {
-      return;
+  const translateTo = async (languages: Language[], failed: string) => {
+    const fields = (type === 'exhibition' ? exhibitionTexts : artifactTexts)(formData);
+    if (fields.length === 0) return notify(t('noGermanContent'));
+    if (languages.length > 1 && !await askToConfirm(t('confirmOverwrite'), t('translateAll'))) return;
 
-    }
-
-    if (id === 'new') {
-      setInitializedId(id);
-    } else if (entity?.id === id) {
-      loadedLanguages.current = Object.keys(entity.translations || {});
-      const normalizedMedia = {
-        images: entity.media?.images || [],
-        videos: entity.media?.videos || [],
-        audio: entity.media?.audio || [],
-      };
-      setFormData({
-        ...entity,
-        media: normalizedMedia,
-        enabledAttributes: entity.enabledAttributes || defaultEnabledAttributes,
-      });
-
-      // Everything that is not in a visible text is the curator's own entry and can be removed.
-      const inTexts = mediaInTexts({ ...entity, enabledAttributes: entity.enabledAttributes || defaultEnabledAttributes }, contentMediaFields);
-      setManualMedia({
-        images: normalizedMedia.images.filter((img: string) => !inTexts.images.includes(img)),
-        videos: normalizedMedia.videos.filter((v: MediaItem) => !inTexts.videos.some(({ url }) => url === v.url)),
-        audio: normalizedMedia.audio.filter((a: MediaItem) => !inTexts.audio.some(({ url }) => url === a.url)),
-      });
-      setInitializedId(id);
-    }
-  }, [id, draftId, initializedId, entity, emptyForm, defaultEnabledAttributes, contentMediaFields]);
-
-  const handleChange = useCallback((field: string, value: unknown) => {
-    setIsDirty(true);
-    setFormData(prev => ({ ...prev, [field]: value }));
-  }, []);
-
-  const handleMediaChange = useCallback((type: 'images' | 'videos' | 'audio', index: number, field: string, value: string) => {
-    const currentMediaArray = formData.media?.[type];
-    if (!currentMediaArray || !Number.isInteger(index) || index < 0 || index >= currentMediaArray.length) return;
-
-    const item = currentMediaArray[index];
-    const url = type === 'images' ? (item as string) : (item as MediaItem).url;
-
-    const isFromContent = type === 'images'
-      ? contentMedia.images.includes(url)
-      : contentMedia[type].some((contentItem: { url: string }) => contentItem.url === url);
-
-    if (isFromContent && field !== 'description') return;
-    setIsDirty(true);
-
-    if (!isFromContent) {
-      const newManual = { ...manualMedia };
-      if (type === 'images') {
-        const manualIndex = newManual.images.indexOf(url);
-        if (manualIndex !== -1) {
-          newManual.images[manualIndex] = value;
-          setManualMedia(newManual);
-        }
-      } else {
-        const manualIndex = newManual[type].findIndex((manualItem: MediaItem) => manualItem.url === url);
-        if (manualIndex !== -1) {
-          newManual[type][manualIndex] = { ...newManual[type][manualIndex], [field]: value };
-          setManualMedia(newManual);
-        }
-      }
-    } else {
-      const newMedia = {
-        images: [...(formData.media?.images || [])],
-        videos: [...(formData.media?.videos || [])],
-        audio: [...(formData.media?.audio || [])],
-      };
-      if (type !== 'images') {
-        newMedia[type][index] = { ...newMedia[type][index], [field]: value } as MediaItem;
-        setFormData(prev => ({ ...prev, media: newMedia }));
-      }
-    }
-  }, [formData.media, contentMedia, manualMedia]);
-
-  const addMediaItem = useCallback((type: 'images' | 'videos' | 'audio') => {
-    setIsDirty(true);
-    const newManual = { ...manualMedia };
-    if (type === 'images') {
-      newManual.images.push('');
-    } else if (type === 'videos') {
-      newManual.videos.push({ url: '', title: '', description: '' });
-    } else {
-      newManual.audio.push({ url: '', title: '', description: '' });
-    }
-    setManualMedia(newManual);
-  }, [manualMedia]);
-
-  const removeMediaItem = useCallback((type: 'images' | 'videos' | 'audio', index: number) => {
-    const currentMediaArray = formData.media?.[type];
-    if (!currentMediaArray || !Number.isInteger(index) || index < 0 || index >= currentMediaArray.length) return;
-
-    const item = currentMediaArray[index];
-    setIsDirty(true);
-    const urlToRemove = type === 'images' ? (item as string) : (item as MediaItem).url;
-    const newManual = { ...manualMedia };
-
-    if (type === 'images') {
-      newManual.images = newManual.images.filter((url: string) => url !== urlToRemove);
-    } else {
-      newManual[type] = (newManual[type] as MediaItem[]).filter((manualItem: MediaItem) => manualItem.url !== urlToRemove);
-    }
-    setManualMedia(newManual);
-  }, [formData.media, manualMedia]);
-
-  const handleTranslationChange = useCallback((lang: string, field: string, value: string) => {
-    setIsDirty(true);
-    setFormData(prev => ({
-      ...prev,
-      translations: {
-        ...prev.translations,
-        [lang]: {
-          ...(prev.translations?.[lang] || {}),
-          [field]: value,
-        },
-      },
-    }));
-  }, []);
-
-  const handleDetailedContentChange = useCallback((lang: string, value: string) => {
-    setIsDirty(true);
-    setFormData(prev => ({
-      ...prev,
-      detailedContent: {
-        ...prev.detailedContent,
-        [lang]: value,
-      },
-    }));
-  }, []);
-
-  const handleTranslationUpdate = useCallback((lang: Language, fieldKey: string, type: 'translation' | 'detailed', value: string, hash: string) => {
-    setIsDirty(true);
-    setFormData(prev => {
-      const newHashes = { ...prev._hashes, [translationHashKey(lang, fieldKey)]: hash };
-      if (type === 'translation') {
-        return {
-          ...prev,
-          _hashes: newHashes,
-          translations: {
-            ...prev.translations,
-            [lang]: {
-              ...(prev.translations?.[lang] || {}),
-              [fieldKey]: value,
-            },
-          },
-        };
-      } else {
-        return {
-          ...prev,
-          _hashes: newHashes,
-          detailedContent: {
-            ...prev.detailedContent,
-            [lang]: value,
-          },
-        };
-      }
-    });
-  }, []);
-
-  const getFieldsToTranslate = useCallback(() => {
-    return getFieldsToTranslateFn(formData);
-  }, [formData, getFieldsToTranslateFn]);
-
-  const getUnifiedTranslations = useCallback(() => {
-    const unified: Record<string, Record<string, string | undefined>> = {};
-    LANGUAGES.forEach(lang => {
-      unified[lang] = {
-        ...(formData.translations?.[lang] || {}),
-        detailed: formData.detailedContent?.[lang],
-      };
-    });
-    return unified;
-  }, [formData.translations, formData.detailedContent]);
-
-  const handleTranslate = useCallback(async () => {
-    if (activeLang === 'de') return alert(t('cannotTranslateSame'));
-    const fields = getFieldsToTranslate();
-    if (fields.length === 0) return alert(t('noGermanContent'));
-
+    const existing = Object.fromEntries(LANGUAGES.map(lang =>
+      [lang, { ...formData.translations?.[lang], detailed: formData.detailedContent?.[lang] }]));
     try {
-      await translateFields(
-        fields,
-        [activeLang],
-        handleTranslationUpdate,
-        formData._hashes || {},
-        getUnifiedTranslations(),
-      );
+      await translateFields(fields, languages, (lang, field, kind, value, hash) => {
+        if (kind === 'translation') handleTranslationChange(lang, field, value);
+        else handleDetailedContentChange(lang, value);
+        edit(draft => ({ ...draft, _hashes: { ...draft._hashes, [translationHashKey(lang, field)]: hash } }));
+      }, formData._hashes || {}, existing);
     } catch {
-      alert(t('translationFailed'));
+      notify(t(failed));
     }
-  }, [activeLang, getFieldsToTranslate, getUnifiedTranslations, formData._hashes, handleTranslationUpdate, t, translateFields]);
+  };
 
-  const handleTranslateAll = useCallback(async () => {
-    const fields = getFieldsToTranslate();
-    if (fields.length === 0) return alert(t('noGermanContent'));
-    if (!confirm(t('confirmOverwrite'))) return;
-
+  /** Write to the server. The editor closes on success and stays open with the draft otherwise. */
+  const write = async (action: () => Promise<unknown>, failed: string) => {
     try {
-      const targetLangs = LANGUAGES.filter(l => l !== 'de');
-      await translateFields(
-        fields,
-        targetLangs,
-        handleTranslationUpdate,
-        formData._hashes || {},
-        getUnifiedTranslations(),
-      );
-    } catch {
-      alert(t('someTranslationsFailed'));
-    }
-  }, [getFieldsToTranslate, getUnifiedTranslations, formData._hashes, handleTranslationUpdate, t, translateFields]);
-
-  const handleSave = useCallback(async () => {
-    if (!isReady || isTranslating || isSaving) return;
-
-    setIsSaving(true);
-    try {
-      const removeLanguages = loadedLanguages.current.filter(lang => !formData.translations?.[lang]?.title);
-      const isValid = await validateAssets(formData);
-      if (!isValid) {
-        alert(t('validationErrors'));
-        return;
-      }
-
-      try {
-        const slug = id === 'new' ? (formData.id || '').toLowerCase() : id;
-        const revision = id === 'new'
-          ? { createOnly: true }
-          : { createOnly: false, expectedRevision: formData.revision ?? 0, expectedDocumentId: formData.documentId };
-        if (contentType === 'exhibition') {
-          await saveExhibition({ ...exhibitionSaveArgs(formData, slug), ...revision, removeLanguages });
-        } else {
-          await saveArtifact({ ...artifactSaveArgs(formData, slug), ...revision, removeLanguages });
-        }
-
-        // refreshData is a no-op with Convex (reactive), but call it for API compat
-        refreshData();
-        onBack(true);
-      } catch (error) {
-        if (error instanceof ContentConflictError) {
-          setValidationErrors([t('contentChangedReload')]);
-          alert(t('contentChangedReload'));
-          return;
-        }
-        console.error('Error saving:', error);
-        alert(t('errorSaving'));
-      }
-    } finally {
-      setIsSaving(false);
-    }
-  }, [isReady, isTranslating, isSaving, id, formData, contentType, validateAssets, saveExhibition, saveArtifact, refreshData, onBack, t, setValidationErrors]);
-
-  const handleDelete = useCallback(async () => {
-    if (id === 'new' || isTranslating || isSaving) return;
-    if (!window.confirm(t(deleteConfirmKey))) return;
-
-    try {
-      const args = {
-        slug: id,
-        expectedRevision: formData.revision ?? 0,
-        expectedDocumentId: formData.documentId,
-      };
-
-      if (contentType === 'exhibition') {
-        await removeExhibition(args);
-      } else {
-        await removeArtifact(args);
-      }
-
-      refreshData();
+      await action();
       onBack(true);
     } catch (error) {
       if (error instanceof ContentConflictError) {
         setValidationErrors([t('contentChangedReload')]);
-        alert(t('contentChangedReload'));
+        notify(t('contentChangedReload'));
         return;
       }
-      console.error('Error deleting:', error);
-      alert(t('errorDeleting'));
+      console.error('Error writing content:', error);
+      notify(t(failed));
     }
-  }, [contentType, id, isTranslating, isSaving, formData.revision, formData.documentId, deleteConfirmKey, removeExhibition, removeArtifact, refreshData, onBack, t, setValidationErrors]);
+  };
+  const version = { expectedRevision: loaded.revision ?? 0, expectedDocumentId: loaded.documentId };
+
+  const handleSave = async () => {
+    if (isTranslating || isSaving) return;
+    clearNotice();
+    setIsSaving(true);
+    try {
+      if (!await validateAssets(formData)) {
+        notify(t('validationErrors'));
+        return;
+      }
+      const slug = loaded.id ?? (formData.id || '').toLowerCase();
+      const options = {
+        ...(isNew ? { createOnly: true } : { createOnly: false, ...version }),
+        removeLanguages: Object.keys(loaded.translations || {}).filter(lang => !formData.translations?.[lang]?.title),
+      };
+      await write(() => type === 'exhibition'
+        ? saveExhibition({ ...exhibitionSaveArgs(formData, slug), ...options })
+        : saveArtifact({ ...artifactSaveArgs(formData, slug), ...options }), 'errorSaving');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!loaded.id || isTranslating || isSaving) return;
+    if (!await askToConfirm(t(type === 'exhibition' ? 'deleteExhibitionConfirm' : 'deleteArtifactConfirm'), t('delete'))) return;
+    clearNotice();
+    const args = { slug: loaded.id, ...version };
+    await write(() => type === 'exhibition' ? removeExhibition(args) : removeArtifact(args), 'errorDeleting');
+  };
 
   return {
-    // State
-    formData,
-    setFormData,
-    isReady,
-    isNotFound,
-    activeLang,
-    setActiveLang,
-    contentMedia,
-    manualMedia,
-
-    // Translation state
-    isTranslating,
-    isSaving,
-    translationProgress,
-
-    // Validation state
-    isValidating,
-    validationErrors,
-    setValidationErrors,
-
-    // Handlers
-    handleChange,
-    handleMediaChange,
-    addMediaItem,
-    removeMediaItem,
-    handleTranslationChange,
-    handleDetailedContentChange,
-    handleTranslate,
-    handleTranslateAll,
-    handleSave,
-    handleDelete,
-
-    // Utilities
-    t,
-    languages: LANGUAGES,
+    formData, media, isNew,
+    activeLang, setActiveLang,
+    isTranslating, translationProgress, isSaving,
+    isValidating, validationErrors, setValidationErrors,
+    handleChange, handleTranslationChange, handleDetailedContentChange,
+    handleMediaChange, addMediaItem, removeMediaItem,
+    handleTranslate: () => translateTo([activeLang], 'translationFailed'),
+    handleTranslateAll: () => translateTo(LANGUAGES.filter(lang => lang !== 'de'), 'someTranslationsFailed'),
+    handleSave, handleDelete,
   };
 }

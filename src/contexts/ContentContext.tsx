@@ -10,7 +10,7 @@ import {
   type ConvexArtifact,
   type ConvexAsset,
 } from '../utils/convexConverters';
-import type { Exhibition, Artifact, Asset, RawExhibitionsData, RawArtifactsData } from '../types';
+import type { Exhibition, Artifact, Asset } from '../types';
 
 // ── Types ────────────────────────────────────────────────────────
 
@@ -19,11 +19,8 @@ interface ContentContextType {
   artifacts: Artifact[];
   assets: Record<string, Asset>;
   featuredExhibitionId: string;
-  refreshData: () => Promise<void>;
   getExhibitionById: (id: string) => Exhibition | undefined;
   getArtifactById: (id: string) => Artifact | undefined;
-  getRawArtifactById: (id: string) => Record<string, unknown> | undefined;
-  getRawExhibitionById: (id: string) => Record<string, unknown> | undefined;
   getArtifactsByExhibition: (exhibitionId: string) => Artifact[];
   findByQRCode: (qrCode: string) => { type: 'artifact' | 'exhibition' | null; item: Artifact | Exhibition | null };
   resolveAsset: (idOrUrl: string) => Asset | undefined;
@@ -82,42 +79,13 @@ export const ContentProvider: React.FC<{ children: ReactNode }> = ({ children })
     return urlToAsset.get(idOrUrl);
   }, [assetsMap, urlToAsset]);
 
-  // Build raw maps once — reused by both getRaw* functions and translated data
-  const rawExhibitionsMap = useMemo<Record<string, Record<string, unknown>>>(() => {
-    if (!convexExhibitions) return {};
-    const map: Record<string, Record<string, unknown>> = {};
-    for (const ex of convexExhibitions) {
-      map[ex.slug] = convexExhibitionToRaw(ex);
-    }
-    return map;
-  }, [convexExhibitions]);
+  const exhibitions = useMemo(() => (convexExhibitions ?? []).map(exhibition =>
+    getTranslatedContent(convexExhibitionToRaw(exhibition), currentLanguage, 'de', resolveAsset) as Exhibition
+  ), [convexExhibitions, currentLanguage, resolveAsset]);
 
-  const rawArtifactsMap = useMemo<Record<string, Record<string, unknown>>>(() => {
-    if (!convexArtifacts) return {};
-    const map: Record<string, Record<string, unknown>> = {};
-    for (const art of convexArtifacts) {
-      map[art.slug] = convexArtifactToRaw(art);
-    }
-    return map;
-  }, [convexArtifacts]);
-
-  // Translated exhibitions — reuses rawExhibitionsMap (no double conversion)
-  const exhibitions = useMemo<Exhibition[]>(() => {
-    const rawEntries = Object.values(rawExhibitionsMap);
-    if (rawEntries.length === 0) return [];
-    return rawEntries.map(raw =>
-      getTranslatedContent(raw, currentLanguage, 'de', resolveAsset)
-    ) as Exhibition[];
-  }, [rawExhibitionsMap, currentLanguage, resolveAsset]);
-
-  // Translated artifacts — reuses rawArtifactsMap (no double conversion)
-  const artifacts = useMemo<Artifact[]>(() => {
-    const rawEntries = Object.values(rawArtifactsMap);
-    if (rawEntries.length === 0) return [];
-    return rawEntries.map(raw =>
-      getTranslatedContent(raw, currentLanguage, 'de', resolveAsset)
-    ) as Artifact[];
-  }, [rawArtifactsMap, currentLanguage, resolveAsset]);
+  const artifacts = useMemo(() => (convexArtifacts ?? []).map(artifact =>
+    getTranslatedContent(convexArtifactToRaw(artifact), currentLanguage, 'de', resolveAsset) as Artifact
+  ), [convexArtifacts, currentLanguage, resolveAsset]);
 
   const featuredExhibitionId = featuredSlug ?? '';
 
@@ -132,14 +100,14 @@ export const ContentProvider: React.FC<{ children: ReactNode }> = ({ children })
   const getArtifactsByExhibition = useCallback((exhibitionId: string): Artifact[] => {
     const exhibition = exhibitions.find(ex => ex.id === exhibitionId);
     const listedIds = exhibition?.artifacts || [];
-    // Curators choose the order; objects missing from the list follow it.
+    // The list only gives the order; objects missing from it come last.
     const position = (art: Artifact) => {
       const index = listedIds.indexOf(art.id);
       return index === -1 ? listedIds.length : index;
     };
 
     return artifacts
-      .filter(art => listedIds.includes(art.id) || art.exhibition === exhibitionId)
+      .filter(art => art.exhibition === exhibitionId)
       .sort((a, b) => position(a) - position(b));
   }, [exhibitions, artifacts]);
 
@@ -168,31 +136,13 @@ export const ContentProvider: React.FC<{ children: ReactNode }> = ({ children })
     return exhibition ? { type: 'exhibition', item: exhibition } : unknown;
   }, [artifacts, exhibitions, getArtifactById, getExhibitionById]);
 
-  // getRaw* returns language-filtered data (current lang + de).
-  // Admin editors that need all languages use useQuery(api.*.getBySlug) directly.
-  const getRawArtifactById = useCallback((id: string): Record<string, unknown> | undefined => {
-    return rawArtifactsMap[id];
-  }, [rawArtifactsMap]);
-
-  const getRawExhibitionById = useCallback((id: string): Record<string, unknown> | undefined => {
-    return rawExhibitionsMap[id];
-  }, [rawExhibitionsMap]);
-
-  // refreshData is a no-op with Convex (data is reactive)
-  const refreshData = useCallback(async () => {
-    // Convex subscriptions auto-update, no manual refresh needed
-  }, []);
-
   const value: ContentContextType = {
     exhibitions,
     artifacts,
     assets: assetsMap,
     featuredExhibitionId,
-    refreshData,
     getExhibitionById,
     getArtifactById,
-    getRawArtifactById,
-    getRawExhibitionById,
     getArtifactsByExhibition,
     findByQRCode,
     resolveAsset,
@@ -215,6 +165,3 @@ export const useContent = () => {
   }
   return context;
 };
-
-// Re-export the types needed by the old ContentContext consumers
-export type { RawExhibitionsData, RawArtifactsData };

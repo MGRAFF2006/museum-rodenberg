@@ -10,16 +10,6 @@ const sourceData = Object.fromEntries(['assets', 'exhibitions', 'artifacts'].map
   `src/content/${name}.json`, readFileSync(new URL(`src/content/${name}.json`, root), 'utf8'),
 ]));
 
-test('former server migration rejects with the existing seed command instead of reporting success', async () => {
-  const source = readFileSync(new URL('convex/migrate.ts', root), 'utf8');
-  const compiled = ts.transpileModule(source, {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-  }).outputText;
-  const exports = {};
-  runInNewContext(compiled, { exports, require: () => ({ internalAction: (definition) => definition.handler }) });
-  await assert.rejects(exports.run(), /node scripts\/migrate-to-convex\.mjs; see docs\/content-seeding\.md/);
-});
-
 async function seed({ secret = 'fixture-write-token', failAt = -1, existing = false, failQuery = false } = {}) {
   const writes = [];
   const queries = [];

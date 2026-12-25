@@ -61,7 +61,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
       }
 
       // A generated URL label must wrap anywhere, even in a table cell.
-      const wrap = node?.properties?.[URL_LABEL_PROPERTY] ? ' overflow-wrap-anywhere' : '';
+      const wrap = node?.properties?.[URL_LABEL_PROPERTY] ? ' [overflow-wrap:anywhere]' : '';
       return (
         <a href={href} target="_blank" rel="noopener noreferrer" className={`text-primary-600 hover:text-primary-700 underline${wrap}`}>
           <InsideLink.Provider value={true}>{children}</InsideLink.Provider>

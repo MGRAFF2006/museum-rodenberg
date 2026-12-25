@@ -1,7 +1,12 @@
-import { describe, it, expect } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { useSearch } from '../useSearch';
 import type { Exhibition, Artifact } from '../../types';
+
+const query = vi.hoisted(() => vi.fn());
+vi.mock('convex/react', () => ({ useQuery: query }));
+vi.mock('../useLanguage', () => ({ useLanguage: () => ({ currentLanguage: 'en' }) }));
+beforeEach(() => { query.mockReset().mockReturnValue(undefined); });
 
 const mockExhibitions: Exhibition[] = [
   {
@@ -139,5 +144,34 @@ describe('useSearch', () => {
     }];
     const { result } = renderHook(() => useSearch('Minimal', [], sparse));
     expect(result.current.artifacts).toHaveLength(1);
+  });
+
+  it.each([
+    ['subtitle', { subtitle: 'Vier Lebenswege' }], ['organizer', { organizer: 'Vier' }], ['location', { location: 'Saal vier' }],
+  ])('matches exhibitions by %s', (_field, extra) => {
+    const { result } = renderHook(() => useSearch('vier', [mockExhibitions[1], { ...mockExhibitions[0], ...extra }], []));
+    expect(result.current.exhibitions.map(({ id }) => id)).toEqual(['ex1']);
+  });
+
+  it.each([
+    ['artist', { artist: 'Unknown smith' }], ['significance', { significance: 'Made by a smith' }], ['provenance', { provenance: 'Smithy' }],
+  ])('matches artifacts by %s', (_field, extra) => {
+    const { result } = renderHook(() => useSearch('smith', [], [mockArtifacts[0], { ...mockArtifacts[1], ...extra }]));
+    expect(result.current.artifacts.map(({ id }) => id)).toEqual(['art2']);
+  });
+
+  it('adds what only the long texts contain, and says while they are still being searched', () => {
+    const { result, rerender } = renderHook(() => useSearch(' Organ ', mockExhibitions, mockArtifacts));
+    expect(query).toHaveBeenLastCalledWith(expect.anything(), { query: 'organ', language: 'en' });
+    expect(result.current).toEqual({ exhibitions: [], artifacts: [], isPending: true });
+    query.mockReturnValue({ exhibitions: ['ex2'], artifacts: ['art1', 'removed'] });
+    rerender();
+    expect(result.current).toEqual({ exhibitions: [mockExhibitions[1]], artifacts: [mockArtifacts[0]], isPending: false });
+  });
+
+  it('does not search the long texts for one or two letters', () => {
+    const { result } = renderHook(() => useSearch('or', mockExhibitions, mockArtifacts));
+    expect(query).toHaveBeenLastCalledWith(expect.anything(), 'skip');
+    expect(result.current.isPending).toBe(false);
   });
 });

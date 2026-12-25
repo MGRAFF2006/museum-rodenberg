@@ -11,17 +11,6 @@ export const list = query({
   },
 });
 
-/** Get an asset by its assetId (the original ID string). */
-export const getByAssetId = query({
-  args: { assetId: v.string() },
-  handler: async (ctx, args) => {
-    return await ctx.db
-      .query("assets")
-      .withIndex("by_assetId", (q) => q.eq("assetId", args.assetId))
-      .first();
-  },
-});
-
 // ── Mutations ────────────────────────────────────────────────────
 
 /** Create or update an asset. */
