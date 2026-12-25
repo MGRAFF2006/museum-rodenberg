@@ -33,6 +33,9 @@ export function isAuthenticated(): boolean {
   return !!getToken();
 }
 
+/** When the server stops accepting a session, see server/session.js. */
+export const expiryOf = (token: string): number => Number(token.split('.')[0]);
+
 let currentLogin = 0;
 
 /** Ignore the answer to a login that is still under way. */

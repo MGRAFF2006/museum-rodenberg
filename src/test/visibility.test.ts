@@ -15,7 +15,8 @@ const text = (type: string, id: string) => ({
   _id: `text-${id}`, [`${type}Id`]: id, language: 'de', title: id, subtitle: 'Geheim', artist: 'Geheim', description: 'Geheim', detailedContent: 'Geheim',
 });
 const { db } = memoryDatabase({
-  exhibitions: [{ _id: 'open', slug: 'open' }, { _id: 'planned', slug: 'planned', isDraft: true }],
+  exhibitions: [{ _id: 'open', slug: 'open', artifactSlugs: ['shown', 'unready'] }, { _id: 'planned', slug: 'planned', isDraft: true }],
+  settings: [{ _id: 'featured', key: 'featured_exhibition', value: 'planned' }],
   exhibition_translations: [text('exhibition', 'open'), text('exhibition', 'planned')],
   artifacts: [
     { _id: 'shown', slug: 'shown', exhibitionSlug: 'planned', provenance: 'Geheim', enabledAttributes: ['materials'], materials: ['Holz'] },
@@ -44,6 +45,21 @@ it('does not name the draft exhibition of a public object', async () => {
   expect(await ask(artifacts.getBySlug, { slug: 'shown' })).not.toHaveProperty('exhibitionSlug', 'planned');
   expect(JSON.stringify(await ask(artifacts.listForLanguage, {}))).not.toContain('planned');
   expect(await ask(artifacts.getBySlug, { slug: 'shown', session })).toHaveProperty('exhibitionSlug', 'planned');
+});
+
+it('does not name drafts in the order of objects or on the start page', async () => {
+  for (const answer of [await ask(exhibitions.getBySlug, { slug: 'open' }), (await ask(exhibitions.listForLanguage, {}))[0]]) {
+    expect(answer).toHaveProperty('artifactSlugs', ['shown']);
+  }
+  expect(await ask(exhibitions.getBySlug, { slug: 'open', session })).toHaveProperty('artifactSlugs', ['shown', 'unready']);
+  expect(await ask(exhibitions.getFeatured, {})).toBeNull();
+});
+
+it('refuses to save for pages that do not know drafts and loaded items without hidden fields', () => {
+  for (const save of [artifacts.save, exhibitions.save]) {
+    const args = JSON.parse((save as unknown as { exportArgs: () => string }).exportArgs());
+    expect(args.value.isDraft).toMatchObject({ optional: false });
+  }
 });
 
 it('never sends hidden fields to the website', async () => {

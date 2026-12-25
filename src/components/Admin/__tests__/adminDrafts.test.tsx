@@ -169,3 +169,22 @@ it('asks for a login above the labels when a request from the dashboard fails la
   fireEvent.click(screen.getByRole('button', { name: 'cancel' }));
   expect((await request).status).toBe(401);
 });
+
+it('asks for a login when the session has expired and when it expires during work', async () => {
+  const expiringIn = (seconds: number) => `${Date.now() + seconds * 1000}.mark.signature`;
+  setToken(expiringIn(-1));
+  await openEditor(true);
+  expect(await screen.findByRole('dialog')).toBeInTheDocument();
+  expect(screen.getByLabelText('draft')).toBeInTheDocument();
+  vi.useFakeTimers();
+  try {
+    fireEvent.click(screen.getByText('cancel'));
+    await act(async () => {});
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    act(() => setToken(expiringIn(60)));
+    await act(async () => { vi.advanceTimersByTime(59_000); });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await act(async () => { vi.advanceTimersByTime(1000); });
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  } finally { vi.useRealTimers(); }
+});

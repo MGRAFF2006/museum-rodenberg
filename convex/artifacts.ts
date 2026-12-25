@@ -76,7 +76,7 @@ export const getForEditing = query({
 
 /** Create or update an artifact. */
 export const save = mutation({
-  args: { ...saveOptions, ...artifactFields, translations: v.array(v.object(artifactTextFields)) },
+  args: { ...artifactFields, ...saveOptions, translations: v.array(v.object(artifactTextFields)) },
   handler: async (ctx, args) => {
     const {
       serverSecret, createOnly, replaceTranslations, removeLanguages,

@@ -1,13 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { useBlocker } from 'react-router-dom';
 import { useLanguage } from '../../hooks/useLanguage';
+import { useSession } from '../../hooks/useSession';
 import { AdminLogin } from './AdminLogin';
 import { LabelSheet } from './LabelSheet';
 import { LoginDialog } from './LoginDialog';
 import { AdminDashboard } from './AdminDashboard';
 import { ItemEditor } from './ItemEditor';
 import { askToConfirm } from '../../utils/feedback';
-import { cancelLogin, login as serverLogin, logout as serverLogout, isAuthenticated as checkAuth, setLoginPrompt } from '../../utils/auth';
+import { cancelLogin, expiryOf, login as serverLogin, logout as serverLogout, isAuthenticated as checkAuth, renewSession, setLoginPrompt } from '../../utils/auth';
 
 export const Admin: React.FC = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -34,6 +35,14 @@ export const Admin: React.FC = () => {
       giveUp(); // Requests must not wait for a dialog that is gone.
     };
   }, []);
+
+  // Without a valid session the lists would silently lack the drafts.
+  const session = useSession();
+  useEffect(() => {
+    if (!isAuthenticated || !session || !expiryOf(session)) return;
+    const timer = setTimeout(() => void renewSession(session), Math.max(0, expiryOf(session) - Date.now()));
+    return () => clearTimeout(timer);
+  }, [isAuthenticated, session]);
 
   const question = t('discardChanges');
   const answer = t('discard');
