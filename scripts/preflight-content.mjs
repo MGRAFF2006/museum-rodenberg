@@ -29,6 +29,7 @@ export function readContent(args) {
     const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
     return Object.fromEntries(['exhibitions', 'artifacts'].map(table => {
       const source = JSON.parse(fs.readFileSync(path.join(root, 'src/content', `${table}.json`), 'utf8'))[table];
+      if (!source || typeof source !== 'object' || Array.isArray(source)) throw new Error('Seeds must be records by slug');
       return [table, Object.entries(source).map(([slug, item]) => ({ ...item, slug }))];
     }));
   }

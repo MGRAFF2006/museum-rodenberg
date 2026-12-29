@@ -124,6 +124,10 @@ for (const mode of ['express', 'vite'] as const) {
     const stale = await request('/content-write', body, token);
     expect(stale.status).toBe(409);
     expect(await stale.json()).toEqual({ code: 'STALE_CONTENT', error: 'Content changed. Reopen it before saving.' });
+    mutation.mockRejectedValueOnce(new ConvexError({ code: 'QR_CONFLICT', sensitiveDetail: credential }));
+    const taken = await request('/content-write', body, token);
+    expect(taken.status).toBe(409);
+    expect(await taken.json()).toEqual({ code: 'QR_CONFLICT', error: expect.not.stringContaining(credential) });
     await request('/logout', {}, token);
     expect((await request('/content-write', body, token)).status).toBe(401);
     const loggedIn = await (await request('/login', { password: 'fixture-password' })).json();

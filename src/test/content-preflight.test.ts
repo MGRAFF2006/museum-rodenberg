@@ -3,7 +3,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { auditContent, readContent } from '../../scripts/preflight-content.mjs';
 
 describe('read-only content preflight', () => {
@@ -26,6 +26,12 @@ describe('read-only content preflight', () => {
     expect(() => auditContent({ exhibitions: [] })).toThrow('collections');
     expect(() => auditContent({ exhibitions: [], artifacts: [{ slug: 'incomplete' }] })).toThrow('fields');
     expect(() => readContent(['--invalid'])).toThrow('Usage');
+  });
+
+  it.each(['false', '[]', 'null', '"text"'])('refuses seeds that are no record of items (%s)', value => {
+    const read = vi.spyOn(fs, 'readFileSync').mockReturnValue(`{ "exhibitions": ${value}, "artifacts": ${value} }`);
+    try { expect(() => readContent(['--seeds'])).toThrow('Seeds'); }
+    finally { read.mockRestore(); }
   });
 
   it('audits every committed seed without contacting a backend or reading environment files', () => {
