@@ -25,6 +25,7 @@ export function useBulkTranslation() {
     const { signal } = run.current = new AbortController();
     try {
       for (const [index, item] of items.entries()) {
+        if (signal.aborted) return result;
         setProgress({ current: index + 1, total: items.length, title: item.title });
         // Lists only carry the current language and no long texts, so load the full record.
         let record: EntityRecord | null;
@@ -33,6 +34,7 @@ export function useBulkTranslation() {
         } catch (error) {
           console.error('Bulk translation could not load:', item.id, error);
           result.failed.push(item.title);
+          if (!getToken()) return result; // Nobody logged in again. The next item would only ask once more.
           continue;
         }
         if (signal.aborted) return result;
@@ -68,6 +70,7 @@ export function useBulkTranslation() {
           // For example someone else changed this record meanwhile; the others can still be saved.
           console.error('Bulk translation not saved:', item.id, error);
           result.failed.push(item.title);
+          if (!getToken()) return result;
         }
       }
       return result;

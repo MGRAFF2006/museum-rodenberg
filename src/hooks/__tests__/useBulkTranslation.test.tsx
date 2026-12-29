@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
-import { setLoginPrompt, setToken } from '../../utils/auth';
+import { clearToken, setLoginPrompt, setToken } from '../../utils/auth';
 import { useBulkTranslation, type BulkItem } from '../useBulkTranslation';
 
 const mocks = vi.hoisted(() => ({
@@ -117,4 +117,18 @@ it('asks for a new login instead of translating an incomplete record', async () 
   setToken('expired');
   setLoginPrompt(async () => { setToken('valid'); return true; });
   await act(async () => { expect(await result.current.translateAll(items('a'))).toMatchObject({ saved: 1, failed: [] }); });
+});
+
+it('asks only once when nobody logs in again, whether the session ends before loading or saving', async () => {
+  const { result } = renderHook(useBulkTranslation);
+  const prompt = vi.fn(async () => false);
+  setLoginPrompt(prompt);
+  setToken('expired');
+  await act(async () => { expect(await result.current.translateAll(items('a', 'b'))).toEqual({ saved: 0, failed: ['a'], unreachable: false }); });
+  expect(prompt).toHaveBeenCalledOnce();
+
+  setToken('valid');
+  mocks.save = async () => { clearToken(); throw new Error('Please log in again'); }; // What a declined login leaves behind.
+  await act(async () => { expect(await result.current.translateAll(items('a', 'b'))).toEqual({ saved: 0, failed: ['a'], unreachable: false }); });
+  expect(prompt).toHaveBeenCalledOnce();
 });

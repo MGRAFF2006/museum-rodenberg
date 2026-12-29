@@ -9,12 +9,13 @@
 const TOKEN_KEY = 'admin-auth-token';
 
 const listeners = new Set<() => void>();
-// Used where the browser blocks its storage, which must not keep visitors from reading the museum.
-let memoryToken: string | null = null;
+// Set when the browser blocks its storage or has no space left, and then counts instead of a stored token.
+let unstoredToken: string | null = null;
 
 export function getToken(): string | null {
+  if (unstoredToken) return unstoredToken;
   try { return sessionStorage.getItem(TOKEN_KEY); }
-  catch { return memoryToken; }
+  catch { return null; } // Visitors must be able to read the museum anyway.
 }
 
 export function subscribeToToken(listener: () => void): () => void {
@@ -23,14 +24,15 @@ export function subscribeToToken(listener: () => void): () => void {
 }
 
 export function setToken(token: string): void {
-  memoryToken = token;
-  try { sessionStorage.setItem(TOKEN_KEY, token); } catch { /* kept in memory */ }
+  unstoredToken = null;
+  try { sessionStorage.setItem(TOKEN_KEY, token); }
+  catch { unstoredToken = token; }
   listeners.forEach(listener => listener());
 }
 
 export function clearToken(): void {
-  memoryToken = null;
-  try { sessionStorage.removeItem(TOKEN_KEY); } catch { /* kept in memory */ }
+  unstoredToken = null;
+  try { sessionStorage.removeItem(TOKEN_KEY); } catch { /* nothing is stored then */ }
   listeners.forEach(listener => listener());
 }
 
