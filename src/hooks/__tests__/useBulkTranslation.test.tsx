@@ -8,8 +8,9 @@ const mocks = vi.hoisted(() => ({
   saved: [] as Array<Record<string, unknown>>,
   translate: async (text: string, language: string) => `${language}:${text}`,
   save: async () => {},
+  load: async () => {},
 }));
-const convex = vi.hoisted(() => ({ query: async (_name: string, { slug, session }: { slug: string; session: string }) => session === 'valid' ? mocks.records[slug] ?? null : 'LOGIN_REQUIRED' }));
+const convex = vi.hoisted(() => ({ query: async (_name: string, { slug, session }: { slug: string; session: string }) => (await mocks.load(), session) === 'valid' ? mocks.records[slug] ?? null : 'LOGIN_REQUIRED' }));
 vi.mock('convex/react', () => ({ useConvex: () => convex }));
 vi.mock('../../../convex/_generated/api', () => ({ api: {
   exhibitions: { getForEditing: 'exhibition', save: 'exhibitions:save' }, artifacts: { getForEditing: 'artifact', save: 'artifacts:save' },
@@ -40,6 +41,7 @@ beforeEach(() => {
   mocks.saved.length = 0;
   mocks.translate = async (text, language) => `${language}:${text}`;
   mocks.save = async () => {};
+  mocks.load = async () => {};
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 
@@ -131,4 +133,30 @@ it('asks only once when nobody logs in again, whether the session ends before lo
   mocks.save = async () => { clearToken(); throw new Error('Please log in again'); }; // What a declined login leaves behind.
   await act(async () => { expect(await result.current.translateAll(items('a', 'b'))).toEqual({ saved: 0, failed: ['a'], unreachable: false }); });
   expect(prompt).toHaveBeenCalledOnce();
+});
+
+it('asks for no login after it was stopped', async () => {
+  setToken('expired');
+  const prompt = vi.fn(async () => { setToken('valid'); return true; });
+  setLoginPrompt(prompt);
+  let answer = () => {};
+  mocks.load = () => new Promise<void>(resolve => { answer = resolve; });
+  const { result } = renderHook(useBulkTranslation);
+  await act(async () => {
+    const run = result.current.translateAll(items('a', 'b'));
+    result.current.stop();
+    answer();
+    expect(await run).toEqual({ saved: 0, failed: [], unreachable: false });
+  });
+  expect(prompt).not.toHaveBeenCalled();
+});
+
+it('loads nothing more when it was stopped during the login', async () => {
+  setToken('expired');
+  const { result } = renderHook(useBulkTranslation);
+  setLoginPrompt(async () => { setToken('valid'); result.current.stop(); return true; });
+  const load = vi.fn(async () => {});
+  mocks.load = load;
+  await act(async () => { expect(await result.current.translateAll(items('a', 'b'))).toMatchObject({ saved: 0, failed: [] }); });
+  expect(load).toHaveBeenCalledOnce();
 });

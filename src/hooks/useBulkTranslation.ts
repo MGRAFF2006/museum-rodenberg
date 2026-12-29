@@ -85,8 +85,9 @@ export function useBulkTranslation() {
         ? await convex.query(api.exhibitions.getForEditing, query).then(found => typeof found === 'object' && found ? convexExhibitionToRaw(found) : found)
         : await convex.query(api.artifacts.getForEditing, query).then(found => typeof found === 'object' && found ? convexArtifactToRaw(found) : found);
       if (record !== 'LOGIN_REQUIRED') return record;
+      if (signal.aborted) return null;
       if (!await renewSession(session)) throw new Error('Login required');
-      return loadRecord({ type, id });
+      return signal.aborted ? null : loadRecord({ type, id });
     }
   }, [convex, saveExhibition, saveArtifact]);
 
