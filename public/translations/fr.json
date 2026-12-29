@@ -60,6 +60,7 @@
   "period": "Période",
   "pitch": "Emplacement",
   "provenance": "Provenance",
+  "qrCodeAlreadyAssigned": "Ce code QR est déjà attribué à un autre objet ou à une autre exposition. Choisissez un autre code QR.",
   "qrCodeNotRecognized": "Code QR non reconnu.",
   "qrScanner": "Scanner de code QR",
   "qrScannerText": "Dirigez votre caméra vers un code QR.",
@@ -136,6 +137,5 @@
   "playbackSpeed": "Vitesse",
   "playbackPosition": "Position dans l’enregistrement",
   "volume": "Volume",
-  "mute": "Couper le son",
-  "qrCodeAlreadyAssigned": "Ce code QR est déjà attribué à un autre objet ou à une autre exposition. Choisissez un autre code QR."
+  "mute": "Couper le son"
 }

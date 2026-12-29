@@ -33,8 +33,8 @@ it('distinguishes QR conflicts from stale drafts and hides response details', as
   setToken('browser-session');
   const fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({ code: 'QR_CONFLICT', error: 'fixture-private-detail' }), { status: 409 }));
   vi.stubGlobal('fetch', fetch);
-  const { result } = renderHook(() => useProtectedMutation(api.artifacts.save));
-  const args = { slug: 'fixture', qrCode: 'duplicate', image: '', translations: [] };
+  const { result } = renderHook(() => useProtectedMutation(api.artifacts.remove));
+  const args = { slug: 'fixture' };
   await expect(result.current(args)).rejects.toBeInstanceOf(ContentQRCodeError);
   fetch.mockResolvedValueOnce(new Response('{}', { status: 409 }));
   await expect(result.current(args)).rejects.toThrow('Failed to write content');

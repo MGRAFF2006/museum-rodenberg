@@ -60,6 +60,7 @@
   "period": "Periodo",
   "pitch": "Piatto",
   "provenance": "Provenienza",
+  "qrCodeAlreadyAssigned": "Questo codice QR è già assegnato a un altro oggetto o a un’altra mostra. Scegli un altro codice QR.",
   "qrCodeNotRecognized": "Codice QR non riconosciuto.",
   "qrScanner": "Scanner QR",
   "qrScannerText": "Inquadra un codice QR.",
@@ -136,6 +137,5 @@
   "playbackSpeed": "Velocità",
   "playbackPosition": "Posizione nella registrazione",
   "volume": "Volume",
-  "mute": "Disattiva audio",
-  "qrCodeAlreadyAssigned": "Questo codice QR è già assegnato a un altro oggetto o a un’altra mostra. Scegli un altro codice QR."
+  "mute": "Disattiva audio"
 }
