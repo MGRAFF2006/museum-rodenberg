@@ -29,7 +29,8 @@ function QrCode({ text }: { text: string }) {
 export const LabelSheet: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const { exhibitions, artifacts } = useContentData();
   const { currentLanguage, t } = useLanguage();
-  const [excluded, setExcluded] = useState<ReadonlySet<string>>(new Set());
+  // Drafts are not chosen at first, because visitors cannot open them yet.
+  const [choices, setChoices] = useState<ReadonlyMap<string, boolean>>(new Map());
 
   const groups = [
     { name: t('exhibitions'), type: 'exhibition', items: exhibitions },
@@ -37,19 +38,14 @@ export const LabelSheet: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   ].map(({ name, type, items }) => ({
     name,
     labels: items.map(item => ({
-      path: `/${type}/${encodeURIComponent(item.id)}`, title: item.title, language: fieldLanguage(item, 'title', currentLanguage),
+      path: `/${type}/${encodeURIComponent(item.id)}`, title: item.title, language: fieldLanguage(item, 'title', currentLanguage), isDraft: item.isDraft,
     })),
   }));
-  const chosen = groups.flatMap(group => group.labels).filter(label => !excluded.has(label.path));
+  const isChosen = ({ path, isDraft }: { path: string; isDraft?: boolean }) => choices.get(path) ?? !isDraft;
+  const chosen = groups.flatMap(group => group.labels).filter(isChosen);
 
-  const choose = (paths: string[], include: boolean) => setExcluded(previous => {
-    const next = new Set(previous);
-    for (const path of paths) {
-      if (include) next.delete(path);
-      else next.add(path);
-    }
-    return next;
-  });
+  const choose = (paths: string[], include: boolean) =>
+    setChoices(previous => new Map([...previous, ...paths.map(path => [path, include] as const)]));
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-8 print:p-0 print:max-w-none">
@@ -70,10 +66,11 @@ export const LabelSheet: React.FC<{ onBack: () => void }> = ({ onBack }) => {
               <button type="button" onClick={() => choose(labels.map(label => label.path), false)}>{t('selectNone')}</button>
             </div>
             <div className="grid sm:grid-cols-2 gap-2">
-              {labels.map(({ path, title, language }) => (
+              {labels.map(({ path, title, language, isDraft }) => (
                 <label key={path} className="flex items-center gap-2">
-                  <input type="checkbox" checked={!excluded.has(path)} onChange={event => choose([path], event.target.checked)} />
-                  <span lang={language}>{title}</span>
+                  <input type="checkbox" checked={isChosen({ path, isDraft })} onChange={event => choose([path], event.target.checked)} />
+                  <span lang={language}>{title}</span>{' '}
+                  {isDraft && <span className="badge badge-accent">{t('draft')}</span>}
                 </label>
               ))}
             </div>
