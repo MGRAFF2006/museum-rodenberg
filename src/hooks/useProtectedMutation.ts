@@ -6,6 +6,10 @@ export class ContentConflictError extends Error {
   readonly code = 'STALE_CONTENT';
 }
 
+export class ContentQRCodeError extends Error {
+  readonly code = 'QR_CONFLICT';
+}
+
 export class AssetInUseError extends Error {
   constructor(readonly usedBy: string[]) {
     super('Asset is still in use');
@@ -23,8 +27,9 @@ export function useProtectedMutation<Mutation extends FunctionReference<'mutatio
     });
     if (response.status === 409) {
       const conflict = await response.json().catch(() => null);
+      if (conflict?.code === 'QR_CONFLICT') throw new ContentQRCodeError('QR code is already assigned to another item.');
       if (conflict?.code === 'ASSET_IN_USE') throw new AssetInUseError(conflict.usedBy);
-      throw new ContentConflictError('Content changed. Reopen it before saving.');
+      if (conflict?.code === 'STALE_CONTENT') throw new ContentConflictError('Content changed. Reopen it before saving.');
     }
     if (!response.ok) throw new Error(response.status === 401 ? 'Please log in again' : 'Failed to write content');
     const data = await response.json();

@@ -60,6 +60,7 @@
   "period": "Okres",
   "pitch": "Pitch",
   "provenance": "Pochodzenie",
+  "qrCodeAlreadyAssigned": "Ten kod QR jest już przypisany do innego obiektu lub wystawy. Wybierz inny kod QR.",
   "qrCodeNotRecognized": "Nie rozpoznano kodu QR.",
   "qrScanner": "Skaner QR",
   "qrScannerText": "Skieruj aparat na kod QR.",

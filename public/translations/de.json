@@ -59,6 +59,7 @@
   "period": "Zeitraum",
   "pitch": "Tonhöhe",
   "provenance": "Herkunft",
+  "qrCodeAlreadyAssigned": "Dieser QR-Code ist bereits einem anderen Objekt oder einer anderen Ausstellung zugeordnet. Wähle einen anderen QR-Code.",
   "qrCodeNotRecognized": "QR-Code nicht erkannt. Bitte versuchen Sie es erneut.",
   "qrScanner": "QR-Code Scanner",
   "qrScannerText": "Richten Sie Ihre Kamera auf den QR-Code eines Exponats, um direkt zu dessen Informationen zu gelangen.",

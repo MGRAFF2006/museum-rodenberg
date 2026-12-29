@@ -9,7 +9,7 @@ import { translationHashKey } from '../utils/translationUtils';
 import { useAssetValidation } from './useAssetValidation';
 import { useContentTranslation } from './useContentTranslation';
 import { useLanguage } from './useLanguage';
-import { ContentConflictError, useProtectedMutation } from './useProtectedMutation';
+import { ContentConflictError, ContentQRCodeError, useProtectedMutation } from './useProtectedMutation';
 
 export interface EditorConfig {
   type: ItemType;
@@ -110,6 +110,11 @@ export function useEditorForm({ type, stored, onBack, onUnsavedChange }: EditorC
       if (error instanceof ContentConflictError) {
         setValidationErrors([t('contentChangedReload')]);
         notify(t('contentChangedReload'));
+        return;
+      }
+      if (error instanceof ContentQRCodeError) {
+        setValidationErrors([t('qrCodeAlreadyAssigned')]);
+        notify(t('qrCodeAlreadyAssigned'));
         return;
       }
       console.error('Error writing content:', error);

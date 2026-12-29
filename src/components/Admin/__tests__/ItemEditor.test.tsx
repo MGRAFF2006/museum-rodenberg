@@ -81,13 +81,13 @@ describe.each(['artifact', 'exhibition'] as const)('%s editor', type => {
   });
 });
 
-it('only offers objects a QR code and an exhibition', () => {
+it('offers both a QR code, but only objects an exhibition', () => {
   mocks.query.mockReturnValue(record('first'));
   const { unmount } = render(<ItemEditor type="artifact" id="first" onBack={mocks.onBack} />);
   expect(screen.getByRole('textbox', { name: 'qrCodeKey' })).toHaveValue('qr-first');
   expect(screen.getByRole('combobox', { name: 'exhibitions' })).toHaveTextContent('Room');
   unmount();
   render(<ItemEditor type="exhibition" id="first" onBack={mocks.onBack} />);
-  expect(screen.queryByRole('textbox', { name: 'qrCodeKey' })).not.toBeInTheDocument();
+  expect(screen.getByRole('textbox', { name: 'qrCodeKey' })).toHaveValue('qr-first');
   expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
 });

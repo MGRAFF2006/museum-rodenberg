@@ -63,6 +63,7 @@
   "period": "Period",
   "pitch": "Pitch",
   "provenance": "Origin",
+  "qrCodeAlreadyAssigned": "This QR code is already assigned to another artifact or exhibition. Choose another QR code.",
   "qrCodeNotRecognized": "QR code not recognized.",
   "qrScanner": "QR Code Scanner",
   "qrScannerText": "Point your camera at a QR code to see information.",

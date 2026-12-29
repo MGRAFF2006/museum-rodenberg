@@ -36,7 +36,7 @@ it.each(['artifact', 'exhibition'] as const)(
     fireEvent.change(screen.getByDisplayValue('Initial title'), { target: { value: 'Unsaved curator draft' } });
     mocks.query.mockReturnValue(fixture(5));
     rerender(<ItemEditor type={type} id="object" onBack={onBack} />);
-    mocks.fetch.mockResolvedValue(new Response('{}', { status: 409 }));
+    mocks.fetch.mockResolvedValue(new Response(JSON.stringify({ code: 'STALE_CONTENT' }), { status: 409 }));
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'save' })); });
     const request = JSON.parse(mocks.fetch.mock.calls[0][1].body);
     expect(request.operation).toBe(`${type}s:save`);
@@ -92,3 +92,27 @@ it.each(['artifact', 'exhibition'] as const)(
     });
   },
 );
+
+it.each(['artifact', 'exhibition'] as const)('keeps the %s draft and says that a QR code is taken', async type => {
+  const onBack = vi.fn();
+  render(<ItemEditor type={type} id="object" onBack={onBack} />);
+  fireEvent.change(screen.getByDisplayValue('Initial title'), { target: { value: 'Unsaved QR draft' } });
+  mocks.fetch.mockResolvedValue(new Response(JSON.stringify({ code: 'QR_CONFLICT' }), { status: 409 }));
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'save' })); });
+  expect(screen.getByDisplayValue('Unsaved QR draft')).toBeInTheDocument();
+  expect(screen.getByText('qrCodeAlreadyAssigned')).toBeInTheDocument();
+  expect(screen.queryByText('contentChangedReload')).not.toBeInTheDocument();
+  expect(onBack).not.toHaveBeenCalled();
+});
+
+it.each(['artifact', 'exhibition'] as const)('lets the curator change or clear the QR code of an %s', async type => {
+  render(<ItemEditor type={type} id="object" onBack={vi.fn()} />);
+  mocks.fetch.mockImplementation(async () => new Response(JSON.stringify({ code: 'QR_CONFLICT' }), { status: 409 }));
+  let shown = 'qr';
+  for (const code of ['other', '']) {
+    fireEvent.change(screen.getByDisplayValue(shown), { target: { value: code } });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'save' })); });
+    expect(JSON.parse(mocks.fetch.mock.lastCall![1].body).args.qrCode).toBe(code);
+    shown = code;
+  }
+});

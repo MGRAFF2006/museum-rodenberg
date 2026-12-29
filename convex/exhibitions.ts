@@ -4,6 +4,7 @@ import type { Id } from "./_generated/dataModel";
 import { requireServerSecret } from "./auth";
 import { exhibitionTexts, listed, mediaOf, removeAll, requireCurrent, requireNewOrCurrent, saveMedia, saveTexts } from "./content";
 import { validateContentInput } from "./contentValidation";
+import { requireUniqueQRCode } from "./qrCodeValidation";
 import { exhibitionFields, exhibitionTextFields, expectedVersion, saveOptions } from "./fields";
 
 const bySlug = (ctx: QueryCtx, slug: string) =>
@@ -76,6 +77,7 @@ export const save = mutation({
     const existing = await bySlug(ctx, args.slug);
     if (createOnly && existing) throw new Error("An exhibition with this ID already exists");
     requireNewOrCurrent(existing, { expectedRevision, expectedDocumentId });
+    await requireUniqueQRCode(ctx, args.qrCode, existing?._id);
 
     if (existing) await ctx.db.patch(existing._id, { ...fields, revision: (existing.revision ?? 0) + 1 });
     const exhibitionId = existing?._id ?? await ctx.db.insert("exhibitions", { ...fields, revision: 0 });

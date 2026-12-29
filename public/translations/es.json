@@ -59,6 +59,7 @@
   "period": "Periodo",
   "pitch": "Pitch",
   "provenance": "Procedencia",
+  "qrCodeAlreadyAssigned": "Este código QR ya está asignado a otro objeto o exposición. Elige otro código QR.",
   "qrCodeNotRecognized": "Código QR no reconocido.",
   "qrScanner": "Escáner de código QR",
   "qrScannerText": "Apunte su cámara a un código QR.",

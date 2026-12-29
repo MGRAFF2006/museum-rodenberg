@@ -60,6 +60,7 @@
   "period": "Periode",
   "pitch": "Pitch",
   "provenance": "Herkomst",
+  "qrCodeAlreadyAssigned": "Deze QR-code is al gekoppeld aan een ander object of een andere tentoonstelling. Kies een andere QR-code.",
   "qrCodeNotRecognized": "QR-code niet herkend.",
   "qrScanner": "QR-scanner",
   "qrScannerText": "Richt je camera op een QR-code.",
