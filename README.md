@@ -130,3 +130,18 @@ mismatched credentials deliberately reject writes. Never use a `VITE_` variable,
 Docker build argument, or browser-side credential. The trusted migration CLI also
 requires `CONVEX_WRITE_SECRET` in ignored `.env`/`.env.local` or its process environment.
 No deployed service is modified by the regression tests.
+
+### Login, drafts and hidden fields
+
+A login lasts 24 hours. Express signs it with `CONVEX_WRITE_SECRET`, so it survives a restart
+and Convex can check it before it returns drafts. A new `ADMIN_PASSWORD` ends all logins on the
+website. To also stop old logins from reading drafts during their last hours, change
+`CONVEX_WRITE_SECRET`.
+
+Ten wrong passwords block an address for up to 15 minutes. Behind reverse proxies, set
+`TRUSTED_PROXIES` to their number. Otherwise all visitors count as one address.
+
+New exhibitions and objects start as drafts, which only logged-in people see. Everything
+saved before drafts existed stays public. The public queries leave out drafts and fields a
+curator switched off. Uploaded files stay reachable for anyone who knows their address.
+Changes to a published item are public as soon as they are saved.

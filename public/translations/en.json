@@ -184,5 +184,8 @@
   "volume": "Volume",
   "mute": "Mute",
   "discard": "Discard",
-  "subtitle": "Subtitle"
+  "subtitle": "Subtitle",
+  "draft": "Draft",
+  "draftNotice": "Draft: only people who are logged in can see this page.",
+  "visibleToVisitors": "Visible to visitors"
 }

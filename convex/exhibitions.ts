@@ -1,10 +1,11 @@
 import { query, mutation, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
-import { requireServerSecret } from "./auth";
+import { isCurator, requireServerSecret } from "./auth";
 import { exhibitionTexts, listed, mediaOf, removeAll, requireCurrent, requireNewOrCurrent, saveMedia, saveTexts } from "./content";
 import { validateContentInput } from "./contentValidation";
 import { exhibitionFields, exhibitionTextFields, expectedVersion, saveOptions } from "./fields";
+import { withoutHidden } from "./visibility";
 
 const bySlug = (ctx: QueryCtx, slug: string) =>
   ctx.db.query("exhibitions").withIndex("by_slug", (q) => q.eq("slug", slug)).first();
@@ -19,34 +20,62 @@ const featuredSetting = (ctx: QueryCtx) =>
 
 /** All exhibitions in the requested language, with German as fallback and without long texts. */
 export const listForLanguage = query({
-  args: { language: v.string() },
+  args: { language: v.string(), session: v.optional(v.string()) },
   handler: async (ctx, args) => {
-    const [exhibitions, texts] = await Promise.all([
+    const [curator, exhibitions, texts] = await Promise.all([
+      isCurator(args.session),
       ctx.db.query("exhibitions").collect(),
       exhibitionTexts(ctx, args.language),
     ]);
-    return listed(ctx, "exhibition", exhibitions, texts, (text) => text.exhibitionId);
+    const shown = curator ? exhibitions : await withoutDraftObjects(ctx, exhibitions.filter((exhibition) => !exhibition.isDraft));
+    return (await listed(ctx, "exhibition", shown, texts, (text) => text.exhibitionId)).map(withoutHidden);
   },
 });
 
-/** One exhibition with all languages, long texts and media. */
+/** The display order without the objects that are still drafts. */
+async function withoutDraftObjects<E extends { artifactSlugs?: string[] }>(ctx: QueryCtx, exhibitions: E[]): Promise<E[]> {
+  if (!exhibitions.some(({ artifactSlugs }) => artifactSlugs?.length)) return exhibitions;
+  const drafts = (await ctx.db.query("artifacts").collect()).filter((artifact) => artifact.isDraft).map(({ slug }) => slug);
+  return exhibitions.map((exhibition) => ({
+    ...exhibition,
+    artifactSlugs: exhibition.artifactSlugs?.filter((slug) => !drafts.includes(slug)),
+  }));
+}
+
+async function complete(ctx: QueryCtx, slug: string) {
+  const exhibition = await bySlug(ctx, slug);
+  return exhibition && {
+    ...exhibition,
+    revision: exhibition.revision ?? 0,
+    translations: await textsOf(ctx, exhibition._id),
+    media: await mediaOf(ctx, "exhibition", exhibition.slug),
+  };
+}
+
+/** One exhibition with all languages, long texts and media, as visitors may see it. */
 export const getBySlug = query({
-  args: { slug: v.string() },
+  args: { slug: v.string(), session: v.optional(v.string()) },
   handler: async (ctx, args) => {
-    const exhibition = await bySlug(ctx, args.slug);
+    const exhibition = await complete(ctx, args.slug);
     if (!exhibition) return null;
-    return {
-      ...exhibition,
-      revision: exhibition.revision ?? 0,
-      translations: await textsOf(ctx, exhibition._id),
-      media: await mediaOf(ctx, "exhibition", exhibition.slug),
-    };
+    if (await isCurator(args.session)) return withoutHidden(exhibition);
+    return exhibition.isDraft ? null : withoutHidden((await withoutDraftObjects(ctx, [exhibition]))[0]);
   },
 });
 
-/** Slug of the exhibition on the start page. */
+/** The same with hidden fields, for the editor. */
+export const getForEditing = query({
+  args: { slug: v.string(), session: v.string() },
+  handler: async (ctx, args) => (await isCurator(args.session)) ? complete(ctx, args.slug) : "LOGIN_REQUIRED" as const,
+});
+
+/** Slug of the exhibition on the start page, unless it is a draft. */
 export const getFeatured = query({
-  handler: async (ctx) => (await featuredSetting(ctx))?.value ?? null,
+  handler: async (ctx) => {
+    const setting = await featuredSetting(ctx);
+    const exhibition = setting && await bySlug(ctx, setting.value);
+    return exhibition && !exhibition.isDraft ? exhibition.slug : null;
+  },
 });
 
 // ── Mutations ────────────────────────────────────────────────────
@@ -64,7 +93,7 @@ async function feature(ctx: MutationCtx, slug: string | undefined) {
 
 /** Create or update an exhibition. */
 export const save = mutation({
-  args: { ...saveOptions, ...exhibitionFields, translations: v.array(v.object(exhibitionTextFields)) },
+  args: { ...exhibitionFields, ...saveOptions, translations: v.array(v.object(exhibitionTextFields)) },
   handler: async (ctx, args) => {
     const {
       serverSecret, createOnly, replaceTranslations, removeLanguages,
@@ -107,7 +136,7 @@ export const remove = mutation({
     await ctx.db.delete(exhibition._id);
 
     if ((await featuredSetting(ctx))?.value === slug) {
-      await feature(ctx, (await ctx.db.query("exhibitions").first())?.slug);
+      await feature(ctx, (await ctx.db.query("exhibitions").collect()).find((other) => !other.isDraft)?.slug);
     }
   },
 });

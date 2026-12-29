@@ -25,6 +25,6 @@ it('identifies stale writes without treating them as expired sessions', async ()
   setToken('browser-session');
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{}', { status: 409 })));
   const { result } = renderHook(() => useProtectedMutation(api.artifacts.save));
-  await expect(result.current({ slug: 'fixture', qrCode: '', image: '', translations: [] })).rejects.toBeInstanceOf(ContentConflictError);
+  await expect(result.current({ slug: 'fixture', qrCode: '', image: '', translations: [], isDraft: false })).rejects.toBeInstanceOf(ContentConflictError);
   expect(getToken()).toBe('browser-session');
 });

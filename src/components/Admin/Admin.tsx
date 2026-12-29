@@ -1,13 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { useBlocker } from 'react-router-dom';
 import { useLanguage } from '../../hooks/useLanguage';
+import { useSession } from '../../hooks/useSession';
 import { AdminLogin } from './AdminLogin';
 import { LabelSheet } from './LabelSheet';
 import { LoginDialog } from './LoginDialog';
 import { AdminDashboard } from './AdminDashboard';
 import { ItemEditor } from './ItemEditor';
 import { askToConfirm } from '../../utils/feedback';
-import { cancelLogin, login as serverLogin, logout as serverLogout, isAuthenticated as checkAuth, setLoginPrompt } from '../../utils/auth';
+import { cancelLogin, expiryOf, login as serverLogin, logout as serverLogout, isAuthenticated as checkAuth, renewSession, setLoginPrompt } from '../../utils/auth';
 
 export const Admin: React.FC = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -34,6 +35,17 @@ export const Admin: React.FC = () => {
       giveUp(); // Requests must not wait for a dialog that is gone.
     };
   }, []);
+
+  // Without a valid session the lists would silently lack the drafts.
+  const session = useSession();
+  useEffect(() => {
+    if (!isAuthenticated || !session) return;
+    const check = () => { if (Date.now() >= expiryOf(session)) void renewSession(session); };
+    check();
+    const timer = setTimeout(check, expiryOf(session) - Date.now() + 1000);
+    window.addEventListener('focus', check); // The timer stands still while the computer sleeps.
+    return () => { clearTimeout(timer); window.removeEventListener('focus', check); };
+  }, [isAuthenticated, session]);
 
   const question = t('discardChanges');
   const answer = t('discard');

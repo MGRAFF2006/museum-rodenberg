@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { authFetch, getToken, setLoginPrompt, setToken } from '../auth';
+import { authFetch, clearToken, getToken, setLoginPrompt, setToken } from '../auth';
 
 const fetchMock = vi.fn(async (_url: string, init: { headers: Headers }) =>
   new Response(null, { status: init.headers.get('Authorization') === 'Bearer valid' ? 200 : 401 }));
@@ -31,4 +31,16 @@ it('uses a session renewed in the meantime without asking', async () => {
   expect((await authFetch('/a')).status).toBe(200);
   expect(getToken()).toBe('valid');
   expect(prompt).not.toHaveBeenCalled();
+});
+
+it('uses the new login when the browser has no space left to store it', () => {
+  sessionStorage.setItem('admin-auth-token', 'old');
+  vi.stubGlobal('sessionStorage', {
+    getItem: () => 'old', setItem: () => { throw new DOMException('Full', 'QuotaExceededError'); }, removeItem: vi.fn(), clear: vi.fn(),
+  });
+  setToken('new');
+  expect(getToken()).toBe('new');
+  clearToken();
+  expect(sessionStorage.removeItem).toHaveBeenCalledWith('admin-auth-token');
+  vi.unstubAllGlobals();
 });

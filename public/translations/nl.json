@@ -136,5 +136,7 @@
   "playbackSpeed": "Snelheid",
   "playbackPosition": "Positie in de opname",
   "volume": "Volume",
-  "mute": "Geluid uit"
+  "mute": "Geluid uit",
+  "draft": "Concept",
+  "draftNotice": "Concept: alleen aangemelde personen zien deze pagina."
 }

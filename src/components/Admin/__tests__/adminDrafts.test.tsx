@@ -26,7 +26,8 @@ vi.mock('../ItemEditor', () => ({
   </>,
 }));
 
-beforeEach(() => { setToken('session'); confirm.mockReset().mockResolvedValue(false); });
+const [session, renewed] = [1, 2].map(day => `${Date.now() + day * 24 * 60 * 60 * 1000}.mark.signature`);
+beforeEach(() => { setToken(session); confirm.mockReset().mockResolvedValue(false); });
 afterEach(() => { sessionStorage.clear(); vi.unstubAllGlobals(); });
 
 async function openEditor(edit: boolean) {
@@ -91,8 +92,8 @@ it('asks before a logout or another page stops a running bulk translation', asyn
 it('renews an expired session on top of the draft and continues the request', async () => {
   await openEditor(true);
   const fetch = vi.fn(async (url: string, init: { headers?: HeadersInit }) => {
-    if (url === '/api/login') return new Response(JSON.stringify({ token: 'renewed' }));
-    return new Response(null, { status: new Headers(init.headers).get('Authorization') === 'Bearer renewed' ? 200 : 401 });
+    if (url === '/api/login') return new Response(JSON.stringify({ token: renewed }));
+    return new Response(null, { status: new Headers(init.headers).get('Authorization') === `Bearer ${renewed}` ? 200 : 401 });
   });
   vi.stubGlobal('fetch', fetch);
   const request = authFetch('/api/content-write', { method: 'POST' });
@@ -114,7 +115,7 @@ it('asks for a login again after the page was left while the dialog was open', a
   await act(async () => { await router.navigate('/'); });
   expect((await first).status).toBe(401);
 
-  setToken('session');
+  setToken(session);
   await act(async () => { await router.navigate('/admin'); });
   const second = authFetch('/api/content-write', { method: 'POST' });
   fireEvent.click(await screen.findByRole('button', { name: 'cancel' }));
@@ -168,4 +169,30 @@ it('asks for a login above the labels when a request from the dashboard fails la
   expect(screen.getByText('label sheet')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'cancel' }));
   expect((await request).status).toBe(401);
+});
+
+it('asks for a login when the session has expired and when it expires during work', async () => {
+  const expiringIn = (seconds: number) => `${Date.now() + seconds * 1000}.mark.signature`;
+  setToken('session-of-an-older-version');
+  await openEditor(true);
+  expect(await screen.findByRole('dialog')).toBeInTheDocument();
+  expect(screen.getByLabelText('draft')).toBeInTheDocument();
+  vi.useFakeTimers();
+  try {
+    fireEvent.click(screen.getByText('cancel'));
+    await act(async () => {});
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    act(() => setToken(expiringIn(60)));
+    await act(async () => { vi.advanceTimersByTime(59_000); });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await act(async () => { vi.advanceTimersByTime(2000); });
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText('cancel'));
+    await act(async () => {});
+    act(() => setToken(expiringIn(60)));
+    vi.setSystemTime(Date.now() + 61_000); // Asleep: time passed, timers did not run.
+    act(() => { window.dispatchEvent(new Event('focus')); });
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  } finally { vi.useRealTimers(); }
 });

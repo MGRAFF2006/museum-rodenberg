@@ -16,7 +16,8 @@ export const inLongTexts = query({
 
     // Texts by item and language
     const longText = new Map<string, string | undefined>();
-    const matches = (item: { _id: string; enabledAttributes?: string[] }) => {
+    const matches = (item: { _id: string; enabledAttributes?: string[]; isDraft?: boolean }) => {
+      if (item.isDraft) return false;
       if (item.enabledAttributes && !item.enabledAttributes.includes("detailedContent")) return false;
       const shown = languages.map((language) => longText.get(`${item._id} ${language}`)).find((text) => text?.trim());
       // Addresses of pictures and links are not something a visitor reads.

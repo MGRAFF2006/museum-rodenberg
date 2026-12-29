@@ -10,7 +10,9 @@ import { createAdminApi } from '../../server/admin-api.js';
 import * as artifacts from '../../convex/artifacts';
 import * as assets from '../../convex/assets';
 import * as exhibitions from '../../convex/exhibitions';
+import { isCurator } from '../../convex/auth';
 import * as search from '../../convex/search';
+import { createSessions } from '../../server/session.js';
 import { createServer as createViteServer } from 'vite';
 import { devServerApiPlugin } from '../../scripts/dev-server-plugin';
 
@@ -166,4 +168,32 @@ it('runs the real Vite API plugin with protected content writes', async () => {
     await post('/logout', {}, token);
     expect((await post('/content-write', body, token)).status).toBe(401);
   } finally { await vite.close(); }
+});
+
+describe('sessions', () => {
+  const env = { ADMIN_PASSWORD: 'fixture-password', CONVEX_WRITE_SECRET: credential };
+
+  it('outlive a restart and end with a new password or secret', () => {
+    const token = createSessions(env).create();
+    expect(createSessions(env).isValid(token)).toBe(true);
+    expect(createSessions({ ...env, ADMIN_PASSWORD: 'other' }).isValid(token)).toBe(false);
+    expect(createSessions({ ...env, CONVEX_WRITE_SECRET: 'other' }).isValid(token)).toBe(false);
+  });
+
+  it('are checked by Convex and cannot be made up', async () => {
+    const token = createSessions(env).create();
+    const [expiry, mark, signature] = token.split('.');
+    vi.stubEnv('CONVEX_WRITE_SECRET', credential);
+    expect(await isCurator(token)).toBe(true);
+    for (const forged of [undefined, '', 'x', `${Number(expiry) + 1}.${mark}.${signature}`, `${expiry}.${mark}.`,
+      `${expiry}.${mark}.${'é'.repeat(32)}`, `${expiry}.${mark}.${'é'.repeat(64)}`, `${token}.x`]) {
+      expect(await isCurator(forged)).toBe(false);
+      expect(createSessions(env).isValid(forged ?? '')).toBe(false);
+    }
+    vi.stubEnv('CONVEX_WRITE_SECRET', '');
+    expect(await isCurator(token)).toBe(false);
+    vi.stubEnv('CONVEX_WRITE_SECRET', credential);
+    vi.spyOn(Date, 'now').mockReturnValue(Number(expiry));
+    expect(await isCurator(token)).toBe(false);
+  });
 });

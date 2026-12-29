@@ -58,6 +58,7 @@ const sharedArgs = (record: EntityRecord, slug: string) => ({
   image: record.image || '',
   tags: record.tags?.map(tag => tag.trim()).filter(Boolean),
   enabledAttributes: record.enabledAttributes || undefined,
+  isDraft: record.isDraft ?? false,
   mediaItems: mediaItems(record),
 });
 

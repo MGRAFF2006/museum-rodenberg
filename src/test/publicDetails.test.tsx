@@ -69,7 +69,7 @@ describe.each(['artifact', 'exhibition'] as const)('%s public detailed content',
     render(publicPage(`/${type}/${record.slug}`));
     fireEvent.click(await screen.findByRole('button', { name: 'readMore' }));
     expect(await screen.findByText('English details')).toBeVisible();
-    expect(useQuery).toHaveBeenCalledWith(expect.anything(), { slug: record.slug });
+    expect(useQuery).toHaveBeenCalledWith(expect.anything(), { slug: record.slug, session: undefined });
     const fullQueries = vi.mocked(useQuery).mock.calls.filter(([, args]) => args && args !== 'skip' && 'slug' in args);
     expect(fullQueries.every(([query]) => getFunctionName(query) === `${type}s:getBySlug`)).toBe(true);
   });

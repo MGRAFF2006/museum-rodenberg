@@ -8,6 +8,7 @@ const contentFields = {
   image: v.string(), // asset ID or address
   tags: v.optional(v.array(v.string())),
   enabledAttributes: v.optional(v.array(v.string())),
+  isDraft: v.optional(v.boolean()), // only curators see it
 };
 
 export const exhibitionFields = {
@@ -67,6 +68,8 @@ export const saveOptions = {
   ...expectedVersion,
   serverSecret: v.optional(v.string()),
   createOnly: v.optional(v.boolean()),
+  // Required, so that a page opened before drafts existed cannot save: it loaded the item without its hidden fields.
+  isDraft: v.boolean(),
   replaceTranslations: v.optional(v.boolean()),
   removeLanguages: v.optional(v.array(v.string())),
   // Leaving this out keeps the stored media; a list replaces it, also an empty one.

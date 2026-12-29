@@ -4,6 +4,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
+import { createSessions } from '../../server/session.js';
 
 const root = new URL('../../', import.meta.url);
 const sourceData = Object.fromEntries(['assets', 'exhibitions', 'artifacts'].map((name) => [
@@ -24,7 +25,7 @@ async function seed({ secret = 'fixture-write-token', failAt = -1, existing = fa
     setAdminAuth(key) { assert.equal(key, 'fixture-admin-token'); }
     async query(operation, args) {
       assert.ok(['exhibitions.getBySlug', 'artifacts.getBySlug'].includes(operation));
-      assert.deepEqual(Object.keys(args), ['slug']);
+      assert.deepEqual(Object.keys(args), ['slug', 'session']);
       queries.push({ operation, args });
       if (failQuery) throw new Error('Fixture query failed');
       return existing ? { _id: `${operation}:${args.slug}`, revision: operation === 'exhibitions.getBySlug' ? 7 : undefined } : null;
@@ -49,10 +50,10 @@ async function seed({ secret = 'fixture-write-token', failAt = -1, existing = fa
     .replace(/^import .*;\n/gm, '')
     .replace('const __dirname = path.dirname(fileURLToPath(import.meta.url));', 'const __dirname = "/fixture/scripts";');
   const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
-  const run = new AsyncFunction('ConvexHttpClient', 'api', 'fs', 'path', 'process', 'console', source);
+  const run = new AsyncFunction('ConvexHttpClient', 'createSessions', 'api', 'fs', 'path', 'process', 'console', source);
   let error;
   try {
-    await run(Client, api, fs, path, { env: {}, exit: (status) => { throw new Error(`exit ${status}`); } }, {
+    await run(Client, createSessions, api, fs, path, { env: {}, exit: (status) => { throw new Error(`exit ${status}`); } }, {
       log: (...values) => logs.push(values.join(' ')),
       error: (...values) => logs.push(values.join(' ')),
     });

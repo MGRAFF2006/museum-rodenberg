@@ -33,6 +33,7 @@ export const ArtifactCard: React.FC<ArtifactCardProps> = ({ artifact, onClick, f
           loading="lazy"
           className="w-full h-full object-contain transition-transform duration-500 group-hover:scale-105"
         />
+        {artifact.isDraft && <span className="badge badge-accent absolute top-0 left-0 m-3">{t('draft')}</span>}
         {featured && (
           <div className="absolute top-0 right-0 m-3">
             <span className="badge badge-accent">{t('featured')}</span>

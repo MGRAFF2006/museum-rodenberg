@@ -4,6 +4,7 @@ import { api } from '../../convex/_generated/api';
 import type { EntityRecord } from '../types';
 import { artifactSaveArgs, artifactTexts, exhibitionSaveArgs, exhibitionTexts, LANGUAGES } from '../utils/contentRecord';
 import { convexArtifactToRaw, convexExhibitionToRaw } from '../utils/convexConverters';
+import { getToken, renewSession } from '../utils/auth';
 import { translateField } from '../utils/translationUtils';
 import { useProtectedMutation } from './useProtectedMutation';
 
@@ -24,6 +25,7 @@ export function useBulkTranslation() {
     const { signal } = run.current = new AbortController();
     try {
       for (const [index, item] of items.entries()) {
+        if (signal.aborted) return result;
         setProgress({ current: index + 1, total: items.length, title: item.title });
         // Lists only carry the current language and no long texts, so load the full record.
         let record: EntityRecord | null;
@@ -32,6 +34,7 @@ export function useBulkTranslation() {
         } catch (error) {
           console.error('Bulk translation could not load:', item.id, error);
           result.failed.push(item.title);
+          if (!getToken()) return result; // Nobody logged in again. The next item would only ask once more.
           continue;
         }
         if (signal.aborted) return result;
@@ -67,6 +70,7 @@ export function useBulkTranslation() {
           // For example someone else changed this record meanwhile; the others can still be saved.
           console.error('Bulk translation not saved:', item.id, error);
           result.failed.push(item.title);
+          if (!getToken()) return result;
         }
       }
       return result;
@@ -74,13 +78,16 @@ export function useBulkTranslation() {
       setProgress(null);
     }
 
-    async function loadRecord({ type, id }: BulkItem): Promise<EntityRecord | null> {
-      if (type === 'exhibition') {
-        const exhibition = await convex.query(api.exhibitions.getBySlug, { slug: id });
-        return exhibition && convexExhibitionToRaw(exhibition);
-      }
-      const artifact = await convex.query(api.artifacts.getBySlug, { slug: id });
-      return artifact && convexArtifactToRaw(artifact);
+    async function loadRecord({ type, id }: Pick<BulkItem, 'type' | 'id'>): Promise<EntityRecord | null> {
+      const session = getToken();
+      const query = { slug: id, session: session ?? '' };
+      const record = type === 'exhibition'
+        ? await convex.query(api.exhibitions.getForEditing, query).then(found => typeof found === 'object' && found ? convexExhibitionToRaw(found) : found)
+        : await convex.query(api.artifacts.getForEditing, query).then(found => typeof found === 'object' && found ? convexArtifactToRaw(found) : found);
+      if (record !== 'LOGIN_REQUIRED') return record;
+      if (signal.aborted) return null;
+      if (!await renewSession(session)) throw new Error('Login required');
+      return signal.aborted ? null : loadRecord({ type, id });
     }
   }, [convex, saveExhibition, saveArtifact]);
 

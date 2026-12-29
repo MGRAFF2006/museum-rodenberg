@@ -21,6 +21,7 @@ type ConvexItem = {
   image: string;
   tags?: string[];
   enabledAttributes?: string[];
+  isDraft?: boolean;
   translations: ConvexText[];
   media: Array<{
     mediaType: string;
@@ -96,6 +97,7 @@ function convexItemToRaw(item: ConvexItem) {
     image: item.image,
     tags: item.tags,
     enabledAttributes: item.enabledAttributes,
+    isDraft: item.isDraft,
     translations,
     detailedContent: Object.keys(detailedContent).length > 0 ? detailedContent : undefined,
     media: reconstructMedia(item.media),

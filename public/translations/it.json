@@ -136,5 +136,7 @@
   "playbackSpeed": "Velocità",
   "playbackPosition": "Posizione nella registrazione",
   "volume": "Volume",
-  "mute": "Disattiva audio"
+  "mute": "Disattiva audio",
+  "draft": "Bozza",
+  "draftNotice": "Bozza: solo chi ha effettuato l’accesso vede questa pagina."
 }

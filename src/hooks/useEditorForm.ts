@@ -33,6 +33,7 @@ export function useEditorForm({ type, stored, onBack, onUnsavedChange }: EditorC
   const [loaded] = useState<EntityRecord>(() => ({
     ...stored,
     enabledAttributes: stored ? stored.enabledAttributes || allFields(type) : SHOWN_AT_FIRST[type],
+    isDraft: stored ? stored.isDraft : true,
   }));
   const isNew = !stored;
   // The media in the draft is only what the curator added. What stands in a text is read from the text.

@@ -136,5 +136,7 @@
   "playbackSpeed": "Velocidad",
   "playbackPosition": "Posición en la grabación",
   "volume": "Volumen",
-  "mute": "Silenciar"
+  "mute": "Silenciar",
+  "draft": "Borrador",
+  "draftNotice": "Borrador: solo las personas que han iniciado sesión ven esta página."
 }

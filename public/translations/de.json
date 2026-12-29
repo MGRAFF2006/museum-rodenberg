@@ -207,5 +207,8 @@
   "volume": "Lautstärke",
   "mute": "Ton aus",
   "discard": "Verwerfen",
-  "subtitle": "Untertitel"
+  "subtitle": "Untertitel",
+  "draft": "Entwurf",
+  "draftNotice": "Entwurf: Nur angemeldete Personen sehen diese Seite.",
+  "visibleToVisitors": "Für Besucher sichtbar"
 }

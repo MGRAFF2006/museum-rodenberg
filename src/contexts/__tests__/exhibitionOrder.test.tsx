@@ -1,6 +1,7 @@
-import { renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { getFunctionName } from 'convex/server';
 import { expect, it, vi } from 'vitest';
+import { clearToken, getToken, setToken } from '../../utils/auth';
 import { ContentProvider, useContent } from '../ContentContext';
 
 const artifact = (slug: string, exhibitionSlug?: string) => ({
@@ -21,4 +22,17 @@ vi.mock('../../hooks/useLanguage', () => ({ useLanguage: () => ({ currentLanguag
 it('shows objects of an exhibition in the listed order, then the others', () => {
   const { result } = renderHook(() => useContent(), { wrapper: ContentProvider });
   expect(result.current.getArtifactsByExhibition('room').map(item => item.id)).toEqual(['third', 'first', 'unlisted']);
+});
+
+it('shows the museum when the browser blocks its storage', () => {
+  const blocked = () => { throw new DOMException('Access denied', 'SecurityError'); };
+  vi.stubGlobal('sessionStorage', { getItem: blocked, setItem: blocked, removeItem: blocked });
+  try {
+    const { result } = renderHook(() => useContent(), { wrapper: ContentProvider });
+    expect(result.current.exhibitions).toHaveLength(1);
+    act(() => setToken('login'));
+    expect(getToken()).toBe('login');
+    act(clearToken);
+    expect(getToken()).toBeNull();
+  } finally { vi.unstubAllGlobals(); }
 });
