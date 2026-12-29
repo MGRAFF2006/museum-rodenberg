@@ -25,7 +25,7 @@
 services:
   # ── Convex Backend (always starts) ─────────────────────────────
   convex-backend:
-    image: ghcr.io/get-convex/convex-backend:latest
+    image: ghcr.io/convex/convex-backend:latest
     container_name: museum-convex-backend
     restart: unless-stopped
     stop_grace_period: 10s
@@ -110,7 +110,7 @@ services:
 
   # ── Convex Dashboard ──────────────────────────────────────────
   convex-dashboard:
-    image: ghcr.io/get-convex/convex-dashboard:latest
+    image: ghcr.io/convex/convex-dashboard:latest
     container_name: museum-convex-dashboard
     restart: unless-stopped
     stop_grace_period: 10s
